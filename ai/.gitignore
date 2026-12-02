@@ -1,0 +1,17 @@
+.DS_Store
+.venv/
+.venv-ai02/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+*.tmp
+~$*.xlsx
+_backup_models/
+models/ai_prediction_logs.sqlite3
+
+# Secrets: never commit real environment files, only the example.
+.env
+.env.*
+!.env.example

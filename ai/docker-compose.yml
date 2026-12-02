@@ -1,0 +1,33 @@
+services:
+  ai02:
+    build: .
+    image: neko-ai02:latest
+    container_name: neko-ai02
+    # Secrets (DATABASE_URL, AI_API_KEY) come from .env, never from the image.
+    env_file: .env
+    environment:
+      APP_ENV: production
+      # Report and local SQLite prediction mirror go to tmpfs because the root filesystem is read-only.
+      DATA_QUALITY_REPORT_PATH: /tmp/data_quality_report.json
+      AI_PREDICTION_LOG_SQLITE_PATH: /tmp/ai_prediction_logs.sqlite3
+    ports:
+      # Loopback only; put a reverse proxy with TLS in front for remote access.
+      - "127.0.0.1:8001:8001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8001/api/v1/health', timeout=4).status == 200 else 1)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s

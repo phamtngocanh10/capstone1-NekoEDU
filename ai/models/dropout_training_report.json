@@ -1,0 +1,314 @@
+{
+  "selected_model": "Logistic_Regression",
+  "trained_at_utc": "2026-12-01T05:53:46.487890+00:00",
+  "metrics": {
+    "model_name": "Logistic_Regression",
+    "best_params": {
+      "clf__C": 0.05
+    },
+    "optimal_threshold": 0.5758,
+    "train_roc_auc": 0.8972,
+    "train_f1": 0.575,
+    "val_roc_auc": 0.9729,
+    "val_pr_auc": 0.8907,
+    "val_f1": 0.887,
+    "test_roc_auc": 0.9686,
+    "test_pr_auc": 0.8877,
+    "test_f1": 0.7797,
+    "test_precision": 0.8519,
+    "test_recall": 0.7188,
+    "test_accuracy": 0.9424,
+    "train_val_gap_auc": -0.0757,
+    "generalization_gap_auc": -0.0714,
+    "generalization_gap_f1": -0.2047,
+    "train_samples": 2123,
+    "val_samples": 436,
+    "test_samples": 451
+  },
+  "candidates": [
+    {
+      "model_name": "Gradient_Boosting",
+      "best_params": {
+        "learning_rate": 0.07,
+        "max_depth": 2,
+        "n_estimators": 130
+      },
+      "optimal_threshold": 0.458,
+      "train_roc_auc": 0.9169,
+      "train_f1": 0.6528,
+      "val_roc_auc": 0.962,
+      "val_pr_auc": 0.8776,
+      "val_f1": 0.8618,
+      "test_roc_auc": 0.9696,
+      "test_pr_auc": 0.8861,
+      "test_f1": 0.8226,
+      "test_precision": 0.85,
+      "test_recall": 0.7969,
+      "test_accuracy": 0.9512,
+      "train_val_gap_auc": -0.0451,
+      "generalization_gap_auc": -0.0527,
+      "generalization_gap_f1": -0.1698,
+      "train_samples": 2123,
+      "val_samples": 436,
+      "test_samples": 451
+    },
+    {
+      "model_name": "XGBoost_Classifier",
+      "best_params": {
+        "learning_rate": 0.07,
+        "max_depth": 3,
+        "n_estimators": 140,
+        "subsample": 0.9
+      },
+      "optimal_threshold": 0.3596,
+      "train_roc_auc": 0.9433,
+      "train_f1": 0.708,
+      "val_roc_auc": 0.9639,
+      "val_pr_auc": 0.8804,
+      "val_f1": 0.8689,
+      "test_roc_auc": 0.9675,
+      "test_pr_auc": 0.8903,
+      "test_f1": 0.8,
+      "test_precision": 0.8197,
+      "test_recall": 0.7812,
+      "test_accuracy": 0.9446,
+      "train_val_gap_auc": -0.0205,
+      "generalization_gap_auc": -0.0242,
+      "generalization_gap_f1": -0.092,
+      "train_samples": 2123,
+      "val_samples": 436,
+      "test_samples": 451
+    },
+    {
+      "model_name": "Random_Forest",
+      "best_params": {
+        "max_depth": 5,
+        "min_samples_leaf": 8,
+        "n_estimators": 150
+      },
+      "optimal_threshold": 0.4577,
+      "train_roc_auc": 0.9282,
+      "train_f1": 0.6726,
+      "val_roc_auc": 0.9665,
+      "val_pr_auc": 0.8673,
+      "val_f1": 0.848,
+      "test_roc_auc": 0.9673,
+      "test_pr_auc": 0.8712,
+      "test_f1": 0.8372,
+      "test_precision": 0.8308,
+      "test_recall": 0.8438,
+      "test_accuracy": 0.9534,
+      "train_val_gap_auc": -0.0383,
+      "generalization_gap_auc": -0.0391,
+      "generalization_gap_f1": -0.1646,
+      "train_samples": 2123,
+      "val_samples": 436,
+      "test_samples": 451
+    },
+    {
+      "model_name": "Logistic_Regression",
+      "best_params": {
+        "clf__C": 0.05
+      },
+      "optimal_threshold": 0.5758,
+      "train_roc_auc": 0.8972,
+      "train_f1": 0.575,
+      "val_roc_auc": 0.9729,
+      "val_pr_auc": 0.8907,
+      "val_f1": 0.887,
+      "test_roc_auc": 0.9686,
+      "test_pr_auc": 0.8877,
+      "test_f1": 0.7797,
+      "test_precision": 0.8519,
+      "test_recall": 0.7188,
+      "test_accuracy": 0.9424,
+      "train_val_gap_auc": -0.0757,
+      "generalization_gap_auc": -0.0714,
+      "generalization_gap_f1": -0.2047,
+      "train_samples": 2123,
+      "val_samples": 436,
+      "test_samples": 451
+    },
+    {
+      "model_name": "Voting_Ensemble_GB_XGB_RF_LR",
+      "best_params": {
+        "weights": [
+          2,
+          1,
+          1,
+          3
+        ]
+      },
+      "optimal_threshold": 0.5545,
+      "train_roc_auc": 0.9092,
+      "train_f1": 0.608,
+      "val_roc_auc": 0.9725,
+      "val_pr_auc": 0.8941,
+      "val_f1": 0.8689,
+      "test_roc_auc": 0.9692,
+      "test_pr_auc": 0.8894,
+      "test_f1": 0.8197,
+      "test_precision": 0.8621,
+      "test_recall": 0.7812,
+      "test_accuracy": 0.9512,
+      "train_val_gap_auc": -0.0632,
+      "generalization_gap_auc": -0.06,
+      "generalization_gap_f1": -0.2117,
+      "train_samples": 2123,
+      "val_samples": 436,
+      "test_samples": 451
+    },
+    {
+      "model_name": "Stacking_Ensemble_GB_XGB_RF",
+      "best_params": {
+        "final_estimator__C": 0.5
+      },
+      "optimal_threshold": 0.6057,
+      "train_roc_auc": 0.9108,
+      "train_f1": 0.5903,
+      "val_roc_auc": 0.9722,
+      "val_pr_auc": 0.8922,
+      "val_f1": 0.8595,
+      "test_roc_auc": 0.9686,
+      "test_pr_auc": 0.8853,
+      "test_f1": 0.8,
+      "test_precision": 0.8571,
+      "test_recall": 0.75,
+      "test_accuracy": 0.9468,
+      "train_val_gap_auc": -0.0614,
+      "generalization_gap_auc": -0.0578,
+      "generalization_gap_f1": -0.2097,
+      "train_samples": 2123,
+      "val_samples": 436,
+      "test_samples": 451
+    }
+  ],
+  "course_dropout_summary": [
+    {
+      "course_code": "KID_1",
+      "course_name": "Kid Explorer 1",
+      "level_group": "Kid",
+      "total_obs": 370,
+      "dropped_count": 55,
+      "dropout_rate_pct": 14.86
+    },
+    {
+      "course_code": "KID_2",
+      "course_name": "Kid Explorer 2",
+      "level_group": "Kid",
+      "total_obs": 397,
+      "dropped_count": 63,
+      "dropout_rate_pct": 15.87
+    },
+    {
+      "course_code": "KID_3",
+      "course_name": "Kid Flyers 3",
+      "level_group": "Kid",
+      "total_obs": 381,
+      "dropped_count": 47,
+      "dropout_rate_pct": 12.34
+    },
+    {
+      "course_code": "KID_4",
+      "course_name": "Kid Flyers 4",
+      "level_group": "Kid",
+      "total_obs": 340,
+      "dropped_count": 61,
+      "dropout_rate_pct": 17.94
+    },
+    {
+      "course_code": "KINDY",
+      "course_name": "Kindy English",
+      "level_group": "Kindy",
+      "total_obs": 428,
+      "dropped_count": 70,
+      "dropout_rate_pct": 16.36
+    },
+    {
+      "course_code": "TEEN_1",
+      "course_name": "Teen Academic 1",
+      "level_group": "Teen",
+      "total_obs": 355,
+      "dropped_count": 54,
+      "dropout_rate_pct": 15.21
+    },
+    {
+      "course_code": "TEEN_2",
+      "course_name": "Teen Academic 2",
+      "level_group": "Teen",
+      "total_obs": 360,
+      "dropped_count": 67,
+      "dropout_rate_pct": 18.61
+    },
+    {
+      "course_code": "TEEN_3",
+      "course_name": "IELTS Foundation (Teen 3)",
+      "level_group": "Teen",
+      "total_obs": 379,
+      "dropped_count": 64,
+      "dropout_rate_pct": 16.89
+    }
+  ],
+  "dropout_reasons_summary": [
+    {
+      "dropout_reason_code": "ACADEMIC_FIT",
+      "dropout_reason": "Chưa phù hợp tốc độ lớp hiện tại, tâm lý nản học",
+      "count": 17,
+      "share_pct": 3.5
+    },
+    {
+      "dropout_reason_code": "CHUA_THEO_KIP",
+      "dropout_reason": "Chưa theo kịp tiến độ chương trình",
+      "count": 75,
+      "share_pct": 15.6
+    },
+    {
+      "dropout_reason_code": "CHUYEN_NOI_O",
+      "dropout_reason": "Gia đình chuyển nơi ở",
+      "count": 11,
+      "share_pct": 2.3
+    },
+    {
+      "dropout_reason_code": "LICH_HOC_TRUNG",
+      "dropout_reason": "Lịch học trùng lịch trường chính khóa",
+      "count": 57,
+      "share_pct": 11.9
+    },
+    {
+      "dropout_reason_code": "LOW_ATTENDANCE",
+      "dropout_reason": "Nghỉ học nhiều buổi liên tiếp, mất nhịp theo lớp",
+      "count": 73,
+      "share_pct": 15.2
+    },
+    {
+      "dropout_reason_code": "LY_DO_CA_NHAN",
+      "dropout_reason": "Giảm hứng thú / Lý do cá nhân khác",
+      "count": 12,
+      "share_pct": 2.5
+    },
+    {
+      "dropout_reason_code": "RELOCATION",
+      "dropout_reason": "Gia đình chuyển chỗ ở xa trung tâm",
+      "count": 29,
+      "share_pct": 6.0
+    },
+    {
+      "dropout_reason_code": "SCHEDULE_CONFLICT",
+      "dropout_reason": "Trùng lịch học chính khóa / học thêm tại trường",
+      "count": 29,
+      "share_pct": 6.0
+    },
+    {
+      "dropout_reason_code": "TAI_CHINH_HOC_PHI",
+      "dropout_reason": "Khó khăn tài chính / Học phí",
+      "count": 143,
+      "share_pct": 29.7
+    },
+    {
+      "dropout_reason_code": "TUITION_PRESSURE",
+      "dropout_reason": "Khó khăn cân đối học phí theo chu kỳ",
+      "count": 35,
+      "share_pct": 7.3
+    }
+  ]
+}

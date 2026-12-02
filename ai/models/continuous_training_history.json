@@ -1,0 +1,218 @@
+[
+  {
+    "run_number": 1,
+    "status": "PASS",
+    "duration_seconds": 243.78,
+    "recorded_at_utc": "2026-11-30T11:51:30.508244+00:00",
+    "ai01_tuition": {
+      "model": "Stacking_Ensemble_GB_XGB_RF",
+      "test_f1": 0.8878,
+      "test_roc_auc": 0.9663,
+      "test_pr_auc": 0.8903,
+      "test_samples": 2079
+    },
+    "ai02_enrollment": {
+      "strategy": "ml:poisson_alpha_1_0",
+      "wape": 0.1344,
+      "mae": 5.243
+    },
+    "ai02_8course": {
+      "wape": 0.3204,
+      "drift_wape": 0.5463
+    },
+    "ai02_retention": {
+      "model": "Stacking_Ensemble_GB_XGB_RF",
+      "test_f1": 0.8816,
+      "test_roc_auc": 0.7671,
+      "test_specificity": 0.3971
+    },
+    "ai02_dropout": {
+      "model": "Logistic_Regression",
+      "test_roc_auc": 0.9697,
+      "test_pr_auc": 0.8787,
+      "test_f1": 0.7966
+    },
+    "ai03_financial": {
+      "model": "poisson_alpha_10_0",
+      "wape_pct": 3.82,
+      "mae_vnd": 12387081.0
+    }
+  },
+  {
+    "run_number": 2,
+    "status": "PASS",
+    "duration_seconds": 249.67,
+    "recorded_at_utc": "2026-11-30T12:18:47.973630+00:00",
+    "ai01_tuition": {
+      "model": "Stacking_Ensemble_GB_XGB_RF",
+      "test_f1": 0.8878,
+      "test_roc_auc": 0.9663,
+      "test_pr_auc": 0.8903,
+      "test_samples": 2079
+    },
+    "ai02_enrollment": {
+      "strategy": "ml:poisson_alpha_1_0",
+      "wape": 0.1344,
+      "mae": 5.243
+    },
+    "ai02_8course": {
+      "wape": 0.3204,
+      "drift_wape": 0.5463
+    },
+    "ai02_retention": {
+      "model": "Stacking_Ensemble_GB_XGB_RF",
+      "test_f1": 0.8816,
+      "test_roc_auc": 0.7671,
+      "test_specificity": 0.3971
+    },
+    "ai02_dropout": {
+      "model": "Logistic_Regression",
+      "test_roc_auc": 0.9697,
+      "test_pr_auc": 0.8787,
+      "test_f1": 0.7966
+    },
+    "ai03_financial": {
+      "model": "poisson_alpha_10_0",
+      "wape_pct": 3.82,
+      "mae_vnd": 12387081.0
+    }
+  },
+  {
+    "run_number": 3,
+    "status": "PASS",
+    "duration_seconds": 258.88,
+    "recorded_at_utc": "2026-11-30T12:49:11.938242+00:00",
+    "ai01_tuition": {
+      "model": "Voting_Ensemble_GB_XGB_RF",
+      "test_f1": 0.887,
+      "test_roc_auc": 0.9654,
+      "test_pr_auc": 0.8908,
+      "test_samples": 2001
+    },
+    "ai02_enrollment": {
+      "strategy": "ml:poisson_alpha_1_0",
+      "wape": 0.1344,
+      "mae": 5.243
+    },
+    "ai02_8course": {
+      "wape": 0.3204,
+      "drift_wape": 0.5463
+    },
+    "ai02_retention": {
+      "model": "Stacking_Ensemble_GB_XGB_RF",
+      "test_f1": 0.8948,
+      "test_roc_auc": 0.763,
+      "test_specificity": 0.2615
+    },
+    "ai02_dropout": {
+      "model": "Logistic_Regression",
+      "test_roc_auc": 0.9669,
+      "test_pr_auc": 0.8744,
+      "test_f1": 0.7934
+    },
+    "ai03_financial": {
+      "model": "poisson_alpha_10_0",
+      "wape_pct": 3.82,
+      "mae_vnd": 12387081.0
+    }
+  },
+  {
+    "run_number": 4,
+    "status": "PASS",
+    "duration_seconds": 363.79,
+    "recorded_at_utc": "2026-11-30T14:27:32.110595+00:00",
+    "ai01_tuition": {
+      "model": "Gradient_Boosting",
+      "test_f1": 0.8837,
+      "test_roc_auc": 0.9679,
+      "test_pr_auc": 0.8905,
+      "test_samples": 2409
+    },
+    "ai02_enrollment": {
+      "strategy": "ml:ridge_alpha_1_0",
+      "wape": 0.1091,
+      "mae": 4.2558
+    },
+    "ai02_8course": {
+      "wape": 0.3183,
+      "drift_wape": 0.545
+    },
+    "ai02_retention": {
+      "model": "Voting_Ensemble_GB_XGB_RF_LR",
+      "test_f1": 0.0307,
+      "test_roc_auc": 0.811,
+      "test_specificity": 1.0
+    },
+    "ai02_dropout": {
+      "model": "Logistic_Regression",
+      "test_roc_auc": 0.9686,
+      "test_pr_auc": 0.8877,
+      "test_f1": 0.7797
+    },
+    "ai03_financial": {
+      "model": "voting_ridge_poisson_histgb_3_1_1",
+      "wape_pct": 5.47,
+      "mae_vnd": 17735494.0
+    }
+  },
+  {
+    "run_number": 5,
+    "status": "PASS",
+    "duration_seconds": 38.5,
+    "recorded_at_utc": "2026-11-30T17:45:50.188370+00:00",
+    "note": "84-month dataset + 12-month strict calendar Out-of-Time Holdout + Anti-Overfitting Guardrails (6/6 PASS)",
+    "ai01_tuition": {
+      "model": "Gradient_Boosting",
+      "train_roc_auc": 0.9538,
+      "val_roc_auc": 0.9428,
+      "test_roc_auc": 0.9679,
+      "test_f1": 0.8837,
+      "test_pr_auc": 0.8905,
+      "generalization_gap_auc": -0.014,
+      "test_samples": 2409
+    },
+    "ai02_enrollment": {
+      "strategy": "ml:ridge_alpha_1_0",
+      "train_wape": 0.1244,
+      "val_wape": 0.151,
+      "wape": 0.1091,
+      "mae": 4.2558,
+      "generalization_gap_wape": -0.0153
+    },
+    "ai02_8course": {
+      "train_wape": 0.3999,
+      "val_wape": 0.4216,
+      "wape": 0.3183,
+      "drift_wape": 0.545,
+      "generalization_gap_wape": -0.0816
+    },
+    "ai02_retention": {
+      "model": "Voting_Ensemble_GB_XGB_RF_LR",
+      "train_roc_auc": 0.803,
+      "val_roc_auc": 0.8759,
+      "test_roc_auc": 0.8571,
+      "test_f1": 0.8657,
+      "test_specificity": 0.7385,
+      "generalization_gap_auc": -0.054
+    },
+    "ai02_dropout": {
+      "model": "Logistic_Regression",
+      "train_roc_auc": 0.8972,
+      "val_roc_auc": 0.9729,
+      "test_roc_auc": 0.9686,
+      "test_pr_auc": 0.8877,
+      "test_f1": 0.7797,
+      "generalization_gap_auc": -0.0714
+    },
+    "ai03_financial": {
+      "model": "voting_ridge_poisson_histgb_3_1_1",
+      "train_wape_pct": 3.42,
+      "val_wape_pct": 3.76,
+      "wape_pct": 5.47,
+      "mae_vnd": 17735494.0,
+      "generalization_gap_wape": 0.0205,
+      "cost_profit_model": "Ridge_Standardized",
+      "cost_profit_oos_mae_vnd": 25888647.0
+    }
+  }
+]

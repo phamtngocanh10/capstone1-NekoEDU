@@ -1,0 +1,106 @@
+{
+  "selected_model": "voting_ridge_poisson_histgb_3_1_1",
+  "selection_reason": "Huấn luyện trên 84 tháng (2019-10 đến 2026-09), kiểm thử độc lập trên 12 kỳ: Mô hình voting_ridge_poisson_histgb_3_1_1 đạt WAPE 5.47% (MAE: 17,735,494 VNĐ), đánh bại hoàn toàn phương pháp Drift (8.44%) và mọi Baseline.",
+  "trained_at_utc": "2026-11-30T14:26:18.364445+00:00",
+  "data_months": 84,
+  "validation_periods": 12,
+  "test_periods": 12,
+  "ml_beats_drift": true,
+  "candidates": [
+    {
+      "model_name": "voting_ridge_poisson_histgb_3_1_1",
+      "type": "ml",
+      "test_periods": 12,
+      "mae_vnd": 17735494.0,
+      "rmse_vnd": 22605910.0,
+      "wape": 0.0547,
+      "wape_pct": 5.47,
+      "best_params": {
+        "weights": [
+          3,
+          1,
+          1
+        ],
+        "driver_weight": 0.0
+      },
+      "train_wape": 0.0342,
+      "train_wape_pct": 3.42,
+      "val_wape": 0.0376,
+      "val_wape_pct": 3.76,
+      "generalization_gap_wape": 0.0205,
+      "anti_overfitting_passed": true
+    },
+    {
+      "model_name": "Baseline_Last_Month",
+      "type": "baseline",
+      "test_periods": 12,
+      "mae_vnd": 27202083.0,
+      "rmse_vnd": 34744026.0,
+      "wape": 0.0838,
+      "wape_pct": 8.38,
+      "best_params": {
+        "strategy": "last_month"
+      }
+    },
+    {
+      "model_name": "Baseline_Drift",
+      "type": "baseline",
+      "test_periods": 12,
+      "mae_vnd": 27371430.0,
+      "rmse_vnd": 35077254.0,
+      "wape": 0.0844,
+      "wape_pct": 8.44,
+      "best_params": {
+        "strategy": "drift"
+      }
+    },
+    {
+      "model_name": "Baseline_WMA_3_Month",
+      "type": "baseline",
+      "test_periods": 12,
+      "mae_vnd": 27615972.0,
+      "rmse_vnd": 33670039.0,
+      "wape": 0.0851,
+      "wape_pct": 8.51,
+      "best_params": {
+        "strategy": "wma_3"
+      }
+    },
+    {
+      "model_name": "Baseline_Rolling_3_Month",
+      "type": "baseline",
+      "test_periods": 12,
+      "mae_vnd": 29299306.0,
+      "rmse_vnd": 35258080.0,
+      "wape": 0.0903,
+      "wape_pct": 9.03,
+      "best_params": {
+        "strategy": "rolling_3"
+      }
+    },
+    {
+      "model_name": "Baseline_Rolling_6_Month",
+      "type": "baseline",
+      "test_periods": 12,
+      "mae_vnd": 32313542.0,
+      "rmse_vnd": 38606634.0,
+      "wape": 0.0996,
+      "wape_pct": 9.96,
+      "best_params": {
+        "strategy": "rolling_6"
+      }
+    },
+    {
+      "model_name": "Baseline_Seasonal_Naive_12M",
+      "type": "baseline",
+      "test_periods": 12,
+      "mae_vnd": 45402083.0,
+      "rmse_vnd": 50794547.0,
+      "wape": 0.1399,
+      "wape_pct": 13.99,
+      "best_params": {
+        "strategy": "seasonal_naive"
+      }
+    }
+  ]
+}

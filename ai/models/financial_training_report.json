@@ -1,0 +1,126 @@
+{
+  "artifact_version": "3.0.0",
+  "trained_at_utc": "2026-11-30T14:26:18.364445+00:00",
+  "data_period": {
+    "from": "2019-10",
+    "to": "2026-09",
+    "months": 84
+  },
+  "split": {
+    "initial_train_months": 60,
+    "validation_months": 12,
+    "test_months": 12,
+    "test_period": {
+      "from": "2025-10",
+      "to": "2026-09"
+    }
+  },
+  "selected_model": "voting_ridge_poisson_histgb_3_1_1",
+  "metrics": {
+    "model_name": "voting_ridge_poisson_histgb_3_1_1",
+    "type": "ml",
+    "test_periods": 12,
+    "mae_vnd": 17735494.0,
+    "rmse_vnd": 22605910.0,
+    "wape": 0.0547,
+    "wape_pct": 5.47,
+    "best_params": {
+      "weights": [
+        3,
+        1,
+        1
+      ],
+      "driver_weight": 0.0
+    },
+    "train_wape": 0.0342,
+    "train_wape_pct": 3.42,
+    "val_wape": 0.0376,
+    "val_wape_pct": 3.76,
+    "generalization_gap_wape": 0.0205,
+    "anti_overfitting_passed": true
+  },
+  "drift_comparison": {
+    "ml_beats_drift": true,
+    "ml_wape_pct": 5.47,
+    "drift_wape_pct": 8.44
+  },
+  "interval_80": {
+    "available": true,
+    "based_on_months": 12,
+    "half_width_vnd": 19653466.0
+  },
+  "test_predictions": [
+    {
+      "month": "2025-10",
+      "actual": 327475000.0,
+      "predicted": 311502972.56,
+      "absolute_error": 15972027.44
+    },
+    {
+      "month": "2025-11",
+      "actual": 325075000.0,
+      "predicted": 324842284.49,
+      "absolute_error": 232715.51
+    },
+    {
+      "month": "2025-12",
+      "actual": 300175000.0,
+      "predicted": 315864596.39,
+      "absolute_error": 15689596.39
+    },
+    {
+      "month": "2026-01",
+      "actual": 310725000.0,
+      "predicted": 294900708.58,
+      "absolute_error": 15824291.42
+    },
+    {
+      "month": "2026-02",
+      "actual": 247900000.0,
+      "predicted": 273019509.88,
+      "absolute_error": 25119509.88
+    },
+    {
+      "month": "2026-03",
+      "actual": 312900000.0,
+      "predicted": 292872554.79,
+      "absolute_error": 20027445.21
+    },
+    {
+      "month": "2026-04",
+      "actual": 312425000.0,
+      "predicted": 297686309.06,
+      "absolute_error": 14738690.94
+    },
+    {
+      "month": "2026-05",
+      "actual": 337600000.0,
+      "predicted": 324232631.17,
+      "absolute_error": 13367368.83
+    },
+    {
+      "month": "2026-06",
+      "actual": 359950000.0,
+      "predicted": 345541093.51,
+      "absolute_error": 14408906.49
+    },
+    {
+      "month": "2026-07",
+      "actual": 379775000.0,
+      "predicted": 361617449.73,
+      "absolute_error": 18157550.27
+    },
+    {
+      "month": "2026-08",
+      "actual": 368625000.0,
+      "predicted": 369478681.72,
+      "absolute_error": 853681.72
+    },
+    {
+      "month": "2026-09",
+      "actual": 310675000.0,
+      "predicted": 369109138.25,
+      "absolute_error": 58434138.25
+    }
+  ]
+}

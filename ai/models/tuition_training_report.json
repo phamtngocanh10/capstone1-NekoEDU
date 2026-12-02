@@ -1,0 +1,102 @@
+{
+  "selected_model": "Stacking_Ensemble_GB_XGB_RF",
+  "model_name": "Stacking_Ensemble_GB_XGB_RF",
+  "best_params": {
+    "final_estimator__C": 1.0
+  },
+  "cv_best_pr_auc": 0.6899,
+  "optimal_threshold": 0.2539,
+  "precision_constraint_met_on_val": true,
+  "train_f1": 0.71,
+  "train_roc_auc": 0.9127,
+  "val_f1": 0.7086,
+  "val_roc_auc": 0.87,
+  "val_f2": 0.7586,
+  "val_precision": 0.6386,
+  "val_recall": 0.796,
+  "val_pr_auc": 0.5722,
+  "test_f1": 0.8686,
+  "test_f2": 0.8931,
+  "test_pr_auc": 0.8704,
+  "test_precision": 0.8307,
+  "test_recall": 0.9101,
+  "test_accuracy": 0.9606,
+  "test_flagged_count": 378,
+  "test_total_count": 2409,
+  "test_roc_auc": 0.9618,
+  "train_val_gap_auc": 0.0427,
+  "generalization_gap_auc": -0.0491,
+  "generalization_gap_f1": -0.1586,
+  "feature_importances": {},
+  "multi_window_cv": {
+    "available": true,
+    "method": "expanding_window_multi_cv_inside_train_val",
+    "n_windows": 4,
+    "window_months": 6,
+    "windows": [
+      {
+        "window": "2023-09..2024-02",
+        "train_samples": 6149,
+        "test_samples": 1219,
+        "positive_rate_test": 0.1526,
+        "train_roc_auc": 0.8764,
+        "test_roc_auc": 0.9606,
+        "test_pr_auc": 0.8715,
+        "test_f1": 0.8739,
+        "gap_auc": -0.0843
+      },
+      {
+        "window": "2024-03..2024-08",
+        "train_samples": 7368,
+        "test_samples": 1422,
+        "positive_rate_test": 0.1329,
+        "train_roc_auc": 0.8963,
+        "test_roc_auc": 0.9134,
+        "test_pr_auc": 0.8057,
+        "test_f1": 0.8167,
+        "gap_auc": -0.0171
+      },
+      {
+        "window": "2024-09..2025-02",
+        "train_samples": 8790,
+        "test_samples": 1218,
+        "positive_rate_test": 0.1445,
+        "train_roc_auc": 0.9007,
+        "test_roc_auc": 0.9668,
+        "test_pr_auc": 0.8725,
+        "test_f1": 0.8711,
+        "gap_auc": -0.0661
+      },
+      {
+        "window": "2025-03..2025-08",
+        "train_samples": 10008,
+        "test_samples": 1518,
+        "positive_rate_test": 0.1219,
+        "train_roc_auc": 0.9108,
+        "test_roc_auc": 0.9376,
+        "test_pr_auc": 0.8037,
+        "test_f1": 0.8625,
+        "gap_auc": -0.0268
+      }
+    ],
+    "summary": {
+      "test_roc_auc": {
+        "mean": 0.9446,
+        "std": 0.021
+      },
+      "test_pr_auc": {
+        "mean": 0.8384,
+        "std": 0.0337
+      },
+      "test_f1": {
+        "mean": 0.856,
+        "std": 0.0231
+      },
+      "gap_auc": {
+        "mean": -0.0486,
+        "std": 0.0276
+      }
+    }
+  },
+  "test_positive_rate": 0.1432
+}

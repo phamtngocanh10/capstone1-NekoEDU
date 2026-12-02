@@ -1,0 +1,18 @@
+{
+  "generated_at_utc": "2026-12-01T07:23:14.790849+00:00",
+  "total_rows": 58,
+  "valid_rows": 58,
+  "invalid_rows": 0,
+  "issue_counts": {
+    "duplicate_id": 0,
+    "missing_created_at": 0,
+    "invalid_status": 0,
+    "invalid_source": 0,
+    "invalid_placement_score": 0,
+    "missing_interested_level": 0,
+    "enrolled_missing_converted_at": 0,
+    "non_enrolled_has_converted_at": 0,
+    "converted_before_created": 0
+  },
+  "invalid_samples": []
+}

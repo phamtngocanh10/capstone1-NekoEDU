@@ -1,0 +1,3080 @@
+{
+  "artifact_version": 1,
+  "trained_at_utc": "2026-11-30T14:24:56.516974+00:00",
+  "data_period": {
+    "from": "2019-10",
+    "to": "2026-09",
+    "months": 84
+  },
+  "data_fingerprint_sha256": "9626ec29510f633b068893bbb6b0eff35bd83f83efe038f08d10463494ce54ae",
+  "split": {
+    "initial_train_months": 60,
+    "validation_months": 12,
+    "test_months": 12,
+    "validation_period": {
+      "from": "2024-10",
+      "to": "2025-09"
+    },
+    "test_period": {
+      "from": "2025-10",
+      "to": "2026-09"
+    }
+  },
+  "selected_ml_candidate": "ridge_alpha_1_0",
+  "selected_ml_family": "ridge",
+  "selected_ml_parameters": {
+    "alpha": 1.0
+  },
+  "production_strategy": "ml:ridge_alpha_1_0",
+  "production_metrics": {
+    "mae": 4.2558,
+    "rmse": 5.56,
+    "wape": 0.1091
+  },
+  "train_metrics": {
+    "mae": 3.2479,
+    "rmse": 4.3143,
+    "wape": 0.1244
+  },
+  "validation_metrics": {
+    "mae": 5.0456,
+    "rmse": 6.4371,
+    "wape": 0.151
+  },
+  "generalization_gap_wape": -0.0153,
+  "anti_overfitting_passed": true,
+  "ml_beats_best_baseline": true,
+  "feature_columns": [
+    "lag_1",
+    "lag_2",
+    "lag_3",
+    "rolling_mean_3",
+    "rolling_mean_6",
+    "lag_12",
+    "month_sin",
+    "month_cos",
+    "lead_count_lag_1",
+    "lead_rolling_3",
+    "open_pipeline_leads",
+    "trailing_conversion_rate_3m",
+    "is_summer_intake",
+    "is_back_to_school",
+    "is_tet_month",
+    "is_year_end_dip",
+    "tet_shifted_lag_12"
+  ],
+  "target_column": "enrollment_count",
+  "runtime": {
+    "python": "3.14.7",
+    "numpy": "2.5.4",
+    "pandas": "3.1.1",
+    "scikit_learn": "1.9.1"
+  },
+  "selection_policy": "Hyperparameters are selected on validation MAE. The selected ML model is compared with all baselines on a separate chronological test period.",
+  "validation_results": {
+    "ridge_alpha_0_1": {
+      "candidate": "ridge_alpha_0_1",
+      "family": "ridge",
+      "parameters": {
+        "alpha": 0.1
+      },
+      "test_months": 12,
+      "metrics": {
+        "mae": 5.2206,
+        "rmse": 6.0965,
+        "wape": 0.1562
+      },
+      "predictions": [
+        {
+          "month": "2024-10",
+          "actual": 32,
+          "predicted": 38.2736,
+          "absolute_error": 6.2736
+        },
+        {
+          "month": "2024-11",
+          "actual": 28,
+          "predicted": 27.8735,
+          "absolute_error": 0.1265
+        },
+        {
+          "month": "2024-12",
+          "actual": 22,
+          "predicted": 28.2853,
+          "absolute_error": 6.2853
+        },
+        {
+          "month": "2025-01",
+          "actual": 18,
+          "predicted": 20.8934,
+          "absolute_error": 2.8934
+        },
+        {
+          "month": "2025-02",
+          "actual": 14,
+          "predicted": 20.198,
+          "absolute_error": 6.198
+        },
+        {
+          "month": "2025-03",
+          "actual": 29,
+          "predicted": 32.0219,
+          "absolute_error": 3.0219
+        },
+        {
+          "month": "2025-04",
+          "actual": 23,
+          "predicted": 30.2387,
+          "absolute_error": 7.2387
+        },
+        {
+          "month": "2025-05",
+          "actual": 46,
+          "predicted": 48.5792,
+          "absolute_error": 2.5792
+        },
+        {
+          "month": "2025-06",
+          "actual": 43,
+          "predicted": 40.3931,
+          "absolute_error": 2.6069
+        },
+        {
+          "month": "2025-07",
+          "actual": 63,
+          "predicted": 51.4974,
+          "absolute_error": 11.5026
+        },
+        {
+          "month": "2025-08",
+          "actual": 45,
+          "predicted": 40.8812,
+          "absolute_error": 4.1188
+        },
+        {
+          "month": "2025-09",
+          "actual": 38,
+          "predicted": 47.8027,
+          "absolute_error": 9.8027
+        }
+      ]
+    },
+    "ridge_alpha_1_0": {
+      "candidate": "ridge_alpha_1_0",
+      "family": "ridge",
+      "parameters": {
+        "alpha": 1.0
+      },
+      "test_months": 12,
+      "metrics": {
+        "mae": 5.0456,
+        "rmse": 6.4371,
+        "wape": 0.151
+      },
+      "predictions": [
+        {
+          "month": "2024-10",
+          "actual": 32,
+          "predicted": 38.6523,
+          "absolute_error": 6.6523
+        },
+        {
+          "month": "2024-11",
+          "actual": 28,
+          "predicted": 28.9687,
+          "absolute_error": 0.9687
+        },
+        {
+          "month": "2024-12",
+          "actual": 22,
+          "predicted": 28.8531,
+          "absolute_error": 6.8531
+        },
+        {
+          "month": "2025-01",
+          "actual": 18,
+          "predicted": 20.7689,
+          "absolute_error": 2.7689
+        },
+        {
+          "month": "2025-02",
+          "actual": 14,
+          "predicted": 20.9362,
+          "absolute_error": 6.9362
+        },
+        {
+          "month": "2025-03",
+          "actual": 29,
+          "predicted": 29.4217,
+          "absolute_error": 0.4217
+        },
+        {
+          "month": "2025-04",
+          "actual": 23,
+          "predicted": 31.8764,
+          "absolute_error": 8.8764
+        },
+        {
+          "month": "2025-05",
+          "actual": 46,
+          "predicted": 43.1425,
+          "absolute_error": 2.8575
+        },
+        {
+          "month": "2025-06",
+          "actual": 43,
+          "predicted": 41.5836,
+          "absolute_error": 1.4164
+        },
+        {
+          "month": "2025-07",
+          "actual": 63,
+          "predicted": 50.6074,
+          "absolute_error": 12.3926
+        },
+        {
+          "month": "2025-08",
+          "actual": 45,
+          "predicted": 44.9202,
+          "absolute_error": 0.0798
+        },
+        {
+          "month": "2025-09",
+          "actual": 38,
+          "predicted": 48.3238,
+          "absolute_error": 10.3238
+        }
+      ]
+    },
+    "ridge_alpha_10_0": {
+      "candidate": "ridge_alpha_10_0",
+      "family": "ridge",
+      "parameters": {
+        "alpha": 10.0
+      },
+      "test_months": 12,
+      "metrics": {
+        "mae": 5.709,
+        "rmse": 6.9118,
+        "wape": 0.1708
+      },
+      "predictions": [
+        {
+          "month": "2024-10",
+          "actual": 32,
+          "predicted": 38.4862,
+          "absolute_error": 6.4862
+        },
+        {
+          "month": "2024-11",
+          "actual": 28,
+          "predicted": 29.8307,
+          "absolute_error": 1.8307
+        },
+        {
+          "month": "2024-12",
+          "actual": 22,
+          "predicted": 28.2769,
+          "absolute_error": 6.2769
+        },
+        {
+          "month": "2025-01",
+          "actual": 18,
+          "predicted": 19.955,
+          "absolute_error": 1.955
+        },
+        {
+          "month": "2025-02",
+          "actual": 14,
+          "predicted": 21.6147,
+          "absolute_error": 7.6147
+        },
+        {
+          "month": "2025-03",
+          "actual": 29,
+          "predicted": 25.4228,
+          "absolute_error": 3.5772
+        },
+        {
+          "month": "2025-04",
+          "actual": 23,
+          "predicted": 30.5567,
+          "absolute_error": 7.5567
+        },
+        {
+          "month": "2025-05",
+          "actual": 46,
+          "predicted": 38.694,
+          "absolute_error": 7.306
+        },
+        {
+          "month": "2025-06",
+          "actual": 43,
+          "predicted": 42.5161,
+          "absolute_error": 0.4839
+        },
+        {
+          "month": "2025-07",
+          "actual": 63,
+          "predicted": 47.9983,
+          "absolute_error": 15.0017
+        },
+        {
+          "month": "2025-08",
+          "actual": 45,
+          "predicted": 46.7591,
+          "absolute_error": 1.7591
+        },
+        {
+          "month": "2025-09",
+          "actual": 38,
+          "predicted": 46.6597,
+          "absolute_error": 8.6597
+        }
+      ]
+    },
+    "ridge_alpha_100_0": {
+      "candidate": "ridge_alpha_100_0",
+      "family": "ridge",
+      "parameters": {
+        "alpha": 100.0
+      },
+      "test_months": 12,
+      "metrics": {
+        "mae": 6.535,
+        "rmse": 8.1755,
+        "wape": 0.1956
+      },
+      "predictions": [
+        {
+          "month": "2024-10",
+          "actual": 32,
+          "predicted": 36.4667,
+          "absolute_error": 4.4667
+        },
+        {
+          "month": "2024-11",
+          "actual": 28,
+          "predicted": 30.7417,
+          "absolute_error": 2.7417
+        },
+        {
+          "month": "2024-12",
+          "actual": 22,
+          "predicted": 27.7912,
+          "absolute_error": 5.7912
+        },
+        {
+          "month": "2025-01",
+          "actual": 18,
+          "predicted": 21.8711,
+          "absolute_error": 3.8711
+        },
+        {
+          "month": "2025-02",
+          "actual": 14,
+          "predicted": 22.1533,
+          "absolute_error": 8.1533
+        },
+        {
+          "month": "2025-03",
+          "actual": 29,
+          "predicted": 23.5277,
+          "absolute_error": 5.4723
+        },
+        {
+          "month": "2025-04",
+          "actual": 23,
+          "predicted": 27.2013,
+          "absolute_error": 4.2013
+        },
+        {
+          "month": "2025-05",
+          "actual": 46,
+          "predicted": 33.9139,
+          "absolute_error": 12.0861
+        },
+        {
+          "month": "2025-06",
+          "actual": 43,
+          "predicted": 38.3658,
+          "absolute_error": 4.6342
+        },
+        {
+          "month": "2025-07",
+          "actual": 63,
+          "predicted": 42.7165,
+          "absolute_error": 20.2835
+        },
+        {
+          "month": "2025-08",
+          "actual": 45,
+          "predicted": 43.9273,
+          "absolute_error": 1.0727
+        },
+        {
+          "month": "2025-09",
+          "actual": 38,
+          "predicted": 43.6459,
+          "absolute_error": 5.6459
+        }
+      ]
+    },
+    "poisson_alpha_0_1": {
+      "candidate": "poisson_alpha_0_1",
+      "family": "poisson",
+      "parameters": {
+        "alpha": 0.1
+      },
+      "test_months": 12,
+      "metrics": {
+        "mae": 5.2956,
+        "rmse": 6.4346,
+        "wape": 0.1585
+      },
+      "predictions": [
+        {
+          "month": "2024-10",
+          "actual": 32,
+          "predicted": 38.7082,
+          "absolute_error": 6.7082
+        },
+        {
+          "month": "2024-11",
+          "actual": 28,
+          "predicted": 27.1368,
+          "absolute_error": 0.8632
+        },
+        {
+          "month": "2024-12",
+          "actual": 22,
+          "predicted": 28.3174,
+          "absolute_error": 6.3174
+        },
+        {
+          "month": "2025-01",
+          "actual": 18,
+          "predicted": 17.5503,
+          "absolute_error": 0.4497
+        },
+        {
+          "month": "2025-02",
+          "actual": 14,
+          "predicted": 20.8872,
+          "absolute_error": 6.8872
+        },
+        {
+          "month": "2025-03",
+          "actual": 29,
+          "predicted": 32.0869,
+          "absolute_error": 3.0869
+        },
+        {
+          "month": "2025-04",
+          "actual": 23,
+          "predicted": 29.275,
+          "absolute_error": 6.275
+        },
+        {
+          "month": "2025-05",
+          "actual": 46,
+          "predicted": 52.6129,
+          "absolute_error": 6.6129
+        },
+        {
+          "month": "2025-06",
+          "actual": 43,
+          "predicted": 39.9359,
+          "absolute_error": 3.0641
+        },
+        {
+          "month": "2025-07",
+          "actual": 63,
+          "predicted": 57.7636,
+          "absolute_error": 5.2364
+        },
+        {
+          "month": "2025-08",
+          "actual": 45,
+          "predicted": 41.9467,
+          "absolute_error": 3.0533
+        },
+        {
+          "month": "2025-09",
+          "actual": 38,
+          "predicted": 52.9931,
+          "absolute_error": 14.9931
+        }
+      ]
+    },
+    "poisson_alpha_1_0": {
+      "candidate": "poisson_alpha_1_0",
+      "family": "poisson",
+      "parameters": {
+        "alpha": 1.0
+      },
+      "test_months": 12,
+      "metrics": {
+        "mae": 5.1173,
+        "rmse": 6.6164,
+        "wape": 0.1531
+      },
+      "predictions": [
+        {
+          "month": "2024-10",
+          "actual": 32,
+          "predicted": 40.0836,
+          "absolute_error": 8.0836
+        },
+        {
+          "month": "2024-11",
+          "actual": 28,
+          "predicted": 28.2303,
+          "absolute_error": 0.2303
+        },
+        {
+          "month": "2024-12",
+          "actual": 22,
+          "predicted": 28.3282,
+          "absolute_error": 6.3282
+        },
+        {
+          "month": "2025-01",
+          "actual": 18,
+          "predicted": 17.2541,
+          "absolute_error": 0.7459
+        },
+        {
+          "month": "2025-02",
+          "actual": 14,
+          "predicted": 21.8808,
+          "absolute_error": 7.8808
+        },
+        {
+          "month": "2025-03",
+          "actual": 29,
+          "predicted": 27.4096,
+          "absolute_error": 1.5904
+        },
+        {
+          "month": "2025-04",
+          "actual": 23,
+          "predicted": 30.5739,
+          "absolute_error": 7.5739
+        },
+        {
+          "month": "2025-05",
+          "actual": 46,
+          "predicted": 43.7509,
+          "absolute_error": 2.2491
+        },
+        {
+          "month": "2025-06",
+          "actual": 43,
+          "predicted": 43.7734,
+          "absolute_error": 0.7734
+        },
+        {
+          "month": "2025-07",
+          "actual": 63,
+          "predicted": 57.0752,
+          "absolute_error": 5.9248
+        },
+        {
+          "month": "2025-08",
+          "actual": 45,
+          "predicted": 49.7216,
+          "absolute_error": 4.7216
+        },
+        {
+          "month": "2025-09",
+          "actual": 38,
+          "predicted": 53.3061,
+          "absolute_error": 15.3061
+        }
+      ]
+    },
+    "poisson_alpha_10_0": {
+      "candidate": "poisson_alpha_10_0",
+      "family": "poisson",
+      "parameters": {
+        "alpha": 10.0
+      },
+      "test_months": 12,
+      "metrics": {
+        "mae": 6.0692,
+        "rmse": 6.9491,
+        "wape": 0.1816
+      },
+      "predictions": [
+        {
+          "month": "2024-10",
+          "actual": 32,
+          "predicted": 39.8942,
+          "absolute_error": 7.8942
+        },
+        {
+          "month": "2024-11",
+          "actual": 28,
+          "predicted": 29.3898,
+          "absolute_error": 1.3898
+        },
+        {
+          "month": "2024-12",
+          "actual": 22,
+          "predicted": 26.7691,
+          "absolute_error": 4.7691
+        },
+        {
+          "month": "2025-01",
+          "actual": 18,
+          "predicted": 18.0814,
+          "absolute_error": 0.0814
+        },
+        {
+          "month": "2025-02",
+          "actual": 14,
+          "predicted": 21.2625,
+          "absolute_error": 7.2625
+        },
+        {
+          "month": "2025-03",
+          "actual": 29,
+          "predicted": 23.2411,
+          "absolute_error": 5.7589
+        },
+        {
+          "month": "2025-04",
+          "actual": 23,
+          "predicted": 28.2947,
+          "absolute_error": 5.2947
+        },
+        {
+          "month": "2025-05",
+          "actual": 46,
+          "predicted": 38.1858,
+          "absolute_error": 7.8142
+        },
+        {
+          "month": "2025-06",
+          "actual": 43,
+          "predicted": 45.633,
+          "absolute_error": 2.633
+        },
+        {
+          "month": "2025-07",
+          "actual": 63,
+          "predicted": 53.712,
+          "absolute_error": 9.288
+        },
+        {
+          "month": "2025-08",
+          "actual": 45,
+          "predicted": 52.9589,
+          "absolute_error": 7.9589
+        },
+        {
+          "month": "2025-09",
+          "actual": 38,
+          "predicted": 50.6861,
+          "absolute_error": 12.6861
+        }
+      ]
+    },
+    "tweedie_power_1_5_alpha_1_0": {
+      "candidate": "tweedie_power_1_5_alpha_1_0",
+      "family": "tweedie",
+      "parameters": {
+        "power": 1.5,
+        "alpha": 1.0
+      },
+      "test_months": 12,
+      "metrics": {
+        "mae": 6.2754,
+        "rmse": 7.1562,
+        "wape": 0.1878
+      },
+      "predictions": [
+        {
+          "month": "2024-10",
+          "actual": 32,
+          "predicted": 40.5417,
+          "absolute_error": 8.5417
+        },
+        {
+          "month": "2024-11",
+          "actual": 28,
+          "predicted": 28.849,
+          "absolute_error": 0.849
+        },
+        {
+          "month": "2024-12",
+          "actual": 22,
+          "predicted": 27.5102,
+          "absolute_error": 5.5102
+        },
+        {
+          "month": "2025-01",
+          "actual": 18,
+          "predicted": 17.1926,
+          "absolute_error": 0.8074
+        },
+        {
+          "month": "2025-02",
+          "actual": 14,
+          "predicted": 21.564,
+          "absolute_error": 7.564
+        },
+        {
+          "month": "2025-03",
+          "actual": 29,
+          "predicted": 24.1317,
+          "absolute_error": 4.8683
+        },
+        {
+          "month": "2025-04",
+          "actual": 23,
+          "predicted": 29.3209,
+          "absolute_error": 6.3209
+        },
+        {
+          "month": "2025-05",
+          "actual": 46,
+          "predicted": 39.466,
+          "absolute_error": 6.534
+        },
+        {
+          "month": "2025-06",
+          "actual": 43,
+          "predicted": 46.3175,
+          "absolute_error": 3.3175
+        },
+        {
+          "month": "2025-07",
+          "actual": 63,
+          "predicted": 54.4645,
+          "absolute_error": 8.5355
+        },
+        {
+          "month": "2025-08",
+          "actual": 45,
+          "predicted": 53.9613,
+          "absolute_error": 8.9613
+        },
+        {
+          "month": "2025-09",
+          "actual": 38,
+          "predicted": 51.4946,
+          "absolute_error": 13.4946
+        }
+      ]
+    },
+    "tweedie_power_1_5_alpha_5_0": {
+      "candidate": "tweedie_power_1_5_alpha_5_0",
+      "family": "tweedie",
+      "parameters": {
+        "power": 1.5,
+        "alpha": 5.0
+      },
+      "test_months": 12,
+      "metrics": {
+        "mae": 6.0603,
+        "rmse": 7.1567,
+        "wape": 0.1814
+      },
+      "predictions": [
+        {
+          "month": "2024-10",
+          "actual": 32,
+          "predicted": 39.1288,
+          "absolute_error": 7.1288
+        },
+        {
+          "month": "2024-11",
+          "actual": 28,
+          "predicted": 29.8571,
+          "absolute_error": 1.8571
+        },
+        {
+          "month": "2024-12",
+          "actual": 22,
+          "predicted": 26.611,
+          "absolute_error": 4.611
+        },
+        {
+          "month": "2025-01",
+          "actual": 18,
+          "predicted": 19.1243,
+          "absolute_error": 1.1243
+        },
+        {
+          "month": "2025-02",
+          "actual": 14,
+          "predicted": 21.1026,
+          "absolute_error": 7.1026
+        },
+        {
+          "month": "2025-03",
+          "actual": 29,
+          "predicted": 22.5014,
+          "absolute_error": 6.4986
+        },
+        {
+          "month": "2025-04",
+          "actual": 23,
+          "predicted": 26.8358,
+          "absolute_error": 3.8358
+        },
+        {
+          "month": "2025-05",
+          "actual": 46,
+          "predicted": 35.84,
+          "absolute_error": 10.16
+        },
+        {
+          "month": "2025-06",
+          "actual": 43,
+          "predicted": 43.0725,
+          "absolute_error": 0.0725
+        },
+        {
+          "month": "2025-07",
+          "actual": 63,
+          "predicted": 50.4398,
+          "absolute_error": 12.5602
+        },
+        {
+          "month": "2025-08",
+          "actual": 45,
+          "predicted": 51.489,
+          "absolute_error": 6.489
+        },
+        {
+          "month": "2025-09",
+          "actual": 38,
+          "predicted": 49.2842,
+          "absolute_error": 11.2842
+        }
+      ]
+    },
+    "tweedie_power_1_5_alpha_10_0": {
+      "candidate": "tweedie_power_1_5_alpha_10_0",
+      "family": "tweedie",
+      "parameters": {
+        "power": 1.5,
+        "alpha": 10.0
+      },
+      "test_months": 12,
+      "metrics": {
+        "mae": 6.3425,
+        "rmse": 7.6301,
+        "wape": 0.1898
+      },
+      "predictions": [
+        {
+          "month": "2024-10",
+          "actual": 32,
+          "predicted": 37.7589,
+          "absolute_error": 5.7589
+        },
+        {
+          "month": "2024-11",
+          "actual": 28,
+          "predicted": 29.9786,
+          "absolute_error": 1.9786
+        },
+        {
+          "month": "2024-12",
+          "actual": 22,
+          "predicted": 26.6458,
+          "absolute_error": 4.6458
+        },
+        {
+          "month": "2025-01",
+          "actual": 18,
+          "predicted": 20.519,
+          "absolute_error": 2.519
+        },
+        {
+          "month": "2025-02",
+          "actual": 14,
+          "predicted": 21.3525,
+          "absolute_error": 7.3525
+        },
+        {
+          "month": "2025-03",
+          "actual": 29,
+          "predicted": 22.3746,
+          "absolute_error": 6.6254
+        },
+        {
+          "month": "2025-04",
+          "actual": 23,
+          "predicted": 25.9124,
+          "absolute_error": 2.9124
+        },
+        {
+          "month": "2025-05",
+          "actual": 46,
+          "predicted": 33.5939,
+          "absolute_error": 12.4061
+        },
+        {
+          "month": "2025-06",
+          "actual": 43,
+          "predicted": 39.8524,
+          "absolute_error": 3.1476
+        },
+        {
+          "month": "2025-07",
+          "actual": 63,
+          "predicted": 46.5107,
+          "absolute_error": 16.4893
+        },
+        {
+          "month": "2025-08",
+          "actual": 45,
+          "predicted": 48.2966,
+          "absolute_error": 3.2966
+        },
+        {
+          "month": "2025-09",
+          "actual": 38,
+          "predicted": 46.9772,
+          "absolute_error": 8.9772
+        }
+      ]
+    },
+    "tweedie_power_1_8_alpha_1_0": {
+      "candidate": "tweedie_power_1_8_alpha_1_0",
+      "family": "tweedie",
+      "parameters": {
+        "power": 1.8,
+        "alpha": 1.0
+      },
+      "test_months": 12,
+      "metrics": {
+        "mae": 6.2516,
+        "rmse": 7.2067,
+        "wape": 0.1871
+      },
+      "predictions": [
+        {
+          "month": "2024-10",
+          "actual": 32,
+          "predicted": 40.0721,
+          "absolute_error": 8.0721
+        },
+        {
+          "month": "2024-11",
+          "actual": 28,
+          "predicted": 29.4383,
+          "absolute_error": 1.4383
+        },
+        {
+          "month": "2024-12",
+          "actual": 22,
+          "predicted": 26.8894,
+          "absolute_error": 4.8894
+        },
+        {
+          "month": "2025-01",
+          "actual": 18,
+          "predicted": 17.8242,
+          "absolute_error": 0.1758
+        },
+        {
+          "month": "2025-02",
+          "actual": 14,
+          "predicted": 21.1374,
+          "absolute_error": 7.1374
+        },
+        {
+          "month": "2025-03",
+          "actual": 29,
+          "predicted": 22.8965,
+          "absolute_error": 6.1035
+        },
+        {
+          "month": "2025-04",
+          "actual": 23,
+          "predicted": 27.8038,
+          "absolute_error": 4.8038
+        },
+        {
+          "month": "2025-05",
+          "actual": 46,
+          "predicted": 37.4169,
+          "absolute_error": 8.5831
+        },
+        {
+          "month": "2025-06",
+          "actual": 43,
+          "predicted": 45.1233,
+          "absolute_error": 2.1233
+        },
+        {
+          "month": "2025-07",
+          "actual": 63,
+          "predicted": 52.5202,
+          "absolute_error": 10.4798
+        },
+        {
+          "month": "2025-08",
+          "actual": 45,
+          "predicted": 53.6314,
+          "absolute_error": 8.6314
+        },
+        {
+          "month": "2025-09",
+          "actual": 38,
+          "predicted": 50.582,
+          "absolute_error": 12.582
+        }
+      ]
+    },
+    "tweedie_power_1_8_alpha_5_0": {
+      "candidate": "tweedie_power_1_8_alpha_5_0",
+      "family": "tweedie",
+      "parameters": {
+        "power": 1.8,
+        "alpha": 5.0
+      },
+      "test_months": 12,
+      "metrics": {
+        "mae": 6.3767,
+        "rmse": 8.0495,
+        "wape": 0.1908
+      },
+      "predictions": [
+        {
+          "month": "2024-10",
+          "actual": 32,
+          "predicted": 36.8863,
+          "absolute_error": 4.8863
+        },
+        {
+          "month": "2024-11",
+          "actual": 28,
+          "predicted": 29.7228,
+          "absolute_error": 1.7228
+        },
+        {
+          "month": "2024-12",
+          "actual": 22,
+          "predicted": 26.5176,
+          "absolute_error": 4.5176
+        },
+        {
+          "month": "2025-01",
+          "actual": 18,
+          "predicted": 20.7612,
+          "absolute_error": 2.7612
+        },
+        {
+          "month": "2025-02",
+          "actual": 14,
+          "predicted": 21.3649,
+          "absolute_error": 7.3649
+        },
+        {
+          "month": "2025-03",
+          "actual": 29,
+          "predicted": 22.2176,
+          "absolute_error": 6.7824
+        },
+        {
+          "month": "2025-04",
+          "actual": 23,
+          "predicted": 25.4239,
+          "absolute_error": 2.4239
+        },
+        {
+          "month": "2025-05",
+          "actual": 46,
+          "predicted": 32.3927,
+          "absolute_error": 13.6073
+        },
+        {
+          "month": "2025-06",
+          "actual": 43,
+          "predicted": 38.1434,
+          "absolute_error": 4.8566
+        },
+        {
+          "month": "2025-07",
+          "actual": 63,
+          "predicted": 44.2792,
+          "absolute_error": 18.7208
+        },
+        {
+          "month": "2025-08",
+          "actual": 45,
+          "predicted": 46.4438,
+          "absolute_error": 1.4438
+        },
+        {
+          "month": "2025-09",
+          "actual": 38,
+          "predicted": 45.4322,
+          "absolute_error": 7.4322
+        }
+      ]
+    },
+    "tweedie_power_1_8_alpha_10_0": {
+      "candidate": "tweedie_power_1_8_alpha_10_0",
+      "family": "tweedie",
+      "parameters": {
+        "power": 1.8,
+        "alpha": 10.0
+      },
+      "test_months": 12,
+      "metrics": {
+        "mae": 6.9727,
+        "rmse": 9.5325,
+        "wape": 0.2087
+      },
+      "predictions": [
+        {
+          "month": "2024-10",
+          "actual": 32,
+          "predicted": 34.2611,
+          "absolute_error": 2.2611
+        },
+        {
+          "month": "2024-11",
+          "actual": 28,
+          "predicted": 29.003,
+          "absolute_error": 1.003
+        },
+        {
+          "month": "2024-12",
+          "actual": 22,
+          "predicted": 26.3788,
+          "absolute_error": 4.3788
+        },
+        {
+          "month": "2025-01",
+          "actual": 18,
+          "predicted": 22.0633,
+          "absolute_error": 4.0633
+        },
+        {
+          "month": "2025-02",
+          "actual": 14,
+          "predicted": 21.9128,
+          "absolute_error": 7.9128
+        },
+        {
+          "month": "2025-03",
+          "actual": 29,
+          "predicted": 22.4183,
+          "absolute_error": 6.5817
+        },
+        {
+          "month": "2025-04",
+          "actual": 23,
+          "predicted": 24.7702,
+          "absolute_error": 1.7702
+        },
+        {
+          "month": "2025-05",
+          "actual": 46,
+          "predicted": 29.881,
+          "absolute_error": 16.119
+        },
+        {
+          "month": "2025-06",
+          "actual": 43,
+          "predicted": 34.2239,
+          "absolute_error": 8.7761
+        },
+        {
+          "month": "2025-07",
+          "actual": 63,
+          "predicted": 38.919,
+          "absolute_error": 24.081
+        },
+        {
+          "month": "2025-08",
+          "actual": 45,
+          "predicted": 41.3188,
+          "absolute_error": 3.6812
+        },
+        {
+          "month": "2025-09",
+          "actual": 38,
+          "predicted": 41.0447,
+          "absolute_error": 3.0447
+        }
+      ]
+    },
+    "random_forest_depth_2": {
+      "candidate": "random_forest_depth_2",
+      "family": "random_forest",
+      "parameters": {
+        "n_estimators": 300,
+        "max_depth": 2,
+        "min_samples_leaf": 3
+      },
+      "test_months": 12,
+      "metrics": {
+        "mae": 7.4209,
+        "rmse": 8.8041,
+        "wape": 0.2221
+      },
+      "predictions": [
+        {
+          "month": "2024-10",
+          "actual": 32,
+          "predicted": 40.2508,
+          "absolute_error": 8.2508
+        },
+        {
+          "month": "2024-11",
+          "actual": 28,
+          "predicted": 35.2013,
+          "absolute_error": 7.2013
+        },
+        {
+          "month": "2024-12",
+          "actual": 22,
+          "predicted": 29.0276,
+          "absolute_error": 7.0276
+        },
+        {
+          "month": "2025-01",
+          "actual": 18,
+          "predicted": 24.1123,
+          "absolute_error": 6.1123
+        },
+        {
+          "month": "2025-02",
+          "actual": 14,
+          "predicted": 19.8369,
+          "absolute_error": 5.8369
+        },
+        {
+          "month": "2025-03",
+          "actual": 29,
+          "predicted": 24.8456,
+          "absolute_error": 4.1544
+        },
+        {
+          "month": "2025-04",
+          "actual": 23,
+          "predicted": 31.241,
+          "absolute_error": 8.241
+        },
+        {
+          "month": "2025-05",
+          "actual": 46,
+          "predicted": 36.5762,
+          "absolute_error": 9.4238
+        },
+        {
+          "month": "2025-06",
+          "actual": 43,
+          "predicted": 41.1231,
+          "absolute_error": 1.8769
+        },
+        {
+          "month": "2025-07",
+          "actual": 63,
+          "predicted": 41.7122,
+          "absolute_error": 21.2878
+        },
+        {
+          "month": "2025-08",
+          "actual": 45,
+          "predicted": 42.6588,
+          "absolute_error": 2.3412
+        },
+        {
+          "month": "2025-09",
+          "actual": 38,
+          "predicted": 45.2969,
+          "absolute_error": 7.2969
+        }
+      ]
+    },
+    "random_forest_depth_3": {
+      "candidate": "random_forest_depth_3",
+      "family": "random_forest",
+      "parameters": {
+        "n_estimators": 300,
+        "max_depth": 3,
+        "min_samples_leaf": 3
+      },
+      "test_months": 12,
+      "metrics": {
+        "mae": 6.862,
+        "rmse": 8.3435,
+        "wape": 0.2053
+      },
+      "predictions": [
+        {
+          "month": "2024-10",
+          "actual": 32,
+          "predicted": 40.0472,
+          "absolute_error": 8.0472
+        },
+        {
+          "month": "2024-11",
+          "actual": 28,
+          "predicted": 34.7107,
+          "absolute_error": 6.7107
+        },
+        {
+          "month": "2024-12",
+          "actual": 22,
+          "predicted": 27.6983,
+          "absolute_error": 5.6983
+        },
+        {
+          "month": "2025-01",
+          "actual": 18,
+          "predicted": 22.9991,
+          "absolute_error": 4.9991
+        },
+        {
+          "month": "2025-02",
+          "actual": 14,
+          "predicted": 18.6979,
+          "absolute_error": 4.6979
+        },
+        {
+          "month": "2025-03",
+          "actual": 29,
+          "predicted": 25.6248,
+          "absolute_error": 3.3752
+        },
+        {
+          "month": "2025-04",
+          "actual": 23,
+          "predicted": 32.1136,
+          "absolute_error": 9.1136
+        },
+        {
+          "month": "2025-05",
+          "actual": 46,
+          "predicted": 37.8324,
+          "absolute_error": 8.1676
+        },
+        {
+          "month": "2025-06",
+          "actual": 43,
+          "predicted": 41.958,
+          "absolute_error": 1.042
+        },
+        {
+          "month": "2025-07",
+          "actual": 63,
+          "predicted": 42.5726,
+          "absolute_error": 20.4274
+        },
+        {
+          "month": "2025-08",
+          "actual": 45,
+          "predicted": 42.7851,
+          "absolute_error": 2.2149
+        },
+        {
+          "month": "2025-09",
+          "actual": 38,
+          "predicted": 45.8497,
+          "absolute_error": 7.8497
+        }
+      ]
+    },
+    "random_forest_depth_5": {
+      "candidate": "random_forest_depth_5",
+      "family": "random_forest",
+      "parameters": {
+        "n_estimators": 300,
+        "max_depth": 5,
+        "min_samples_leaf": 3
+      },
+      "test_months": 12,
+      "metrics": {
+        "mae": 6.8749,
+        "rmse": 8.3392,
+        "wape": 0.2057
+      },
+      "predictions": [
+        {
+          "month": "2024-10",
+          "actual": 32,
+          "predicted": 40.2456,
+          "absolute_error": 8.2456
+        },
+        {
+          "month": "2024-11",
+          "actual": 28,
+          "predicted": 34.8998,
+          "absolute_error": 6.8998
+        },
+        {
+          "month": "2024-12",
+          "actual": 22,
+          "predicted": 27.4668,
+          "absolute_error": 5.4668
+        },
+        {
+          "month": "2025-01",
+          "actual": 18,
+          "predicted": 23.2796,
+          "absolute_error": 5.2796
+        },
+        {
+          "month": "2025-02",
+          "actual": 14,
+          "predicted": 18.3127,
+          "absolute_error": 4.3127
+        },
+        {
+          "month": "2025-03",
+          "actual": 29,
+          "predicted": 25.0589,
+          "absolute_error": 3.9411
+        },
+        {
+          "month": "2025-04",
+          "actual": 23,
+          "predicted": 32.2651,
+          "absolute_error": 9.2651
+        },
+        {
+          "month": "2025-05",
+          "actual": 46,
+          "predicted": 38.0963,
+          "absolute_error": 7.9037
+        },
+        {
+          "month": "2025-06",
+          "actual": 43,
+          "predicted": 41.9883,
+          "absolute_error": 1.0117
+        },
+        {
+          "month": "2025-07",
+          "actual": 63,
+          "predicted": 42.7334,
+          "absolute_error": 20.2666
+        },
+        {
+          "month": "2025-08",
+          "actual": 45,
+          "predicted": 43.0384,
+          "absolute_error": 1.9616
+        },
+        {
+          "month": "2025-09",
+          "actual": 38,
+          "predicted": 45.9442,
+          "absolute_error": 7.9442
+        }
+      ]
+    },
+    "gradient_boosting_lr_0_03_depth_1": {
+      "candidate": "gradient_boosting_lr_0_03_depth_1",
+      "family": "gradient_boosting",
+      "parameters": {
+        "n_estimators": 150,
+        "learning_rate": 0.03,
+        "max_depth": 1,
+        "min_samples_leaf": 3,
+        "subsample": 0.85,
+        "loss": "huber"
+      },
+      "test_months": 12,
+      "metrics": {
+        "mae": 5.9776,
+        "rmse": 8.2598,
+        "wape": 0.1789
+      },
+      "predictions": [
+        {
+          "month": "2024-10",
+          "actual": 32,
+          "predicted": 37.1913,
+          "absolute_error": 5.1913
+        },
+        {
+          "month": "2024-11",
+          "actual": 28,
+          "predicted": 30.9392,
+          "absolute_error": 2.9392
+        },
+        {
+          "month": "2024-12",
+          "actual": 22,
+          "predicted": 25.0906,
+          "absolute_error": 3.0906
+        },
+        {
+          "month": "2025-01",
+          "actual": 18,
+          "predicted": 22.8645,
+          "absolute_error": 4.8645
+        },
+        {
+          "month": "2025-02",
+          "actual": 14,
+          "predicted": 17.2513,
+          "absolute_error": 3.2513
+        },
+        {
+          "month": "2025-03",
+          "actual": 29,
+          "predicted": 26.8871,
+          "absolute_error": 2.1129
+        },
+        {
+          "month": "2025-04",
+          "actual": 23,
+          "predicted": 32.7573,
+          "absolute_error": 9.7573
+        },
+        {
+          "month": "2025-05",
+          "actual": 46,
+          "predicted": 37.8854,
+          "absolute_error": 8.1146
+        },
+        {
+          "month": "2025-06",
+          "actual": 43,
+          "predicted": 40.3593,
+          "absolute_error": 2.6407
+        },
+        {
+          "month": "2025-07",
+          "actual": 63,
+          "predicted": 39.6459,
+          "absolute_error": 23.3541
+        },
+        {
+          "month": "2025-08",
+          "actual": 45,
+          "predicted": 42.4393,
+          "absolute_error": 2.5607
+        },
+        {
+          "month": "2025-09",
+          "actual": 38,
+          "predicted": 41.8538,
+          "absolute_error": 3.8538
+        }
+      ]
+    },
+    "gradient_boosting_lr_0_05_depth_2": {
+      "candidate": "gradient_boosting_lr_0_05_depth_2",
+      "family": "gradient_boosting",
+      "parameters": {
+        "n_estimators": 150,
+        "learning_rate": 0.05,
+        "max_depth": 2,
+        "min_samples_leaf": 3,
+        "subsample": 0.85,
+        "loss": "huber"
+      },
+      "test_months": 12,
+      "metrics": {
+        "mae": 5.428,
+        "rmse": 7.4748,
+        "wape": 0.1624
+      },
+      "predictions": [
+        {
+          "month": "2024-10",
+          "actual": 32,
+          "predicted": 36.6202,
+          "absolute_error": 4.6202
+        },
+        {
+          "month": "2024-11",
+          "actual": 28,
+          "predicted": 29.7808,
+          "absolute_error": 1.7808
+        },
+        {
+          "month": "2024-12",
+          "actual": 22,
+          "predicted": 25.5344,
+          "absolute_error": 3.5344
+        },
+        {
+          "month": "2025-01",
+          "actual": 18,
+          "predicted": 21.1581,
+          "absolute_error": 3.1581
+        },
+        {
+          "month": "2025-02",
+          "actual": 14,
+          "predicted": 18.4155,
+          "absolute_error": 4.4155
+        },
+        {
+          "month": "2025-03",
+          "actual": 29,
+          "predicted": 25.9903,
+          "absolute_error": 3.0097
+        },
+        {
+          "month": "2025-04",
+          "actual": 23,
+          "predicted": 34.2682,
+          "absolute_error": 11.2682
+        },
+        {
+          "month": "2025-05",
+          "actual": 46,
+          "predicted": 41.8232,
+          "absolute_error": 4.1768
+        },
+        {
+          "month": "2025-06",
+          "actual": 43,
+          "predicted": 42.8574,
+          "absolute_error": 0.1426
+        },
+        {
+          "month": "2025-07",
+          "actual": 63,
+          "predicted": 42.7017,
+          "absolute_error": 20.2983
+        },
+        {
+          "month": "2025-08",
+          "actual": 45,
+          "predicted": 41.0548,
+          "absolute_error": 3.9452
+        },
+        {
+          "month": "2025-09",
+          "actual": 38,
+          "predicted": 42.7866,
+          "absolute_error": 4.7866
+        }
+      ]
+    },
+    "gradient_boosting_lr_0_1_depth_1": {
+      "candidate": "gradient_boosting_lr_0_1_depth_1",
+      "family": "gradient_boosting",
+      "parameters": {
+        "n_estimators": 150,
+        "learning_rate": 0.1,
+        "max_depth": 1,
+        "min_samples_leaf": 3,
+        "subsample": 0.85,
+        "loss": "huber"
+      },
+      "test_months": 12,
+      "metrics": {
+        "mae": 5.701,
+        "rmse": 7.8187,
+        "wape": 0.1706
+      },
+      "predictions": [
+        {
+          "month": "2024-10",
+          "actual": 32,
+          "predicted": 36.7097,
+          "absolute_error": 4.7097
+        },
+        {
+          "month": "2024-11",
+          "actual": 28,
+          "predicted": 30.229,
+          "absolute_error": 2.229
+        },
+        {
+          "month": "2024-12",
+          "actual": 22,
+          "predicted": 25.7946,
+          "absolute_error": 3.7946
+        },
+        {
+          "month": "2025-01",
+          "actual": 18,
+          "predicted": 23.4969,
+          "absolute_error": 5.4969
+        },
+        {
+          "month": "2025-02",
+          "actual": 14,
+          "predicted": 16.6672,
+          "absolute_error": 2.6672
+        },
+        {
+          "month": "2025-03",
+          "actual": 29,
+          "predicted": 26.9907,
+          "absolute_error": 2.0093
+        },
+        {
+          "month": "2025-04",
+          "actual": 23,
+          "predicted": 30.7921,
+          "absolute_error": 7.7921
+        },
+        {
+          "month": "2025-05",
+          "actual": 46,
+          "predicted": 39.6732,
+          "absolute_error": 6.3268
+        },
+        {
+          "month": "2025-06",
+          "actual": 43,
+          "predicted": 40.6112,
+          "absolute_error": 2.3888
+        },
+        {
+          "month": "2025-07",
+          "actual": 63,
+          "predicted": 40.9063,
+          "absolute_error": 22.0937
+        },
+        {
+          "month": "2025-08",
+          "actual": 45,
+          "predicted": 43.415,
+          "absolute_error": 1.585
+        },
+        {
+          "month": "2025-09",
+          "actual": 38,
+          "predicted": 45.319,
+          "absolute_error": 7.319
+        }
+      ]
+    },
+    "gradient_boosting_lr_0_1_depth_2": {
+      "candidate": "gradient_boosting_lr_0_1_depth_2",
+      "family": "gradient_boosting",
+      "parameters": {
+        "n_estimators": 150,
+        "learning_rate": 0.1,
+        "max_depth": 2,
+        "min_samples_leaf": 3,
+        "subsample": 0.85,
+        "loss": "huber"
+      },
+      "test_months": 12,
+      "metrics": {
+        "mae": 5.5646,
+        "rmse": 7.6834,
+        "wape": 0.1665
+      },
+      "predictions": [
+        {
+          "month": "2024-10",
+          "actual": 32,
+          "predicted": 36.1689,
+          "absolute_error": 4.1689
+        },
+        {
+          "month": "2024-11",
+          "actual": 28,
+          "predicted": 30.2279,
+          "absolute_error": 2.2279
+        },
+        {
+          "month": "2024-12",
+          "actual": 22,
+          "predicted": 26.2488,
+          "absolute_error": 4.2488
+        },
+        {
+          "month": "2025-01",
+          "actual": 18,
+          "predicted": 20.8557,
+          "absolute_error": 2.8557
+        },
+        {
+          "month": "2025-02",
+          "actual": 14,
+          "predicted": 18.5935,
+          "absolute_error": 4.5935
+        },
+        {
+          "month": "2025-03",
+          "actual": 29,
+          "predicted": 25.5419,
+          "absolute_error": 3.4581
+        },
+        {
+          "month": "2025-04",
+          "actual": 23,
+          "predicted": 35.093,
+          "absolute_error": 12.093
+        },
+        {
+          "month": "2025-05",
+          "actual": 46,
+          "predicted": 42.1791,
+          "absolute_error": 3.8209
+        },
+        {
+          "month": "2025-06",
+          "actual": 43,
+          "predicted": 41.3137,
+          "absolute_error": 1.6863
+        },
+        {
+          "month": "2025-07",
+          "actual": 63,
+          "predicted": 42.0583,
+          "absolute_error": 20.9417
+        },
+        {
+          "month": "2025-08",
+          "actual": 45,
+          "predicted": 42.7205,
+          "absolute_error": 2.2795
+        },
+        {
+          "month": "2025-09",
+          "actual": 38,
+          "predicted": 42.4004,
+          "absolute_error": 4.4004
+        }
+      ]
+    },
+    "hist_gb_lr_0_05_depth_2": {
+      "candidate": "hist_gb_lr_0_05_depth_2",
+      "family": "hist_gradient_boosting",
+      "parameters": {
+        "learning_rate": 0.05,
+        "max_depth": 2,
+        "min_samples_leaf": 4,
+        "l2_regularization": 1.0
+      },
+      "test_months": 12,
+      "metrics": {
+        "mae": 6.1347,
+        "rmse": 8.1344,
+        "wape": 0.1836
+      },
+      "predictions": [
+        {
+          "month": "2024-10",
+          "actual": 32,
+          "predicted": 35.4989,
+          "absolute_error": 3.4989
+        },
+        {
+          "month": "2024-11",
+          "actual": 28,
+          "predicted": 30.4117,
+          "absolute_error": 2.4117
+        },
+        {
+          "month": "2024-12",
+          "actual": 22,
+          "predicted": 25.6996,
+          "absolute_error": 3.6996
+        },
+        {
+          "month": "2025-01",
+          "actual": 18,
+          "predicted": 19.737,
+          "absolute_error": 1.737
+        },
+        {
+          "month": "2025-02",
+          "actual": 14,
+          "predicted": 18.2011,
+          "absolute_error": 4.2011
+        },
+        {
+          "month": "2025-03",
+          "actual": 29,
+          "predicted": 22.8338,
+          "absolute_error": 6.1662
+        },
+        {
+          "month": "2025-04",
+          "actual": 23,
+          "predicted": 29.9396,
+          "absolute_error": 6.9396
+        },
+        {
+          "month": "2025-05",
+          "actual": 46,
+          "predicted": 38.5275,
+          "absolute_error": 7.4725
+        },
+        {
+          "month": "2025-06",
+          "actual": 43,
+          "predicted": 41.8537,
+          "absolute_error": 1.1463
+        },
+        {
+          "month": "2025-07",
+          "actual": 63,
+          "predicted": 41.1764,
+          "absolute_error": 21.8236
+        },
+        {
+          "month": "2025-08",
+          "actual": 45,
+          "predicted": 40.621,
+          "absolute_error": 4.379
+        },
+        {
+          "month": "2025-09",
+          "actual": 38,
+          "predicted": 48.1405,
+          "absolute_error": 10.1405
+        }
+      ]
+    },
+    "hist_gb_lr_0_08_depth_3": {
+      "candidate": "hist_gb_lr_0_08_depth_3",
+      "family": "hist_gradient_boosting",
+      "parameters": {
+        "learning_rate": 0.08,
+        "max_depth": 3,
+        "min_samples_leaf": 4,
+        "l2_regularization": 1.0
+      },
+      "test_months": 12,
+      "metrics": {
+        "mae": 6.3921,
+        "rmse": 8.3654,
+        "wape": 0.1913
+      },
+      "predictions": [
+        {
+          "month": "2024-10",
+          "actual": 32,
+          "predicted": 37.3634,
+          "absolute_error": 5.3634
+        },
+        {
+          "month": "2024-11",
+          "actual": 28,
+          "predicted": 30.2571,
+          "absolute_error": 2.2571
+        },
+        {
+          "month": "2024-12",
+          "actual": 22,
+          "predicted": 23.7022,
+          "absolute_error": 1.7022
+        },
+        {
+          "month": "2025-01",
+          "actual": 18,
+          "predicted": 20.5644,
+          "absolute_error": 2.5644
+        },
+        {
+          "month": "2025-02",
+          "actual": 14,
+          "predicted": 17.2971,
+          "absolute_error": 3.2971
+        },
+        {
+          "month": "2025-03",
+          "actual": 29,
+          "predicted": 22.6944,
+          "absolute_error": 6.3056
+        },
+        {
+          "month": "2025-04",
+          "actual": 23,
+          "predicted": 32.3993,
+          "absolute_error": 9.3993
+        },
+        {
+          "month": "2025-05",
+          "actual": 46,
+          "predicted": 39.411,
+          "absolute_error": 6.589
+        },
+        {
+          "month": "2025-06",
+          "actual": 43,
+          "predicted": 41.7568,
+          "absolute_error": 1.2432
+        },
+        {
+          "month": "2025-07",
+          "actual": 63,
+          "predicted": 41.3192,
+          "absolute_error": 21.6808
+        },
+        {
+          "month": "2025-08",
+          "actual": 45,
+          "predicted": 39.0314,
+          "absolute_error": 5.9686
+        },
+        {
+          "month": "2025-09",
+          "actual": 38,
+          "predicted": 48.3351,
+          "absolute_error": 10.3351
+        }
+      ]
+    },
+    "voting_poisson_histgb_ridge_2_1_1": {
+      "candidate": "voting_poisson_histgb_ridge_2_1_1",
+      "family": "voting_ensemble",
+      "parameters": {
+        "weights": [
+          2,
+          1,
+          1
+        ]
+      },
+      "test_months": 12,
+      "metrics": {
+        "mae": 5.21,
+        "rmse": 6.5579,
+        "wape": 0.1559
+      },
+      "predictions": [
+        {
+          "month": "2024-10",
+          "actual": 32,
+          "predicted": 38.5381,
+          "absolute_error": 6.5381
+        },
+        {
+          "month": "2024-11",
+          "actual": 28,
+          "predicted": 29.1758,
+          "absolute_error": 1.1758
+        },
+        {
+          "month": "2024-12",
+          "actual": 22,
+          "predicted": 27.6582,
+          "absolute_error": 5.6582
+        },
+        {
+          "month": "2025-01",
+          "actual": 18,
+          "predicted": 18.55,
+          "absolute_error": 0.55
+        },
+        {
+          "month": "2025-02",
+          "actual": 14,
+          "predicted": 20.8884,
+          "absolute_error": 6.8884
+        },
+        {
+          "month": "2025-03",
+          "actual": 29,
+          "predicted": 25.769,
+          "absolute_error": 3.231
+        },
+        {
+          "month": "2025-04",
+          "actual": 23,
+          "predicted": 30.411,
+          "absolute_error": 7.411
+        },
+        {
+          "month": "2025-05",
+          "actual": 46,
+          "predicted": 41.1808,
+          "absolute_error": 4.8192
+        },
+        {
+          "month": "2025-06",
+          "actual": 43,
+          "predicted": 42.9792,
+          "absolute_error": 0.0208
+        },
+        {
+          "month": "2025-07",
+          "actual": 63,
+          "predicted": 50.8313,
+          "absolute_error": 12.1687
+        },
+        {
+          "month": "2025-08",
+          "actual": 45,
+          "predicted": 46.7058,
+          "absolute_error": 1.7058
+        },
+        {
+          "month": "2025-09",
+          "actual": 38,
+          "predicted": 50.3531,
+          "absolute_error": 12.3531
+        }
+      ]
+    },
+    "voting_poisson_histgb_ridge_2_1_2": {
+      "candidate": "voting_poisson_histgb_ridge_2_1_2",
+      "family": "voting_ensemble",
+      "parameters": {
+        "weights": [
+          2,
+          1,
+          2
+        ]
+      },
+      "test_months": 12,
+      "metrics": {
+        "mae": 5.3098,
+        "rmse": 6.5984,
+        "wape": 0.1589
+      },
+      "predictions": [
+        {
+          "month": "2024-10",
+          "actual": 32,
+          "predicted": 38.5277,
+          "absolute_error": 6.5277
+        },
+        {
+          "month": "2024-11",
+          "actual": 28,
+          "predicted": 29.3067,
+          "absolute_error": 1.3067
+        },
+        {
+          "month": "2024-12",
+          "actual": 22,
+          "predicted": 27.7819,
+          "absolute_error": 5.7819
+        },
+        {
+          "month": "2025-01",
+          "actual": 18,
+          "predicted": 18.831,
+          "absolute_error": 0.831
+        },
+        {
+          "month": "2025-02",
+          "actual": 14,
+          "predicted": 21.0336,
+          "absolute_error": 7.0336
+        },
+        {
+          "month": "2025-03",
+          "actual": 29,
+          "predicted": 25.6998,
+          "absolute_error": 3.3002
+        },
+        {
+          "month": "2025-04",
+          "actual": 23,
+          "predicted": 30.4402,
+          "absolute_error": 7.4402
+        },
+        {
+          "month": "2025-05",
+          "actual": 46,
+          "predicted": 40.6835,
+          "absolute_error": 5.3165
+        },
+        {
+          "month": "2025-06",
+          "actual": 43,
+          "predicted": 42.8866,
+          "absolute_error": 0.1134
+        },
+        {
+          "month": "2025-07",
+          "actual": 63,
+          "predicted": 50.2647,
+          "absolute_error": 12.7353
+        },
+        {
+          "month": "2025-08",
+          "actual": 45,
+          "predicted": 46.7165,
+          "absolute_error": 1.7165
+        },
+        {
+          "month": "2025-09",
+          "actual": 38,
+          "predicted": 49.6144,
+          "absolute_error": 11.6144
+        }
+      ]
+    },
+    "voting_poisson_histgb_ridge_3_1_1": {
+      "candidate": "voting_poisson_histgb_ridge_3_1_1",
+      "family": "voting_ensemble",
+      "parameters": {
+        "weights": [
+          3,
+          1,
+          1
+        ]
+      },
+      "test_months": 12,
+      "metrics": {
+        "mae": 5.1638,
+        "rmse": 6.495,
+        "wape": 0.1545
+      },
+      "predictions": [
+        {
+          "month": "2024-10",
+          "actual": 32,
+          "predicted": 38.8472,
+          "absolute_error": 6.8472
+        },
+        {
+          "month": "2024-11",
+          "actual": 28,
+          "predicted": 28.9867,
+          "absolute_error": 0.9867
+        },
+        {
+          "month": "2024-12",
+          "actual": 22,
+          "predicted": 27.7922,
+          "absolute_error": 5.7922
+        },
+        {
+          "month": "2025-01",
+          "actual": 18,
+          "predicted": 18.2909,
+          "absolute_error": 0.2909
+        },
+        {
+          "month": "2025-02",
+          "actual": 14,
+          "predicted": 21.0869,
+          "absolute_error": 7.0869
+        },
+        {
+          "month": "2025-03",
+          "actual": 29,
+          "predicted": 26.0971,
+          "absolute_error": 2.9029
+        },
+        {
+          "month": "2025-04",
+          "actual": 23,
+          "predicted": 30.4436,
+          "absolute_error": 7.4436
+        },
+        {
+          "month": "2025-05",
+          "actual": 46,
+          "predicted": 41.6949,
+          "absolute_error": 4.3051
+        },
+        {
+          "month": "2025-06",
+          "actual": 43,
+          "predicted": 43.138,
+          "absolute_error": 0.138
+        },
+        {
+          "month": "2025-07",
+          "actual": 63,
+          "predicted": 52.0801,
+          "absolute_error": 10.9199
+        },
+        {
+          "month": "2025-08",
+          "actual": 45,
+          "predicted": 47.309,
+          "absolute_error": 2.309
+        },
+        {
+          "month": "2025-09",
+          "actual": 38,
+          "predicted": 50.9437,
+          "absolute_error": 12.9437
+        }
+      ]
+    },
+    "stacking_poisson_histgb_ridge": {
+      "candidate": "stacking_poisson_histgb_ridge",
+      "family": "stacking_ensemble",
+      "parameters": {
+        "final_alpha": 5.0
+      },
+      "test_months": 12,
+      "metrics": {
+        "mae": 6.2186,
+        "rmse": 7.3874,
+        "wape": 0.1861
+      },
+      "predictions": [
+        {
+          "month": "2024-10",
+          "actual": 32,
+          "predicted": 41.3477,
+          "absolute_error": 9.3477
+        },
+        {
+          "month": "2024-11",
+          "actual": 28,
+          "predicted": 30.8283,
+          "absolute_error": 2.8283
+        },
+        {
+          "month": "2024-12",
+          "actual": 22,
+          "predicted": 27.2075,
+          "absolute_error": 5.2075
+        },
+        {
+          "month": "2025-01",
+          "actual": 18,
+          "predicted": 18.5039,
+          "absolute_error": 0.5039
+        },
+        {
+          "month": "2025-02",
+          "actual": 14,
+          "predicted": 18.7933,
+          "absolute_error": 4.7933
+        },
+        {
+          "month": "2025-03",
+          "actual": 29,
+          "predicted": 21.5369,
+          "absolute_error": 7.4631
+        },
+        {
+          "month": "2025-04",
+          "actual": 23,
+          "predicted": 30.0935,
+          "absolute_error": 7.0935
+        },
+        {
+          "month": "2025-05",
+          "actual": 46,
+          "predicted": 39.1759,
+          "absolute_error": 6.8241
+        },
+        {
+          "month": "2025-06",
+          "actual": 43,
+          "predicted": 44.4839,
+          "absolute_error": 1.4839
+        },
+        {
+          "month": "2025-07",
+          "actual": 63,
+          "predicted": 48.6458,
+          "absolute_error": 14.3542
+        },
+        {
+          "month": "2025-08",
+          "actual": 45,
+          "predicted": 47.8944,
+          "absolute_error": 2.8944
+        },
+        {
+          "month": "2025-09",
+          "actual": 38,
+          "predicted": 49.8298,
+          "absolute_error": 11.8298
+        }
+      ]
+    }
+  },
+  "test_comparison": {
+    "selected_ml_candidate": {
+      "candidate": "ridge_alpha_1_0",
+      "family": "ridge",
+      "parameters": {
+        "alpha": 1.0
+      },
+      "test_months": 12,
+      "metrics": {
+        "mae": 4.2558,
+        "rmse": 5.56,
+        "wape": 0.1091
+      },
+      "predictions": [
+        {
+          "month": "2025-10",
+          "actual": 40,
+          "predicted": 41.3834,
+          "absolute_error": 1.3834
+        },
+        {
+          "month": "2025-11",
+          "actual": 36,
+          "predicted": 31.1244,
+          "absolute_error": 4.8756
+        },
+        {
+          "month": "2025-12",
+          "actual": 31,
+          "predicted": 32.8412,
+          "absolute_error": 1.8412
+        },
+        {
+          "month": "2026-01",
+          "actual": 25,
+          "predicted": 27.3551,
+          "absolute_error": 2.3551
+        },
+        {
+          "month": "2026-02",
+          "actual": 6,
+          "predicted": 20.7092,
+          "absolute_error": 14.7092
+        },
+        {
+          "month": "2026-03",
+          "actual": 32,
+          "predicted": 26.8637,
+          "absolute_error": 5.1363
+        },
+        {
+          "month": "2026-04",
+          "actual": 41,
+          "predicted": 35.4143,
+          "absolute_error": 5.5857
+        },
+        {
+          "month": "2026-05",
+          "actual": 41,
+          "predicted": 45.1314,
+          "absolute_error": 4.1314
+        },
+        {
+          "month": "2026-06",
+          "actual": 58,
+          "predicted": 52.1757,
+          "absolute_error": 5.8243
+        },
+        {
+          "month": "2026-07",
+          "actual": 57,
+          "predicted": 56.436,
+          "absolute_error": 0.564
+        },
+        {
+          "month": "2026-08",
+          "actual": 50,
+          "predicted": 52.0008,
+          "absolute_error": 2.0008
+        },
+        {
+          "month": "2026-09",
+          "actual": 51,
+          "predicted": 48.3378,
+          "absolute_error": 2.6622
+        }
+      ]
+    },
+    "baseline_results": {
+      "last_month": {
+        "strategy": "last_month",
+        "minimum_train_months": 72,
+        "test_months": 12,
+        "metrics": {
+          "mae": 8.0833,
+          "rmse": 11.3248,
+          "wape": 0.2073
+        },
+        "predictions": [
+          {
+            "month": "2025-10",
+            "actual": 40,
+            "predicted": 38.0,
+            "absolute_error": 2.0
+          },
+          {
+            "month": "2025-11",
+            "actual": 36,
+            "predicted": 40.0,
+            "absolute_error": 4.0
+          },
+          {
+            "month": "2025-12",
+            "actual": 31,
+            "predicted": 36.0,
+            "absolute_error": 5.0
+          },
+          {
+            "month": "2026-01",
+            "actual": 25,
+            "predicted": 31.0,
+            "absolute_error": 6.0
+          },
+          {
+            "month": "2026-02",
+            "actual": 6,
+            "predicted": 25.0,
+            "absolute_error": 19.0
+          },
+          {
+            "month": "2026-03",
+            "actual": 32,
+            "predicted": 6.0,
+            "absolute_error": 26.0
+          },
+          {
+            "month": "2026-04",
+            "actual": 41,
+            "predicted": 32.0,
+            "absolute_error": 9.0
+          },
+          {
+            "month": "2026-05",
+            "actual": 41,
+            "predicted": 41.0,
+            "absolute_error": 0.0
+          },
+          {
+            "month": "2026-06",
+            "actual": 58,
+            "predicted": 41.0,
+            "absolute_error": 17.0
+          },
+          {
+            "month": "2026-07",
+            "actual": 57,
+            "predicted": 58.0,
+            "absolute_error": 1.0
+          },
+          {
+            "month": "2026-08",
+            "actual": 50,
+            "predicted": 57.0,
+            "absolute_error": 7.0
+          },
+          {
+            "month": "2026-09",
+            "actual": 51,
+            "predicted": 50.0,
+            "absolute_error": 1.0
+          }
+        ]
+      },
+      "drift": {
+        "strategy": "drift",
+        "minimum_train_months": 72,
+        "test_months": 12,
+        "metrics": {
+          "mae": 8.2141,
+          "rmse": 11.3585,
+          "wape": 0.2106
+        },
+        "predictions": [
+          {
+            "month": "2025-10",
+            "actual": 40,
+            "predicted": 38.5211,
+            "absolute_error": 1.4789
+          },
+          {
+            "month": "2025-11",
+            "actual": 36,
+            "predicted": 40.5417,
+            "absolute_error": 4.5417
+          },
+          {
+            "month": "2025-12",
+            "actual": 31,
+            "predicted": 36.4795,
+            "absolute_error": 5.4795
+          },
+          {
+            "month": "2026-01",
+            "actual": 25,
+            "predicted": 31.4054,
+            "absolute_error": 6.4054
+          },
+          {
+            "month": "2026-02",
+            "actual": 6,
+            "predicted": 25.32,
+            "absolute_error": 19.32
+          },
+          {
+            "month": "2026-03",
+            "actual": 32,
+            "predicted": 6.0658,
+            "absolute_error": 25.9342
+          },
+          {
+            "month": "2026-04",
+            "actual": 41,
+            "predicted": 32.4026,
+            "absolute_error": 8.5974
+          },
+          {
+            "month": "2026-05",
+            "actual": 41,
+            "predicted": 41.5128,
+            "absolute_error": 0.5128
+          },
+          {
+            "month": "2026-06",
+            "actual": 58,
+            "predicted": 41.5063,
+            "absolute_error": 16.4937
+          },
+          {
+            "month": "2026-07",
+            "actual": 57,
+            "predicted": 58.7125,
+            "absolute_error": 1.7125
+          },
+          {
+            "month": "2026-08",
+            "actual": 50,
+            "predicted": 57.6914,
+            "absolute_error": 7.6914
+          },
+          {
+            "month": "2026-09",
+            "actual": 51,
+            "predicted": 50.5976,
+            "absolute_error": 0.4024
+          }
+        ]
+      },
+      "rolling_3_month": {
+        "strategy": "rolling_3_month",
+        "minimum_train_months": 72,
+        "test_months": 12,
+        "metrics": {
+          "mae": 11.5278,
+          "rmse": 13.3593,
+          "wape": 0.2956
+        },
+        "predictions": [
+          {
+            "month": "2025-10",
+            "actual": 40,
+            "predicted": 48.6667,
+            "absolute_error": 8.6667
+          },
+          {
+            "month": "2025-11",
+            "actual": 36,
+            "predicted": 41.0,
+            "absolute_error": 5.0
+          },
+          {
+            "month": "2025-12",
+            "actual": 31,
+            "predicted": 38.0,
+            "absolute_error": 7.0
+          },
+          {
+            "month": "2026-01",
+            "actual": 25,
+            "predicted": 35.6667,
+            "absolute_error": 10.6667
+          },
+          {
+            "month": "2026-02",
+            "actual": 6,
+            "predicted": 30.6667,
+            "absolute_error": 24.6667
+          },
+          {
+            "month": "2026-03",
+            "actual": 32,
+            "predicted": 20.6667,
+            "absolute_error": 11.3333
+          },
+          {
+            "month": "2026-04",
+            "actual": 41,
+            "predicted": 21.0,
+            "absolute_error": 20.0
+          },
+          {
+            "month": "2026-05",
+            "actual": 41,
+            "predicted": 26.3333,
+            "absolute_error": 14.6667
+          },
+          {
+            "month": "2026-06",
+            "actual": 58,
+            "predicted": 38.0,
+            "absolute_error": 20.0
+          },
+          {
+            "month": "2026-07",
+            "actual": 57,
+            "predicted": 46.6667,
+            "absolute_error": 10.3333
+          },
+          {
+            "month": "2026-08",
+            "actual": 50,
+            "predicted": 52.0,
+            "absolute_error": 2.0
+          },
+          {
+            "month": "2026-09",
+            "actual": 51,
+            "predicted": 55.0,
+            "absolute_error": 4.0
+          }
+        ]
+      },
+      "rolling_6_month": {
+        "strategy": "rolling_6_month",
+        "minimum_train_months": 72,
+        "test_months": 12,
+        "metrics": {
+          "mae": 14.0,
+          "rmse": 16.542,
+          "wape": 0.359
+        },
+        "predictions": [
+          {
+            "month": "2025-10",
+            "actual": 40,
+            "predicted": 43.0,
+            "absolute_error": 3.0
+          },
+          {
+            "month": "2025-11",
+            "actual": 36,
+            "predicted": 45.8333,
+            "absolute_error": 9.8333
+          },
+          {
+            "month": "2025-12",
+            "actual": 31,
+            "predicted": 44.1667,
+            "absolute_error": 13.1667
+          },
+          {
+            "month": "2026-01",
+            "actual": 25,
+            "predicted": 42.1667,
+            "absolute_error": 17.1667
+          },
+          {
+            "month": "2026-02",
+            "actual": 6,
+            "predicted": 35.8333,
+            "absolute_error": 29.8333
+          },
+          {
+            "month": "2026-03",
+            "actual": 32,
+            "predicted": 29.3333,
+            "absolute_error": 2.6667
+          },
+          {
+            "month": "2026-04",
+            "actual": 41,
+            "predicted": 28.3333,
+            "absolute_error": 12.6667
+          },
+          {
+            "month": "2026-05",
+            "actual": 41,
+            "predicted": 28.5,
+            "absolute_error": 12.5
+          },
+          {
+            "month": "2026-06",
+            "actual": 58,
+            "predicted": 29.3333,
+            "absolute_error": 28.6667
+          },
+          {
+            "month": "2026-07",
+            "actual": 57,
+            "predicted": 33.8333,
+            "absolute_error": 23.1667
+          },
+          {
+            "month": "2026-08",
+            "actual": 50,
+            "predicted": 39.1667,
+            "absolute_error": 10.8333
+          },
+          {
+            "month": "2026-09",
+            "actual": 51,
+            "predicted": 46.5,
+            "absolute_error": 4.5
+          }
+        ]
+      },
+      "wma_3_month": {
+        "strategy": "wma_3_month",
+        "minimum_train_months": 72,
+        "test_months": 12,
+        "metrics": {
+          "mae": 10.3194,
+          "rmse": 12.2059,
+          "wape": 0.2646
+        },
+        "predictions": [
+          {
+            "month": "2025-10",
+            "actual": 40,
+            "predicted": 44.5,
+            "absolute_error": 4.5
+          },
+          {
+            "month": "2025-11",
+            "actual": 36,
+            "predicted": 40.1667,
+            "absolute_error": 4.1667
+          },
+          {
+            "month": "2025-12",
+            "actual": 31,
+            "predicted": 37.6667,
+            "absolute_error": 6.6667
+          },
+          {
+            "month": "2026-01",
+            "actual": 25,
+            "predicted": 34.1667,
+            "absolute_error": 9.1667
+          },
+          {
+            "month": "2026-02",
+            "actual": 6,
+            "predicted": 28.8333,
+            "absolute_error": 22.8333
+          },
+          {
+            "month": "2026-03",
+            "actual": 32,
+            "predicted": 16.5,
+            "absolute_error": 15.5
+          },
+          {
+            "month": "2026-04",
+            "actual": 41,
+            "predicted": 22.1667,
+            "absolute_error": 18.8333
+          },
+          {
+            "month": "2026-05",
+            "actual": 41,
+            "predicted": 32.1667,
+            "absolute_error": 8.8333
+          },
+          {
+            "month": "2026-06",
+            "actual": 58,
+            "predicted": 39.5,
+            "absolute_error": 18.5
+          },
+          {
+            "month": "2026-07",
+            "actual": 57,
+            "predicted": 49.5,
+            "absolute_error": 7.5
+          },
+          {
+            "month": "2026-08",
+            "actual": 50,
+            "predicted": 54.6667,
+            "absolute_error": 4.6667
+          },
+          {
+            "month": "2026-09",
+            "actual": 51,
+            "predicted": 53.6667,
+            "absolute_error": 2.6667
+          }
+        ]
+      },
+      "wma_6_month": {
+        "strategy": "wma_6_month",
+        "minimum_train_months": 72,
+        "test_months": 12,
+        "metrics": {
+          "mae": 12.123,
+          "rmse": 14.4261,
+          "wape": 0.3108
+        },
+        "predictions": [
+          {
+            "month": "2025-10",
+            "actual": 40,
+            "predicted": 45.1905,
+            "absolute_error": 5.1905
+          },
+          {
+            "month": "2025-11",
+            "actual": 36,
+            "predicted": 44.3333,
+            "absolute_error": 8.3333
+          },
+          {
+            "month": "2025-12",
+            "actual": 31,
+            "predicted": 41.5238,
+            "absolute_error": 10.5238
+          },
+          {
+            "month": "2026-01",
+            "actual": 25,
+            "predicted": 37.7619,
+            "absolute_error": 12.7619
+          },
+          {
+            "month": "2026-02",
+            "actual": 6,
+            "predicted": 32.8571,
+            "absolute_error": 26.8571
+          },
+          {
+            "month": "2026-03",
+            "actual": 32,
+            "predicted": 24.3333,
+            "absolute_error": 7.6667
+          },
+          {
+            "month": "2026-04",
+            "actual": 41,
+            "predicted": 25.0952,
+            "absolute_error": 15.9048
+          },
+          {
+            "month": "2026-05",
+            "actual": 41,
+            "predicted": 28.7143,
+            "absolute_error": 12.2857
+          },
+          {
+            "month": "2026-06",
+            "actual": 58,
+            "predicted": 32.2857,
+            "absolute_error": 25.7143
+          },
+          {
+            "month": "2026-07",
+            "actual": 57,
+            "predicted": 40.4762,
+            "absolute_error": 16.5238
+          },
+          {
+            "month": "2026-08",
+            "actual": 50,
+            "predicted": 47.0952,
+            "absolute_error": 2.9048
+          },
+          {
+            "month": "2026-09",
+            "actual": 51,
+            "predicted": 50.1905,
+            "absolute_error": 0.8095
+          }
+        ]
+      },
+      "seasonal_naive": {
+        "strategy": "seasonal_naive",
+        "minimum_train_months": 72,
+        "test_months": 12,
+        "metrics": {
+          "mae": 8.75,
+          "rmse": 9.7254,
+          "wape": 0.2244
+        },
+        "predictions": [
+          {
+            "month": "2025-10",
+            "actual": 40,
+            "predicted": 32.0,
+            "absolute_error": 8.0
+          },
+          {
+            "month": "2025-11",
+            "actual": 36,
+            "predicted": 28.0,
+            "absolute_error": 8.0
+          },
+          {
+            "month": "2025-12",
+            "actual": 31,
+            "predicted": 22.0,
+            "absolute_error": 9.0
+          },
+          {
+            "month": "2026-01",
+            "actual": 25,
+            "predicted": 18.0,
+            "absolute_error": 7.0
+          },
+          {
+            "month": "2026-02",
+            "actual": 6,
+            "predicted": 14.0,
+            "absolute_error": 8.0
+          },
+          {
+            "month": "2026-03",
+            "actual": 32,
+            "predicted": 29.0,
+            "absolute_error": 3.0
+          },
+          {
+            "month": "2026-04",
+            "actual": 41,
+            "predicted": 23.0,
+            "absolute_error": 18.0
+          },
+          {
+            "month": "2026-05",
+            "actual": 41,
+            "predicted": 46.0,
+            "absolute_error": 5.0
+          },
+          {
+            "month": "2026-06",
+            "actual": 58,
+            "predicted": 43.0,
+            "absolute_error": 15.0
+          },
+          {
+            "month": "2026-07",
+            "actual": 57,
+            "predicted": 63.0,
+            "absolute_error": 6.0
+          },
+          {
+            "month": "2026-08",
+            "actual": 50,
+            "predicted": 45.0,
+            "absolute_error": 5.0
+          },
+          {
+            "month": "2026-09",
+            "actual": 51,
+            "predicted": 38.0,
+            "absolute_error": 13.0
+          }
+        ]
+      }
+    },
+    "production_winner": "ml:ridge_alpha_1_0",
+    "production_metrics": {
+      "mae": 4.2558,
+      "rmse": 5.56,
+      "wape": 0.1091
+    },
+    "ml_beats_best_baseline": true
+  },
+  "promotion": {
+    "promoted": true,
+    "comparison_basis": "existing strategy re-evaluated on the current test window",
+    "existing_mae_on_current_window": 5.5645,
+    "reason": "No existing artifact or new MAE is not worse."
+  }
+}

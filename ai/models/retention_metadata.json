@@ -1,0 +1,48 @@
+{
+  "service": "AI02_Retention",
+  "artifact_version": "1.3.0",
+  "split_method": "chronological_by_cohort_month",
+  "val_cutoff_month": "2024-10",
+  "test_cutoff_month": "2025-10",
+  "train_test_month_overlap": 0,
+  "promotion_gate": {
+    "promoted": true,
+    "comparison_basis": "existing classifier re-evaluated on current whole-month test window",
+    "new_score": 0.866475,
+    "existing_score_on_current_test": 0.860973,
+    "anti_overfitting_passed": true,
+    "generalization_gap_auc": -0.0794,
+    "leakage_suspected": false,
+    "reason": "Passed Anti-Overfitting Gate (Gap <= 0.05, AUC < 0.99) and matches/beats existing on current test window."
+  },
+  "trained_at_utc": "2026-12-01T06:05:05.670621+00:00",
+  "selected_model": "Logistic_Regression",
+  "completed_records": 2667,
+  "overall_retention_rate_pct": 76.98,
+  "metrics": {
+    "model_name": "Logistic_Regression",
+    "best_params": {
+      "clf__C": 0.05
+    },
+    "optimal_threshold": 0.73,
+    "train_roc_auc": 0.7837,
+    "train_f1": 0.8161,
+    "val_roc_auc": 0.8756,
+    "val_f1": 0.8905,
+    "val_specificity": 0.7831,
+    "test_roc_auc": 0.8631,
+    "test_pr_auc": 0.9665,
+    "test_f1": 0.8706,
+    "test_precision": 0.9291,
+    "test_recall": 0.8191,
+    "test_specificity": 0.7077,
+    "test_accuracy": 0.7995,
+    "test_brier_score": 0.1059,
+    "train_val_gap_auc": -0.0919,
+    "generalization_gap_auc": -0.0794,
+    "generalization_gap_f1": -0.0545,
+    "train_samples": 1929,
+    "val_samples": 369,
+    "test_samples": 369
+  }
+}

@@ -1,0 +1,293 @@
+{
+  "selected_model": "Logistic_Regression",
+  "trained_at_utc": "2026-12-01T06:05:05.670621+00:00",
+  "metrics": {
+    "model_name": "Logistic_Regression",
+    "best_params": {
+      "clf__C": 0.05
+    },
+    "optimal_threshold": 0.73,
+    "train_roc_auc": 0.7837,
+    "train_f1": 0.8161,
+    "val_roc_auc": 0.8756,
+    "val_f1": 0.8905,
+    "val_specificity": 0.7831,
+    "test_roc_auc": 0.8631,
+    "test_pr_auc": 0.9665,
+    "test_f1": 0.8706,
+    "test_precision": 0.9291,
+    "test_recall": 0.8191,
+    "test_specificity": 0.7077,
+    "test_accuracy": 0.7995,
+    "test_brier_score": 0.1059,
+    "train_val_gap_auc": -0.0919,
+    "generalization_gap_auc": -0.0794,
+    "generalization_gap_f1": -0.0545,
+    "train_samples": 1929,
+    "val_samples": 369,
+    "test_samples": 369
+  },
+  "candidates": [
+    {
+      "model_name": "Gradient_Boosting",
+      "best_params": {
+        "learning_rate": 0.06,
+        "max_depth": 2,
+        "n_estimators": 130
+      },
+      "optimal_threshold": 0.765,
+      "train_roc_auc": 0.8421,
+      "train_f1": 0.8099,
+      "val_roc_auc": 0.8689,
+      "val_f1": 0.8815,
+      "val_specificity": 0.8072,
+      "test_roc_auc": 0.8267,
+      "test_pr_auc": 0.9548,
+      "test_f1": 0.8505,
+      "test_precision": 0.9264,
+      "test_recall": 0.7862,
+      "test_specificity": 0.7077,
+      "test_accuracy": 0.7724,
+      "test_brier_score": 0.1122,
+      "train_val_gap_auc": -0.0268,
+      "generalization_gap_auc": 0.0154,
+      "generalization_gap_f1": -0.0407,
+      "train_samples": 1929,
+      "val_samples": 369,
+      "test_samples": 369
+    },
+    {
+      "model_name": "XGBoost_Classifier",
+      "best_params": {
+        "learning_rate": 0.06,
+        "max_depth": 2,
+        "n_estimators": 120,
+        "subsample": 0.9
+      },
+      "optimal_threshold": 0.77,
+      "train_roc_auc": 0.8294,
+      "train_f1": 0.8256,
+      "val_roc_auc": 0.8717,
+      "val_f1": 0.8694,
+      "val_specificity": 0.7952,
+      "test_roc_auc": 0.8351,
+      "test_pr_auc": 0.9564,
+      "test_f1": 0.8582,
+      "test_precision": 0.9308,
+      "test_recall": 0.7961,
+      "test_specificity": 0.7231,
+      "test_accuracy": 0.7832,
+      "test_brier_score": 0.1099,
+      "train_val_gap_auc": -0.0423,
+      "generalization_gap_auc": -0.0057,
+      "generalization_gap_f1": -0.0326,
+      "train_samples": 1929,
+      "val_samples": 369,
+      "test_samples": 369
+    },
+    {
+      "model_name": "Random_Forest",
+      "best_params": {
+        "max_depth": 5,
+        "min_samples_leaf": 10,
+        "n_estimators": 150
+      },
+      "optimal_threshold": 0.74,
+      "train_roc_auc": 0.8511,
+      "train_f1": 0.8265,
+      "val_roc_auc": 0.8574,
+      "val_f1": 0.8688,
+      "val_specificity": 0.759,
+      "test_roc_auc": 0.8104,
+      "test_pr_auc": 0.9481,
+      "test_f1": 0.849,
+      "test_precision": 0.9228,
+      "test_recall": 0.7862,
+      "test_specificity": 0.6923,
+      "test_accuracy": 0.7696,
+      "test_brier_score": 0.1148,
+      "train_val_gap_auc": -0.0062,
+      "generalization_gap_auc": 0.0408,
+      "generalization_gap_f1": -0.0225,
+      "train_samples": 1929,
+      "val_samples": 369,
+      "test_samples": 369
+    },
+    {
+      "model_name": "Logistic_Regression",
+      "best_params": {
+        "clf__C": 0.05
+      },
+      "optimal_threshold": 0.73,
+      "train_roc_auc": 0.7837,
+      "train_f1": 0.8161,
+      "val_roc_auc": 0.8756,
+      "val_f1": 0.8905,
+      "val_specificity": 0.7831,
+      "test_roc_auc": 0.8631,
+      "test_pr_auc": 0.9665,
+      "test_f1": 0.8706,
+      "test_precision": 0.9291,
+      "test_recall": 0.8191,
+      "test_specificity": 0.7077,
+      "test_accuracy": 0.7995,
+      "test_brier_score": 0.1059,
+      "train_val_gap_auc": -0.0919,
+      "generalization_gap_auc": -0.0794,
+      "generalization_gap_f1": -0.0545,
+      "train_samples": 1929,
+      "val_samples": 369,
+      "test_samples": 369
+    },
+    {
+      "model_name": "ElasticNet_Logistic",
+      "best_params": {
+        "clf__C": 0.05,
+        "clf__l1_ratio": 0.2
+      },
+      "optimal_threshold": 0.735,
+      "train_roc_auc": 0.7835,
+      "train_f1": 0.8102,
+      "val_roc_auc": 0.8757,
+      "val_f1": 0.8864,
+      "val_specificity": 0.7831,
+      "test_roc_auc": 0.8627,
+      "test_pr_auc": 0.9663,
+      "test_f1": 0.8737,
+      "test_precision": 0.9361,
+      "test_recall": 0.8191,
+      "test_specificity": 0.7385,
+      "test_accuracy": 0.8049,
+      "test_brier_score": 0.1058,
+      "train_val_gap_auc": -0.0922,
+      "generalization_gap_auc": -0.0792,
+      "generalization_gap_f1": -0.0635,
+      "train_samples": 1929,
+      "val_samples": 369,
+      "test_samples": 369
+    },
+    {
+      "model_name": "Voting_Ensemble_GB_XGB_RF_LR",
+      "best_params": {
+        "weights": [
+          0,
+          1,
+          0,
+          6
+        ]
+      },
+      "optimal_threshold": 0.77,
+      "train_roc_auc": 0.7887,
+      "train_f1": 0.813,
+      "val_roc_auc": 0.8766,
+      "val_f1": 0.8824,
+      "val_specificity": 0.7831,
+      "test_roc_auc": 0.861,
+      "test_pr_auc": 0.9657,
+      "test_f1": 0.8702,
+      "test_precision": 0.9323,
+      "test_recall": 0.8158,
+      "test_specificity": 0.7231,
+      "test_accuracy": 0.7995,
+      "test_brier_score": 0.1065,
+      "train_val_gap_auc": -0.0879,
+      "generalization_gap_auc": -0.0723,
+      "generalization_gap_f1": -0.0571,
+      "train_samples": 1929,
+      "val_samples": 369,
+      "test_samples": 369
+    },
+    {
+      "model_name": "Stacking_Ensemble_GB_XGB_RF",
+      "best_params": {
+        "final_estimator__C": 0.5
+      },
+      "optimal_threshold": 0.77,
+      "train_roc_auc": 0.802,
+      "train_f1": 0.8163,
+      "val_roc_auc": 0.8771,
+      "val_f1": 0.8803,
+      "val_specificity": 0.7831,
+      "test_roc_auc": 0.8562,
+      "test_pr_auc": 0.964,
+      "test_f1": 0.8722,
+      "test_precision": 0.9326,
+      "test_recall": 0.8191,
+      "test_specificity": 0.7231,
+      "test_accuracy": 0.8022,
+      "test_brier_score": 0.1068,
+      "train_val_gap_auc": -0.0751,
+      "generalization_gap_auc": -0.0542,
+      "generalization_gap_f1": -0.0558,
+      "train_samples": 1929,
+      "val_samples": 369,
+      "test_samples": 369
+    }
+  ],
+  "course_retention_summary": [
+    {
+      "course_code": "KID_1",
+      "course_name": "Kid Explorer 1",
+      "level_group": "Kid",
+      "completed_count": 323,
+      "reenrolled_count": 251,
+      "retention_rate_pct": 77.7
+    },
+    {
+      "course_code": "KID_2",
+      "course_name": "Kid Explorer 2",
+      "level_group": "Kid",
+      "completed_count": 359,
+      "reenrolled_count": 280,
+      "retention_rate_pct": 78.0
+    },
+    {
+      "course_code": "KID_3",
+      "course_name": "Kid Flyers 3",
+      "level_group": "Kid",
+      "completed_count": 350,
+      "reenrolled_count": 265,
+      "retention_rate_pct": 75.7
+    },
+    {
+      "course_code": "KID_4",
+      "course_name": "Kid Flyers 4",
+      "level_group": "Kid",
+      "completed_count": 322,
+      "reenrolled_count": 247,
+      "retention_rate_pct": 76.7
+    },
+    {
+      "course_code": "KINDY",
+      "course_name": "Kindy English",
+      "level_group": "Kindy",
+      "completed_count": 356,
+      "reenrolled_count": 284,
+      "retention_rate_pct": 79.8
+    },
+    {
+      "course_code": "TEEN_1",
+      "course_name": "Teen Academic 1",
+      "level_group": "Teen",
+      "completed_count": 335,
+      "reenrolled_count": 244,
+      "retention_rate_pct": 72.8
+    },
+    {
+      "course_code": "TEEN_2",
+      "course_name": "Teen Academic 2",
+      "level_group": "Teen",
+      "completed_count": 304,
+      "reenrolled_count": 231,
+      "retention_rate_pct": 76.0
+    },
+    {
+      "course_code": "TEEN_3",
+      "course_name": "IELTS Foundation (Teen 3)",
+      "level_group": "Teen",
+      "completed_count": 318,
+      "reenrolled_count": 251,
+      "retention_rate_pct": 78.9
+    }
+  ]
+}
