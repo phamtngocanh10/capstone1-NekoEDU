@@ -59,7 +59,7 @@ def _require_configured_permission():
     if path.startswith('manager/roles') and current_user.role.code == RoleCode.MANAGER:
         return
     parts = path.split('/')
-    section = parts[1] if parts[0] in ('manager', 'lecturer') and len(parts) > 1 else parts[0]
+    section = parts[1] if parts[0] in ('manager', 'lecturer', 'assistant') and len(parts) > 1 else parts[0]
     resources = {
         'students': 'STUDENTS', 'guardians': 'STUDENTS',
         'courses': 'COURSES_CLASSES', 'classes': 'COURSES_CLASSES', 'catalog': 'COURSES_CLASSES',
@@ -72,6 +72,18 @@ def _require_configured_permission():
         'student-comments': 'STUDENT_COMMENTS',
     }
     resource = resources.get(section, 'CENTER_ADMINISTRATION')
+    if parts[0] == 'student-portal':
+        section = parts[1] if len(parts)>1 else ''
+        if section in ('profile','notifications'):
+            return  # Same self-service contracts as auth/profile and notifications.
+        resource = {'bootstrap':'COURSES_CLASSES','registrations':'COURSES_CLASSES',
+            'reviews':'STUDENT_COMMENTS','documents':'LEARNING_MATERIALS',
+            'notification-files':'LEARNING_MATERIALS'}.get(section,'CENTER_ADMINISTRATION')
+    if len(parts)>2 and parts[:2]==['manager','student-portal'] and parts[2]=='classes':
+        resource='COURSES_CLASSES'
+    if parts[0] == 'assistant':
+        resource = {'workspace': 'COURSES_CLASSES', 'attendance-session': 'ATTENDANCE',
+                    'grants': 'GRADES', 'grading-requests': 'GRADES'}.get(section, resource)
     # Nested class operations belong to their actual module, not the roster's module.
     for segment, code in (('attendance', 'ATTENDANCE'), ('grades', 'GRADES'), ('grading-window', 'GRADES'),
                           ('documents', 'LEARNING_MATERIALS'), ('comments', 'STUDENT_COMMENTS'),
@@ -89,7 +101,7 @@ def _require_configured_permission():
         return
     if request.method == 'POST' and parts[-1] in {
         'publish', 'unpublish', 'cancel', 'send', 'read-all', 'review', 'approve',
-        'confirm', 'close', 'lock', 'unlock', 'assign', 'stop', 'share', 'download',
+        'confirm', 'close', 'lock', 'unlock', 'assign', 'stop', 'share', 'download', 'refresh',
     }:
         action = 'UPDATE'
     if request.method == 'POST' and section == 'grades' and parts[-1] in {'import', 'remind', 'reopen'}:

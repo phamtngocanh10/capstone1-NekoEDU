@@ -9,9 +9,24 @@ __pycache__/
 *.tmp
 ~$*.xlsx
 _backup_models/
+.local-backups/
 models/ai_prediction_logs.sqlite3
 
-# Secrets: never commit real environment files, only the example.
+# Secrets: only the example is versioned.
 .env
 .env.*
 !.env.example
+
+# Private workbook records and generated training runs.
+data/processed/
+data/operational/
+data/actual/*
+!data/actual/manifest.json
+!data/actual/finance_monthly.json
+runs/
+outputs/
+
+# Existing tracked FastAPI artifacts remain versioned; limit new model files.
+models/*
+!models/bundle.json
+!models/training_report.json

@@ -1,9 +1,33 @@
 # NEKO Edu – Backend API
 
+Hệ thống hiện chỉ dùng dữ liệu thực từ `Nekoedudulieu.xlsx`, chốt **30/09/2026**.
+Lệnh nạp mẫu đã bị tắt; dữ liệu mẫu cũ được sao lưu trước khi thay thế.
+Nguồn, checksum và tổng hợp tháng lưu ở schema **0017**.
+Schema hiện tại **0018** thêm cột lưu ảnh minh chứng cho yêu cầu chuyển khoản, giữ hóa đơn/giao dịch cũ.
+Học viên tải ảnh khi chuyển khoản; Manager đối chiếu tại Học phí → Xác nhận thanh toán.
+Thông tin nhận tiền được cấu hình ở `config/center_payment_account.json`; ảnh QR dùng đúng tệp trung tâm cung cấp.
+Tài khoản Manager `mg01` giữ thông tin đăng nhập hiện có. Giảng viên thực `gvvn01` đã được
+cấp đăng nhập cho bàn giao và giữ 3 lớp; mật khẩu riêng không nằm trong mã nguồn, xem [DEMO.md](DEMO.md).
+
+Frontend tại `../frontend` có giao diện Manager, Giảng viên và Học viên/Phụ huynh (`/student`). Tab dự báo vận hành ở
+`/tuyensinh/van-hanh` đọc kết quả thực từ `/api/v1/manager/ai/preview`.
+Manager kiểm tra và cấp tài khoản người nhận qua `/api/v1/manager/recipient-accounts`;
+POST `/provision` yêu cầu chọn rõ `student_ids` và `confirm: true`. Mật khẩu trả một lần,
+không tự gửi email hoặc mở khóa tài khoản cũ. Thông báo chỉ hỗ trợ IN_APP; Email/Push chưa triển khai.
+Portal trợ giảng chưa hoàn chỉnh trong bản frontend này.
+Quy định học phí xác nhận 30/11/2026 được lưu DRAFT tại `config/tuition_policy.draft.json`,
+chưa có ngày hiệu lực và chưa áp dụng vào hóa đơn thực. API đọc: `/api/v1/tuition-policies/draft`.
+Chạy `node scripts/start_demo.mjs` để mở FE/BE/worker với dữ liệu hiện có; không chạy seed reset nếu cần giữ database.
+Lịch học và lịch dạy tiếp tục theo thứ/giờ/phòng đã đăng ký đến ngày kết thúc lớp. Khi mở demo,
+lịch được đồng bộ trước khi báo sẵn sàng; worker tiếp tục kiểm tra mỗi 30 giây. Các buổi sinh thêm
+chỉ là kế hoạch SCHEDULED, không tự tạo điểm danh, kết quả học, hóa đơn hay giao dịch.
+Nếu chạy BE/FE riêng, chạy `.venv\Scripts\python.exe -m flask --app run process-pending-work --watch`
+để duy trì lịch và tác vụ hẹn giờ. Xem trước riêng lịch bằng `flask sync-class-schedules --dry-run`.
+
 Flask REST API cho nền tảng quản lý trung tâm Anh ngữ NEKO Edu.
 
 - **Flask 3** + **flask-smorest** (routing, validate dữ liệu bằng marshmallow, tự sinh Swagger)
-- **Microsoft SQL Server 2022** + **pyodbc** + **Flask-SQLAlchemy** + **Flask-Migrate**
+- **Microsoft SQL Server / SQLEXPRESS** + **pyodbc** + **Flask-SQLAlchemy** + **Flask-Migrate**
 - **JWT** (Flask-JWT-Extended), mật khẩu băm **bcrypt**
 - **pytest** để test
 
@@ -28,22 +52,19 @@ sqlcmd -S localhost,1433 -U sa -P 'your-password' -C \
   -Q "CREATE DATABASE neko_edu; CREATE DATABASE neko_edu_test;"
 
 flask db upgrade                   # tạo bảng (migration)
-flask seed                         # nạp dữ liệu mẫu (XÓA dữ liệu cũ, có hỏi xác nhận)
+python scripts/import_real_workbook.py  # kiểm tra nguồn thực và xem kế hoạch nhập, chưa ghi dữ liệu
 
 python run.py                      # http://127.0.0.1:8000, Swagger: http://127.0.0.1:8000/docs
 pytest                             # chạy test (dùng TEST_DATABASE_URL)
 ```
 
-### Tài khoản mẫu (sau khi `flask seed`)
+### Dữ liệu và tài khoản
 
-Mật khẩu chung: **`Neko@2026`**
-
-| Role | Username | Email |
-|---|---|---|
-| Manager | `mg01`, `mg02` | `mg01@neko.edu.vn` |
-| Giảng viên (LECTURER) | `gv01` … `gv08` | `gv01@neko.edu.vn` |
-| Trợ giảng (TEACHING_ASSISTANT) | `tg01` … `tg05` | `tg01@neko.edu.vn` |
-| Học viên/Phụ huynh (STUDENT_PARENT) | `hs001` … `hs170` | (không có) |
+Giữ đăng nhập Manager hiện có và mở đúng tài khoản Giảng viên thực `gvvn01` để bàn giao.
+Các nhân sự khác giữ nguyên trạng thái chờ Manager cấp quyền. Tài khoản mẫu cũ không thuộc
+bộ dữ liệu đang chạy. Thông tin đăng nhập riêng và báo cáo kiểm tra nằm trong `.local-backups`.
+Không tự tạo lịch sử hoàn thành khóa, nghỉ học, tuyển sinh mới hay biên lai không có trong file.
+Tổng thu chi 13 tháng được lưu riêng với 32 giao dịch sổ quỹ để tránh cộng trùng.
 
 ## API
 
@@ -111,7 +132,7 @@ Chi tiết request/response xem trên Swagger `/docs`. Bấm **Authorize** rồi
 ```bash
 TOKEN=$(curl -s -X POST http://127.0.0.1:8000/api/v1/auth/login \
   -H 'Content-Type: application/json' \
-  -d '{"username": "mg01", "password": "Neko@2026"}' | python3 -c 'import sys,json; print(json.load(sys.stdin)["access_token"])')
+  -d '{"username": "mg01", "password": "YOUR_CURRENT_PASSWORD"}' | python3 -c 'import sys,json; print(json.load(sys.stdin)["access_token"])')
 
 curl http://127.0.0.1:8000/api/v1/auth/me -H "Authorization: Bearer $TOKEN"     # 200
 curl http://127.0.0.1:8000/api/v1/users   -H "Authorization: Bearer $TOKEN"     # 200 (Manager)
@@ -152,7 +173,7 @@ curl http://127.0.0.1:8000/api/v1/users                                         
   ```
 - Model (`app/models/`) khai báo các bảng đang dùng (`roles`, `users`, `staff_profiles`, `audit_logs`, `revoked_tokens`). Kiểu dữ liệu và tên constraint phải khớp schema. Kiểm tra bằng `flask db check`; test `test_models_match_database_schema` cũng kiểm tra việc này.
 - Autogenerate **bỏ qua** các bảng chưa có model và bỏ qua comment cột (xem `migrations/env.py`), nên không sinh nhầm lệnh `DROP TABLE`.
-- Dữ liệu mẫu: `seeds/03_seed.sql`, nạp bằng `flask seed` (`--yes` để bỏ qua bước xác nhận). Lệnh này không chạy trên production.
+- Dữ liệu thực: `scripts/import_real_workbook.py`. `flask seed` đã bị tắt; bản mẫu được chuyển sang kho sao lưu cục bộ.
 
 ## Cấu trúc thư mục
 
@@ -162,7 +183,7 @@ backend/
 │   ├── __init__.py                  # create_app(): tạo app, gắn extension, đăng ký router
 │   ├── config.py                    # Cấu hình theo môi trường (development / testing / production)
 │   ├── extensions.py                # api, db, migrate, jwt, cors
-│   ├── commands.py                  # Lệnh CLI: flask seed
+│   ├── commands.py                  # Worker, seed cũ bị chặn
 │   ├── routers/                     # URL + middleware + schema + Swagger
 │   │   ├── __init__.py              # register_routers(), prefix /api/v1
 │   │   ├── auth_router.py
@@ -181,7 +202,7 @@ backend/
 ├── migrations/                      # Alembic (Flask-Migrate)
 │   ├── sql/0001_initial_schema.sql  # Schema gốc từ team Database
 │   └── versions/
-├── seeds/03_seed.sql                # Dữ liệu mẫu
+├── scripts/import_real_workbook.py  # Kiểm tra / nhập dữ liệu thực có sao lưu
 ├── tests/                           # pytest
 ├── run.py                           # Entry point
 ├── requirements.txt / requirements-dev.txt

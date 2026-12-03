@@ -1,0 +1,59 @@
+{
+  "status": "DRAFT",
+  "implementation_status": "DRAFT_SPECIFICATION_ONLY",
+  "effective_from": null,
+  "automatic_application": false,
+  "protect_existing_imported_records": true,
+  "source": {
+    "type": "USER_CONFIRMED_RULES",
+    "confirmed_on": "2026-11-30"
+  },
+  "cycle": {
+    "sessions_per_cycle": 8,
+    "sessions_per_week": 2,
+    "session_duration_minutes": 90,
+    "base_amount": 1000000,
+    "currency": "VND",
+    "basis": "ACTUAL_CLASS_SCHEDULE"
+  },
+  "sibling_discount": {
+    "percent": 10,
+    "eligibility": "BIOLOGICAL_SIBLINGS_CONCURRENTLY_ENROLLED",
+    "termination": "NEXT_CYCLE_AFTER_SIBLING_WITHDRAWAL"
+  },
+  "student_absence": {
+    "no_reduction_allowance": 4,
+    "eligible_statuses": ["EXCUSED_ABSENCE", "UNEXCUSED_ABSENCE"],
+    "credit_sessions": "ONLY_ABSENCES_EXCEEDING_ALLOWANCE",
+    "unit_basis": "POST_SIBLING_DISCOUNT_DIVIDED_BY_8",
+    "unpaid_handling": "ADJUST_CURRENT_CYCLE",
+    "paid_handling": "CREDIT_NEXT_CYCLE",
+    "withdrawal_refund": false
+  },
+  "center_cancellation": {
+    "counts_as_student_absence": false,
+    "unit_basis": "POST_SIBLING_DISCOUNT_DIVIDED_BY_8",
+    "unpaid_handling": "ADJUST_CURRENT_CYCLE",
+    "paid_options": ["REFUND", "CREDIT_NEXT_CYCLE"],
+    "decision_role": "MANAGER",
+    "retain_session_history": true
+  },
+  "activation_blockers": [
+    {
+      "code": "EFFECTIVE_DATE_UNCONFIRMED",
+      "message": "Trung tâm chưa xác nhận ngày hiệu lực; chưa được áp dụng chính sách vào hóa đơn."
+    },
+    {
+      "code": "ABSENCE_ENGINE_REQUIRES_UPDATE",
+      "message": "Luồng tính hiện có cần được cập nhật để chỉ giảm các buổi nghỉ từ buổi thứ 5 và điều chỉnh chu kỳ chưa thanh toán ngay trong chu kỳ đó."
+    },
+    {
+      "code": "POST_DISCOUNT_UNIT_REQUIRES_UPDATE",
+      "message": "Luồng tính hiện có cần được cập nhật để lấy 1/8 học phí sau ưu đãi cho cả nghỉ học và trung tâm hủy buổi."
+    },
+    {
+      "code": "PAID_CANCELLATION_CHOICE_REQUIRES_UPDATE",
+      "message": "Cần bổ sung thao tác quản lý lựa chọn hoàn tiền hoặc chuyển khấu trừ cho buổi trung tâm hủy sau thanh toán."
+    }
+  ]
+}

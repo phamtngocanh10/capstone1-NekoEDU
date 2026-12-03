@@ -1,4 +1,5 @@
 import { useParams, useSearchParams } from "react-router-dom";
+import { useState } from 'react';
 import {
   Avatar,
   BackLink,
@@ -14,6 +15,7 @@ import { avg, grade } from "./data";
 import { apiGiangVien } from '../../../../api/giangvien';
 import { getClassGrades, reopenClassGrades } from '../../../../api/grades';
 import { DangTai, useDuLieu } from '../../../Lecturer/components/dungchung/dungchung';
+import SourceGradeResults from './SourceGradeResults';
 
 const SKILL_NAMES = ["Nghe", "Đọc", "Nói", "Viết"];
 
@@ -63,6 +65,7 @@ export default function BangDiemLop() {
   const { classId } = useParams();
   const [params] = useSearchParams();
   const test = params.get('test') || 'Kiểm tra giữa kỳ';
+  const [showEntryBoard, setShowEntryBoard] = useState(false);
   const { notify } = useManager();
   usePageHeader("Bảng điểm lớp", "Điểm từng học viên của lớp");
 
@@ -73,6 +76,9 @@ export default function BangDiemLop() {
     averageScore: student.scores.every(score => score !== '') ? avg(student.scores) : null,
   }));
   const classAverage = avg(students.map((student) => student.averageScore));
+  const source = remote.data?.grade.source_results;
+  const hasSourceResults = Boolean(source?.items?.length);
+  const hasEnteredScores = students.some((student) => student.scores.some((score) => score !== '' && score !== null));
 
   async function reopen() {
     try { await reopenClassGrades(classId, remote.data.grade.test); remote.reload(); notify('Đã mở lại nhập điểm cho giảng viên'); }
@@ -92,6 +98,12 @@ export default function BangDiemLop() {
   return (
     <div className="u-page">
       <BackLink to="/diemdanh">Điểm số</BackLink>
+      <SourceGradeResults items={source?.items} sourceFile={source?.source_file} dataAsOf={source?.data_as_of} className={classInfo.name} notify={notify} />
+      {hasSourceResults && !hasEnteredScores && <Card>
+        <p className="u-faint" style={{ marginBottom: 12 }}>Bảng nhập 4 kỹ năng thang 0–9 dành cho bài kiểm tra mới.</p>
+        <Btn variant="soft" onClick={() => setShowEntryBoard((value) => !value)}>{showEntryBoard ? 'Ẩn bảng nhập điểm mới' : 'Mở bảng nhập điểm mới'}</Btn>
+      </Card>}
+      {(!hasSourceResults || hasEnteredScores || showEntryBoard) && <>
       <Card className="ds-head">
         <div className="u-grow">
           <h2>{classInfo.name} · {remote.data.grade.test}</h2>
@@ -127,6 +139,7 @@ export default function BangDiemLop() {
           pages={1}
         />
       </Card>
+      </>}
     </div>
   );
 }

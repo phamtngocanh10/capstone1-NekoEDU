@@ -1,0 +1,80 @@
+[
+  {
+    "month": "2025-09",
+    "revenue": 100575000.0,
+    "expenses": 94675750.0,
+    "students": 108.0
+  },
+  {
+    "month": "2025-10",
+    "revenue": 109825000.0,
+    "expenses": 91009600.0,
+    "students": 118.0
+  },
+  {
+    "month": "2025-11",
+    "revenue": 119025000.0,
+    "expenses": 92732390.0,
+    "students": 128.0
+  },
+  {
+    "month": "2025-12",
+    "revenue": 130675000.0,
+    "expenses": 92512530.0,
+    "students": 142.0
+  },
+  {
+    "month": "2026-01",
+    "revenue": 145925000.0,
+    "expenses": 93923280.0,
+    "students": 160.0
+  },
+  {
+    "month": "2026-02",
+    "revenue": 159075000.0,
+    "expenses": 85552400.0,
+    "students": 174.0
+  },
+  {
+    "month": "2026-03",
+    "revenue": 181925000.0,
+    "expenses": 92270600.0,
+    "students": 200.0
+  },
+  {
+    "month": "2026-04",
+    "revenue": 207475000.0,
+    "expenses": 94376700.0,
+    "students": 228.0
+  },
+  {
+    "month": "2026-05",
+    "revenue": 242275000.0,
+    "expenses": 96757460.0,
+    "students": 266.0
+  },
+  {
+    "month": "2026-06",
+    "revenue": 282625000.0,
+    "expenses": 99179620.0,
+    "students": 310.0
+  },
+  {
+    "month": "2026-07",
+    "revenue": 316075000.0,
+    "expenses": 95099430.0,
+    "students": 345.0
+  },
+  {
+    "month": "2026-08",
+    "revenue": 335125000.0,
+    "expenses": 97441870.0,
+    "students": 369.0
+  },
+  {
+    "month": "2026-09",
+    "revenue": 310675000.0,
+    "expenses": 96741100.0,
+    "students": 387.0
+  }
+]

@@ -24,7 +24,7 @@ export const MENU = [
   { path: "/hocphi", label: "Học phí", icon: CreditCard, subtitle: "Theo dõi thu học phí và các khoản công nợ còn tồn" },
   { path: "/thuchi", label: "Thu chi", icon: Wallet, subtitle: "Sổ quỹ trung tâm và bảng lương theo giờ dạy" },
   { path: "/thongbao", label: "Thông báo", icon: Bell, subtitle: "Soạn và gửi thông báo cho học viên và phụ huynh" },
-  { path: "/tuyensinh", label: "Tuyển sinh", icon: Sparkles, subtitle: "Dự báo và đề xuất từ AI dựa trên dữ liệu thị trường và dữ liệu trung tâm" },
+  { path: "/tuyensinh", label: "Tuyển sinh", icon: Sparkles, subtitle: "Dự báo và đề xuất tuyển sinh" },
   { path: "/phanquyen", label: "Phân quyền & Cài đặt", icon: ShieldCheck, subtitle: "Ma trận quyền theo vai trò và quản lý tài khoản hệ thống" },
 ];
 

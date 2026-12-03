@@ -1,0 +1,2307 @@
+{
+  "created_at": "2026-11-25T18:01:13.713544+00:00",
+  "experiment_id": "received-workbook-20261126",
+  "source_file": "Nekoedudulieu.xlsx",
+  "source_sha256": "e88542c3806bf774f5e43870344a786274d1632242840f7a9f85a636b05ecf42",
+  "source_attestation": {
+    "date": "2026-11-26",
+    "kind": "actual_center_data_per_user",
+    "clarification": "User explicitly corrected workbook simulation annotations as labeling mistakes. Original workbook retained unchanged.",
+    "independent_document_verification": false,
+    "payment_history_complete_through": "2026-09-30"
+  },
+  "environment": {
+    "numpy": "2.5.4",
+    "sklearn": "1.9.1"
+  },
+  "reports": {
+    "tuition": {
+      "task": "Received payments leave a balance greater than 1 VND at end of due date +14 days, on invoices without undated other deductions",
+      "observation_end": "2026-09-30",
+      "observation_end_confirmed_by_user": true,
+      "prediction_time": "invoice issue date, using only earlier business events",
+      "split": {
+        "train_July": {
+          "rows": 314,
+          "positives": 16,
+          "feature_first": "2026-07-01",
+          "feature_last": "2026-07-10",
+          "label_last": "2026-07-31",
+          "invoice_ids_sha256": "5afca455ecb521fda3a066aa05000a018f0fa7b9d720942f2d54d1c964e8f8a5"
+        },
+        "validation_August": {
+          "rows": 341,
+          "positives": 20,
+          "feature_first": "2026-08-01",
+          "feature_last": "2026-08-10",
+          "label_last": "2026-08-31",
+          "invoice_ids_sha256": "34bc2e15986ce9cb6ba8e2891828f3e2916fdf270ff5b9bc3aef21cd4487fe0e"
+        },
+        "final_refit_before_September": {
+          "rows": 675,
+          "positives": 37,
+          "feature_first": "2026-07-01",
+          "feature_last": "2026-08-10",
+          "label_last": "2026-08-31",
+          "invoice_ids_sha256": "d5a71edcebf9142c5a549c035a38b7c448c8678c017b6311d3b70cf300b20725"
+        },
+        "test_September": {
+          "rows": 345,
+          "positives": 34,
+          "feature_first": "2026-09-01",
+          "feature_last": "2026-09-08",
+          "label_last": "2026-09-29",
+          "invoice_ids_sha256": "4133a9dc69822bed2ff04e13fb4cb606ceba9b6ae278ca28f942ea57428ad74f"
+        }
+      },
+      "features": [
+        "sibling_discount_rate",
+        "days_since_enrollment",
+        "level_0",
+        "level_1",
+        "level_2",
+        "level_3",
+        "level_4",
+        "level_5",
+        "level_6",
+        "level_7"
+      ],
+      "feature_candidates_rejected": {
+        "base_fee_cycle": "constant_in_July_training",
+        "previous_invoice_count": "constant_in_July_training",
+        "previous_outstanding": "constant_in_July_training",
+        "previous_overdue_count": "constant_in_July_training",
+        "previous_mature_late_rate": "no_observed_July_training_values",
+        "attendance_observations_60d": "constant_in_July_training",
+        "attendance_rate_60d": "no_observed_July_training_values"
+      },
+      "selection": "July fit; August average precision then F1; threshold selected on August only; refit available July/August labels before September",
+      "selected_candidate": "logistic_C10",
+      "candidates": {
+        "logistic_C0.1": {
+          "validation": {
+            "n": 341,
+            "positives": 20,
+            "threshold": 0.1,
+            "precision": 0.05993690851735016,
+            "recall": 0.95,
+            "f1": 0.11275964391691394,
+            "average_precision": 0.05253819169964476,
+            "roc_auc": 0.44361370716510906,
+            "brier": 0.23903117069132102,
+            "confusion_matrix_labels_0_1": [
+              [
+                23,
+                298
+              ],
+              [
+                1,
+                19
+              ]
+            ]
+          },
+          "threshold": 0.1
+        },
+        "logistic_C1": {
+          "validation": {
+            "n": 341,
+            "positives": 20,
+            "threshold": 0.2,
+            "precision": 0.05925925925925926,
+            "recall": 0.8,
+            "f1": 0.1103448275862069,
+            "average_precision": 0.05287253904650655,
+            "roc_auc": 0.4451713395638629,
+            "brier": 0.24683209738999157,
+            "confusion_matrix_labels_0_1": [
+              [
+                67,
+                254
+              ],
+              [
+                4,
+                16
+              ]
+            ]
+          },
+          "threshold": 0.2
+        },
+        "logistic_C10": {
+          "validation": {
+            "n": 341,
+            "positives": 20,
+            "threshold": 0.2,
+            "precision": 0.05925925925925926,
+            "recall": 0.8,
+            "f1": 0.1103448275862069,
+            "average_precision": 0.05338149361843975,
+            "roc_auc": 0.44610591900311525,
+            "brier": 0.24883464374324615,
+            "confusion_matrix_labels_0_1": [
+              [
+                67,
+                254
+              ],
+              [
+                4,
+                16
+              ]
+            ]
+          },
+          "threshold": 0.2
+        },
+        "random_forest_depth2": {
+          "validation": {
+            "n": 341,
+            "positives": 20,
+            "threshold": 0.2,
+            "precision": 0.05865102639296188,
+            "recall": 1.0,
+            "f1": 0.11080332409972299,
+            "average_precision": 0.048170618177110325,
+            "roc_auc": 0.4159657320872275,
+            "brier": 0.22673600731901078,
+            "confusion_matrix_labels_0_1": [
+              [
+                0,
+                321
+              ],
+              [
+                0,
+                20
+              ]
+            ]
+          },
+          "threshold": 0.2
+        },
+        "random_forest_depth4": {
+          "validation": {
+            "n": 341,
+            "positives": 20,
+            "threshold": 0.1,
+            "precision": 0.05865102639296188,
+            "recall": 1.0,
+            "f1": 0.11080332409972299,
+            "average_precision": 0.051539024110318514,
+            "roc_auc": 0.4422118380062306,
+            "brier": 0.2194704331830014,
+            "confusion_matrix_labels_0_1": [
+              [
+                0,
+                321
+              ],
+              [
+                0,
+                20
+              ]
+            ]
+          },
+          "threshold": 0.1
+        }
+      },
+      "threshold": 0.2,
+      "test": {
+        "n": 345,
+        "positives": 34,
+        "threshold": 0.2,
+        "precision": 0.09855072463768116,
+        "recall": 1.0,
+        "f1": 0.17941952506596306,
+        "average_precision": 0.11060122009862786,
+        "roc_auc": 0.5387270663892566,
+        "brier": 0.24386399724592123,
+        "confusion_matrix_labels_0_1": [
+          [
+            0,
+            311
+          ],
+          [
+            0,
+            34
+          ]
+        ]
+      },
+      "test_baselines": {
+        "constant_prior_prevalence": {
+          "n": 345,
+          "positives": 34,
+          "threshold": 0.5,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "average_precision": 0.09855072463768116,
+          "roc_auc": 0.5,
+          "brier": 0.09075130911910298,
+          "confusion_matrix_labels_0_1": [
+            [
+              311,
+              0
+            ],
+            [
+              34,
+              0
+            ]
+          ]
+        },
+        "previous_mature_invoice_rule": {
+          "n": 345,
+          "positives": 34,
+          "threshold": 0.5,
+          "precision": 0.05263157894736842,
+          "recall": 0.029411764705882353,
+          "f1": 0.03773584905660377,
+          "average_precision": 0.09720016152914256,
+          "roc_auc": 0.48576697560052956,
+          "brier": 0.14782608695652175,
+          "confusion_matrix_labels_0_1": [
+            [
+              293,
+              18
+            ],
+            [
+              33,
+              1
+            ]
+          ]
+        },
+        "alert_every_invoice": {
+          "n": 345,
+          "positives": 34,
+          "threshold": 0.5,
+          "precision": 0.09855072463768116,
+          "recall": 1.0,
+          "f1": 0.17941952506596306,
+          "average_precision": 0.09855072463768116,
+          "roc_auc": 0.5,
+          "brier": 0.9014492753623189,
+          "confusion_matrix_labels_0_1": [
+            [
+              0,
+              311
+            ],
+            [
+              0,
+              34
+            ]
+          ]
+        }
+      },
+      "portable_max_absolute_error": 1.1102230246251565e-16,
+      "unmatured_invoice_count": 11,
+      "unmatured_invoice_ids": [
+        "HD-202609-HS263",
+        "HD-202609-HS007",
+        "HD-202609-HS136",
+        "HD-202609-HS363",
+        "HD-202609-HS141",
+        "HD-202609-HS060",
+        "HD-202609-HS081",
+        "HD-202609-HS268",
+        "HD-202609-HS368",
+        "HD-202609-HS025",
+        "HD-202609-HS093"
+      ],
+      "undated_adjustment_invoice_count": 55,
+      "unknown_primary_label_count": 66,
+      "invoice_usage_counts_disjoint": {
+        "September_test": 345,
+        "final_refit": 675,
+        "outcome_not_available_at_September_model_freeze": 15,
+        "outcome_not_mature_by_cutoff": 11,
+        "undated_other_adjustment": 55
+      },
+      "July_extra_rows_available_at_final_refit": 20,
+      "fixed_feature_exclusions": {
+        "amount_due": "May include target-period deductions without effective timestamps",
+        "other_discount_rate": "May be determined from target-period attendance/cancellations",
+        "current_payment_status": "Target-period outcome, never a predictor",
+        "September_test_scores": "Published after September invoice issue dates"
+      },
+      "test_students_seen_before": 324,
+      "test_students_not_seen_before": 21,
+      "serving_mode": "rules",
+      "deployment_gate_failures": [
+        "no_independent_future_cohort_validation",
+        "feature_recording_timestamps_not_available",
+        "precision_or_recall_below_exploratory_gate"
+      ],
+      "limitations": [
+        "One calendar month of final test; multiple invoices/student cohorts are not independent new centers.",
+        "The student cohort overlaps the dataset inspected previously; this is not independent external validation.",
+        "Event dates reconstruct historical features. Recording timestamps for all fields are unavailable, so late edits cannot be excluded.",
+        "The target is insufficient money received by due+14, using transaction business dates; verification timestamps are unavailable and are not predicted.",
+        "Primary evaluation excludes invoices with other deductions lacking effective dates. This retrospective subset does not establish performance on all invoices.",
+        "Class-balanced classifier scores are not calibrated probabilities and are not approved for automatic financial action."
+      ]
+    },
+    "active_students": {
+      "task": "active_students",
+      "source": {
+        "file": "Nekoedudulieu.xlsx",
+        "sheet": "BangThuChi_09_2025_09_2026",
+        "sha256": "e88542c3806bf774f5e43870344a786274d1632242840f7a9f85a636b05ecf42",
+        "rows": 13,
+        "target_column": "students",
+        "user_confirmed_actual_data": true
+      },
+      "series_source": "provided_workbook",
+      "observations": 13,
+      "first_month": "2025-09",
+      "last_month": "2026-09",
+      "split": {
+        "train": [
+          "2025-09",
+          "2026-03"
+        ],
+        "validation": [
+          "2026-04",
+          "2026-06"
+        ],
+        "test": [
+          "2026-07",
+          "2026-09"
+        ]
+      },
+      "selection": "expanding-origin validation mean MAE over horizons 1 and 3; test excluded from selection",
+      "evaluation": "At each origin fit only observations before origin; earlier test outcomes may be used at later origins, never future outcomes.",
+      "selected_candidate": "drift",
+      "validation_candidates": {
+        "last": {
+          "horizons": {
+            "1": {
+              "n": 3,
+              "mae": 36.666666666666664,
+              "rmse": 37.255872020394314,
+              "wape": 0.13681592039800994,
+              "bias": -36.666666666666664
+            },
+            "3": {
+              "n": 1,
+              "mae": 110.0,
+              "rmse": 110.0,
+              "wape": 0.3548387096774194,
+              "bias": -110.0
+            }
+          },
+          "points": [
+            {
+              "origin_month": "2026-03",
+              "month": "2026-04",
+              "horizon": 1,
+              "actual": 228.0,
+              "predicted": 200.0
+            },
+            {
+              "origin_month": "2026-04",
+              "month": "2026-05",
+              "horizon": 1,
+              "actual": 266.0,
+              "predicted": 228.0
+            },
+            {
+              "origin_month": "2026-05",
+              "month": "2026-06",
+              "horizon": 1,
+              "actual": 310.0,
+              "predicted": 266.0
+            },
+            {
+              "origin_month": "2026-03",
+              "month": "2026-06",
+              "horizon": 3,
+              "actual": 310.0,
+              "predicted": 200.0
+            }
+          ],
+          "selection_score_mean_horizon_mae": 73.33333333333333
+        },
+        "mean_3": {
+          "horizons": {
+            "1": {
+              "n": 3,
+              "mae": 64.66666666666667,
+              "rmse": 65.71881741908449,
+              "wape": 0.24129353233830847,
+              "bias": -64.66666666666667
+            },
+            "3": {
+              "n": 1,
+              "mae": 122.66666666666666,
+              "rmse": 122.66666666666666,
+              "wape": 0.3956989247311828,
+              "bias": -122.66666666666666
+            }
+          },
+          "points": [
+            {
+              "origin_month": "2026-03",
+              "month": "2026-04",
+              "horizon": 1,
+              "actual": 228.0,
+              "predicted": 178.0
+            },
+            {
+              "origin_month": "2026-04",
+              "month": "2026-05",
+              "horizon": 1,
+              "actual": 266.0,
+              "predicted": 200.66666666666666
+            },
+            {
+              "origin_month": "2026-05",
+              "month": "2026-06",
+              "horizon": 1,
+              "actual": 310.0,
+              "predicted": 231.33333333333334
+            },
+            {
+              "origin_month": "2026-03",
+              "month": "2026-06",
+              "horizon": 3,
+              "actual": 310.0,
+              "predicted": 187.33333333333334
+            }
+          ],
+          "selection_score_mean_horizon_mae": 93.66666666666666
+        },
+        "mean_6": {
+          "horizons": {
+            "1": {
+              "n": 3,
+              "mae": 94.44444444444446,
+              "rmse": 95.89307316736429,
+              "wape": 0.35240464344941963,
+              "bias": -94.44444444444446
+            },
+            "3": {
+              "n": 1,
+              "mae": 145.12037037037038,
+              "rmse": 145.12037037037038,
+              "wape": 0.4681302270011948,
+              "bias": -145.12037037037038
+            }
+          },
+          "points": [
+            {
+              "origin_month": "2026-03",
+              "month": "2026-04",
+              "horizon": 1,
+              "actual": 228.0,
+              "predicted": 153.66666666666666
+            },
+            {
+              "origin_month": "2026-04",
+              "month": "2026-05",
+              "horizon": 1,
+              "actual": 266.0,
+              "predicted": 172.0
+            },
+            {
+              "origin_month": "2026-05",
+              "month": "2026-06",
+              "horizon": 1,
+              "actual": 310.0,
+              "predicted": 195.0
+            },
+            {
+              "origin_month": "2026-03",
+              "month": "2026-06",
+              "horizon": 3,
+              "actual": 310.0,
+              "predicted": 164.87962962962962
+            }
+          ],
+          "selection_score_mean_horizon_mae": 119.78240740740742
+        },
+        "drift": {
+          "horizons": {
+            "1": {
+              "n": 3,
+              "mae": 16.266666666666662,
+              "rmse": 16.60522006277945,
+              "wape": 0.0606965174129353,
+              "bias": -16.266666666666662
+            },
+            "3": {
+              "n": 1,
+              "mae": 57.50399999999999,
+              "rmse": 57.50399999999999,
+              "wape": 0.18549677419354835,
+              "bias": -57.50399999999999
+            }
+          },
+          "points": [
+            {
+              "origin_month": "2026-03",
+              "month": "2026-04",
+              "horizon": 1,
+              "actual": 228.0,
+              "predicted": 216.4
+            },
+            {
+              "origin_month": "2026-04",
+              "month": "2026-05",
+              "horizon": 1,
+              "actual": 266.0,
+              "predicted": 248.0
+            },
+            {
+              "origin_month": "2026-05",
+              "month": "2026-06",
+              "horizon": 1,
+              "actual": 310.0,
+              "predicted": 290.8
+            },
+            {
+              "origin_month": "2026-03",
+              "month": "2026-06",
+              "horizon": 3,
+              "actual": 310.0,
+              "predicted": 252.496
+            }
+          ],
+          "selection_score_mean_horizon_mae": 36.88533333333333
+        },
+        "linear_trend:0.1": {
+          "horizons": {
+            "1": {
+              "n": 3,
+              "mae": 34.31204558786718,
+              "rmse": 35.81805304237224,
+              "wape": 0.1280300208502507,
+              "bias": -34.31204558786718
+            },
+            "3": {
+              "n": 1,
+              "mae": 74.12474849094568,
+              "rmse": 74.12474849094568,
+              "wape": 0.23911209190627639,
+              "bias": -74.12474849094568
+            }
+          },
+          "points": [
+            {
+              "origin_month": "2026-03",
+              "month": "2026-04",
+              "horizon": 1,
+              "actual": 228.0,
+              "predicted": 206.29778672032194
+            },
+            {
+              "origin_month": "2026-04",
+              "month": "2026-05",
+              "horizon": 1,
+              "actual": 266.0,
+              "predicted": 231.64153439153438
+            },
+            {
+              "origin_month": "2026-05",
+              "month": "2026-06",
+              "horizon": 1,
+              "actual": 310.0,
+              "predicted": 263.12454212454213
+            },
+            {
+              "origin_month": "2026-03",
+              "month": "2026-06",
+              "horizon": 3,
+              "actual": 310.0,
+              "predicted": 235.87525150905432
+            }
+          ],
+          "selection_score_mean_horizon_mae": 54.218397039406426
+        },
+        "linear_trend:10": {
+          "horizons": {
+            "1": {
+              "n": 3,
+              "mae": 75.7235613543663,
+              "rmse": 77.43025477463242,
+              "wape": 0.28255060206853094,
+              "bias": -75.7235613543663
+            },
+            "3": {
+              "n": 1,
+              "mae": 125.7983193277311,
+              "rmse": 125.7983193277311,
+              "wape": 0.4058010300894551,
+              "bias": -125.7983193277311
+            }
+          },
+          "points": [
+            {
+              "origin_month": "2026-03",
+              "month": "2026-04",
+              "horizon": 1,
+              "actual": 228.0,
+              "predicted": 171.84873949579833
+            },
+            {
+              "origin_month": "2026-04",
+              "month": "2026-05",
+              "horizon": 1,
+              "actual": 266.0,
+              "predicted": 190.72619047619048
+            },
+            {
+              "origin_month": "2026-05",
+              "month": "2026-06",
+              "horizon": 1,
+              "actual": 310.0,
+              "predicted": 214.2543859649123
+            },
+            {
+              "origin_month": "2026-03",
+              "month": "2026-06",
+              "horizon": 3,
+              "actual": 310.0,
+              "predicted": 184.2016806722689
+            }
+          ],
+          "selection_score_mean_horizon_mae": 100.7609403410487
+        },
+        "linear_trend:100": {
+          "horizons": {
+            "1": {
+              "n": 3,
+              "mae": 104.31297852340894,
+              "rmse": 106.7835902734433,
+              "wape": 0.3892275318037647,
+              "bias": -104.31297852340894
+            },
+            "3": {
+              "n": 1,
+              "mae": 156.96929238985314,
+              "rmse": 156.96929238985314,
+              "wape": 0.5063525560963005,
+              "bias": -156.96929238985314
+            }
+          },
+          "points": [
+            {
+              "origin_month": "2026-03",
+              "month": "2026-04",
+              "horizon": 1,
+              "actual": 228.0,
+              "predicted": 151.06809078771695
+            },
+            {
+              "origin_month": "2026-04",
+              "month": "2026-05",
+              "horizon": 1,
+              "actual": 266.0,
+              "predicted": 162.8293650793651
+            },
+            {
+              "origin_month": "2026-05",
+              "month": "2026-06",
+              "horizon": 1,
+              "actual": 310.0,
+              "predicted": 177.16360856269114
+            },
+            {
+              "origin_month": "2026-03",
+              "month": "2026-06",
+              "horizon": 3,
+              "actual": 310.0,
+              "predicted": 153.03070761014686
+            }
+          ],
+          "selection_score_mean_horizon_mae": 130.64113545663105
+        },
+        "ridge:0.1": {
+          "horizons": {
+            "1": {
+              "n": 3,
+              "mae": 8.440229704566264,
+              "rmse": 13.525415671262579,
+              "wape": 0.03149339442002337,
+              "bias": -8.440229704566264
+            },
+            "3": {
+              "n": 1,
+              "mae": 95.3635601688251,
+              "rmse": 95.3635601688251,
+              "wape": 0.3076243876413713,
+              "bias": -95.3635601688251
+            }
+          },
+          "points": [
+            {
+              "origin_month": "2026-03",
+              "month": "2026-04",
+              "horizon": 1,
+              "actual": 228.0,
+              "predicted": 204.62173108813192
+            },
+            {
+              "origin_month": "2026-04",
+              "month": "2026-05",
+              "horizon": 1,
+              "actual": 266.0,
+              "predicted": 264.592526328838
+            },
+            {
+              "origin_month": "2026-05",
+              "month": "2026-06",
+              "horizon": 1,
+              "actual": 310.0,
+              "predicted": 309.4650534693313
+            },
+            {
+              "origin_month": "2026-03",
+              "month": "2026-06",
+              "horizon": 3,
+              "actual": 310.0,
+              "predicted": 214.6364398311749
+            }
+          ],
+          "selection_score_mean_horizon_mae": 51.90189493669568
+        },
+        "ridge:10": {
+          "horizons": {
+            "1": {
+              "n": 3,
+              "mae": 28.243804367528934,
+              "rmse": 28.40163327364338,
+              "wape": 0.10538732972958557,
+              "bias": -28.243804367528934
+            },
+            "3": {
+              "n": 1,
+              "mae": 88.45199081494133,
+              "rmse": 88.45199081494133,
+              "wape": 0.285329002628843,
+              "bias": -88.45199081494133
+            }
+          },
+          "points": [
+            {
+              "origin_month": "2026-03",
+              "month": "2026-04",
+              "horizon": 1,
+              "actual": 228.0,
+              "predicted": 201.6417817398798
+            },
+            {
+              "origin_month": "2026-04",
+              "month": "2026-05",
+              "horizon": 1,
+              "actual": 266.0,
+              "predicted": 233.53562055999532
+            },
+            {
+              "origin_month": "2026-05",
+              "month": "2026-06",
+              "horizon": 1,
+              "actual": 310.0,
+              "predicted": 284.0911845975381
+            },
+            {
+              "origin_month": "2026-03",
+              "month": "2026-06",
+              "horizon": 3,
+              "actual": 310.0,
+              "predicted": 221.54800918505867
+            }
+          ],
+          "selection_score_mean_horizon_mae": 58.34789759123513
+        },
+        "ridge:100": {
+          "horizons": {
+            "1": {
+              "n": 3,
+              "mae": 61.87196510007572,
+              "rmse": 63.54842509351487,
+              "wape": 0.230865541418193,
+              "bias": -61.87196510007572
+            },
+            "3": {
+              "n": 1,
+              "mae": 122.44876867431677,
+              "rmse": 122.44876867431677,
+              "wape": 0.394996027981667,
+              "bias": -122.44876867431677
+            }
+          },
+          "points": [
+            {
+              "origin_month": "2026-03",
+              "month": "2026-04",
+              "horizon": 1,
+              "actual": 228.0,
+              "predicted": 184.44005693506028
+            },
+            {
+              "origin_month": "2026-04",
+              "month": "2026-05",
+              "horizon": 1,
+              "actual": 266.0,
+              "predicted": 202.9655078862275
+            },
+            {
+              "origin_month": "2026-05",
+              "month": "2026-06",
+              "horizon": 1,
+              "actual": 310.0,
+              "predicted": 230.97853987848507
+            },
+            {
+              "origin_month": "2026-03",
+              "month": "2026-06",
+              "horizon": 3,
+              "actual": 310.0,
+              "predicted": 187.55123132568323
+            }
+          ],
+          "selection_score_mean_horizon_mae": 92.16036688719625
+        }
+      },
+      "test": {
+        "horizons": {
+          "1": {
+            "n": 3,
+            "mae": 10.333333333333334,
+            "rmse": 11.235064159437039,
+            "wape": 0.02815622161671208,
+            "bias": 7.0
+          },
+          "3": {
+            "n": 1,
+            "mae": 20.839999999999975,
+            "rmse": 20.839999999999975,
+            "wape": 0.05385012919896635,
+            "bias": 20.839999999999975
+          }
+        },
+        "points": [
+          {
+            "origin_month": "2026-06",
+            "month": "2026-07",
+            "horizon": 1,
+            "actual": 345.0,
+            "predicted": 340.0
+          },
+          {
+            "origin_month": "2026-07",
+            "month": "2026-08",
+            "horizon": 1,
+            "actual": 369.0,
+            "predicted": 379.2
+          },
+          {
+            "origin_month": "2026-08",
+            "month": "2026-09",
+            "horizon": 1,
+            "actual": 387.0,
+            "predicted": 402.8
+          },
+          {
+            "origin_month": "2026-06",
+            "month": "2026-09",
+            "horizon": 3,
+            "actual": 387.0,
+            "predicted": 407.84
+          }
+        ],
+        "selection_score_mean_horizon_mae": 15.586666666666655
+      },
+      "validation_selected_baseline": "drift",
+      "baseline_test": {
+        "horizons": {
+          "1": {
+            "n": 3,
+            "mae": 10.333333333333334,
+            "rmse": 11.235064159437039,
+            "wape": 0.02815622161671208,
+            "bias": 7.0
+          },
+          "3": {
+            "n": 1,
+            "mae": 20.839999999999975,
+            "rmse": 20.839999999999975,
+            "wape": 0.05385012919896635,
+            "bias": 20.839999999999975
+          }
+        },
+        "points": [
+          {
+            "origin_month": "2026-06",
+            "month": "2026-07",
+            "horizon": 1,
+            "actual": 345.0,
+            "predicted": 340.0
+          },
+          {
+            "origin_month": "2026-07",
+            "month": "2026-08",
+            "horizon": 1,
+            "actual": 369.0,
+            "predicted": 379.2
+          },
+          {
+            "origin_month": "2026-08",
+            "month": "2026-09",
+            "horizon": 1,
+            "actual": 387.0,
+            "predicted": 402.8
+          },
+          {
+            "origin_month": "2026-06",
+            "month": "2026-09",
+            "horizon": 3,
+            "actual": 387.0,
+            "predicted": 407.84
+          }
+        ],
+        "selection_score_mean_horizon_mae": 15.586666666666655
+      },
+      "final_refit": "all observed months, performed after held-out backtests; model hyperparameters unchanged",
+      "limitations": [
+        "Short monthly series; test estimates have substantial uncertainty.",
+        "Models use only lagged outcomes and calendar/trend features known before the forecast.",
+        "Horizons beyond three months are scenarios, not validated annual forecasts.",
+        "Fewer than two annual cycles; seasonality cannot be validated.",
+        "Actual center data confirmed by the provider; not assumed equivalent to unrelated SQL history."
+      ]
+    },
+    "revenue": {
+      "task": "revenue",
+      "source": {
+        "file": "Nekoedudulieu.xlsx",
+        "sheet": "BangThuChi_09_2025_09_2026",
+        "sha256": "e88542c3806bf774f5e43870344a786274d1632242840f7a9f85a636b05ecf42",
+        "rows": 13,
+        "target_column": "revenue",
+        "user_confirmed_actual_data": true
+      },
+      "series_source": "provided_workbook",
+      "observations": 13,
+      "first_month": "2025-09",
+      "last_month": "2026-09",
+      "split": {
+        "train": [
+          "2025-09",
+          "2026-03"
+        ],
+        "validation": [
+          "2026-04",
+          "2026-06"
+        ],
+        "test": [
+          "2026-07",
+          "2026-09"
+        ]
+      },
+      "selection": "expanding-origin validation mean MAE over horizons 1 and 3; test excluded from selection",
+      "evaluation": "At each origin fit only observations before origin; earlier test outcomes may be used at later origins, never future outcomes.",
+      "selected_candidate": "drift",
+      "validation_candidates": {
+        "last": {
+          "horizons": {
+            "1": {
+              "n": 3,
+              "mae": 33566666.666666664,
+              "rmse": 34117273.24000752,
+              "wape": 0.1374978665301246,
+              "bias": -33566666.666666664
+            },
+            "3": {
+              "n": 1,
+              "mae": 100700000.0,
+              "rmse": 100700000.0,
+              "wape": 0.3563025210084034,
+              "bias": -100700000.0
+            }
+          },
+          "points": [
+            {
+              "origin_month": "2026-03",
+              "month": "2026-04",
+              "horizon": 1,
+              "actual": 207475000.0,
+              "predicted": 181925000.0
+            },
+            {
+              "origin_month": "2026-04",
+              "month": "2026-05",
+              "horizon": 1,
+              "actual": 242275000.0,
+              "predicted": 207475000.0
+            },
+            {
+              "origin_month": "2026-05",
+              "month": "2026-06",
+              "horizon": 1,
+              "actual": 282625000.0,
+              "predicted": 242275000.0
+            },
+            {
+              "origin_month": "2026-03",
+              "month": "2026-06",
+              "horizon": 3,
+              "actual": 282625000.0,
+              "predicted": 181925000.0
+            }
+          ],
+          "selection_score_mean_horizon_mae": 67133333.33333333
+        },
+        "mean_3": {
+          "horizons": {
+            "1": {
+              "n": 3,
+              "mae": 58894444.44444444,
+              "rmse": 59910863.573095605,
+              "wape": 0.24124708425783692,
+              "bias": -58894444.44444444
+            },
+            "3": {
+              "n": 1,
+              "mae": 111957407.4074074,
+              "rmse": 111957407.4074074,
+              "wape": 0.3961341261650859,
+              "bias": -111957407.4074074
+            }
+          },
+          "points": [
+            {
+              "origin_month": "2026-03",
+              "month": "2026-04",
+              "horizon": 1,
+              "actual": 207475000.0,
+              "predicted": 162308333.33333334
+            },
+            {
+              "origin_month": "2026-04",
+              "month": "2026-05",
+              "horizon": 1,
+              "actual": 242275000.0,
+              "predicted": 182825000.0
+            },
+            {
+              "origin_month": "2026-05",
+              "month": "2026-06",
+              "horizon": 1,
+              "actual": 282625000.0,
+              "predicted": 210558333.33333334
+            },
+            {
+              "origin_month": "2026-03",
+              "month": "2026-06",
+              "horizon": 3,
+              "actual": 282625000.0,
+              "predicted": 170667592.5925926
+            }
+          ],
+          "selection_score_mean_horizon_mae": 85425925.92592593
+        },
+        "mean_6": {
+          "horizons": {
+            "1": {
+              "n": 3,
+              "mae": 85352777.77777778,
+              "rmse": 86776123.32147422,
+              "wape": 0.3496273539284292,
+              "bias": -85352777.77777778
+            },
+            "3": {
+              "n": 1,
+              "mae": 131798611.1111111,
+              "rmse": 131798611.1111111,
+              "wape": 0.4663374121578456,
+              "bias": -131798611.1111111
+            }
+          },
+          "points": [
+            {
+              "origin_month": "2026-03",
+              "month": "2026-04",
+              "horizon": 1,
+              "actual": 207475000.0,
+              "predicted": 141075000.0
+            },
+            {
+              "origin_month": "2026-04",
+              "month": "2026-05",
+              "horizon": 1,
+              "actual": 242275000.0,
+              "predicted": 157350000.0
+            },
+            {
+              "origin_month": "2026-05",
+              "month": "2026-06",
+              "horizon": 1,
+              "actual": 282625000.0,
+              "predicted": 177891666.66666666
+            },
+            {
+              "origin_month": "2026-03",
+              "month": "2026-06",
+              "horizon": 3,
+              "actual": 282625000.0,
+              "predicted": 150826388.8888889
+            }
+          ],
+          "selection_score_mean_horizon_mae": 108575694.44444445
+        },
+        "drift": {
+          "horizons": {
+            "1": {
+              "n": 3,
+              "mae": 15423333.333333334,
+              "rmse": 15723760.152499571,
+              "wape": 0.06317801672640383,
+              "bias": -15423333.333333334
+            },
+            "3": {
+              "n": 1,
+              "mae": 54589200.0,
+              "rmse": 54589200.0,
+              "wape": 0.19315064130915524,
+              "bias": -54589200.0
+            }
+          },
+          "points": [
+            {
+              "origin_month": "2026-03",
+              "month": "2026-04",
+              "horizon": 1,
+              "actual": 207475000.0,
+              "predicted": 196345000.0
+            },
+            {
+              "origin_month": "2026-04",
+              "month": "2026-05",
+              "horizon": 1,
+              "actual": 242275000.0,
+              "predicted": 225165000.0
+            },
+            {
+              "origin_month": "2026-05",
+              "month": "2026-06",
+              "horizon": 1,
+              "actual": 282625000.0,
+              "predicted": 264595000.0
+            },
+            {
+              "origin_month": "2026-03",
+              "month": "2026-06",
+              "horizon": 3,
+              "actual": 282625000.0,
+              "predicted": 228035800.0
+            }
+          ],
+          "selection_score_mean_horizon_mae": 35006266.666666664
+        },
+        "linear_trend:0.1": {
+          "horizons": {
+            "1": {
+              "n": 3,
+              "mae": 32047595.090963643,
+              "rmse": 33477539.54163488,
+              "wape": 0.13127535111505845,
+              "bias": -32047595.090963643
+            },
+            "3": {
+              "n": 1,
+              "mae": 69282897.38430583,
+              "rmse": 69282897.38430583,
+              "wape": 0.24514072493341296,
+              "bias": -69282897.38430583
+            }
+          },
+          "points": [
+            {
+              "origin_month": "2026-03",
+              "month": "2026-04",
+              "horizon": 1,
+              "actual": 207475000.0,
+              "predicted": 187324496.98189133
+            },
+            {
+              "origin_month": "2026-04",
+              "month": "2026-05",
+              "horizon": 1,
+              "actual": 242275000.0,
+              "predicted": 210143187.83068782
+            },
+            {
+              "origin_month": "2026-05",
+              "month": "2026-06",
+              "horizon": 1,
+              "actual": 282625000.0,
+              "predicted": 238764529.91452992
+            },
+            {
+              "origin_month": "2026-03",
+              "month": "2026-06",
+              "horizon": 3,
+              "actual": 282625000.0,
+              "predicted": 213342102.61569417
+            }
+          ],
+          "selection_score_mean_horizon_mae": 50665246.23763474
+        },
+        "linear_trend:10": {
+          "horizons": {
+            "1": {
+              "n": 3,
+              "mae": 68731829.1644143,
+              "rmse": 70368266.65081942,
+              "wape": 0.281543591047268,
+              "bias": -68731829.1644143
+            },
+            "3": {
+              "n": 1,
+              "mae": 114737184.87394959,
+              "rmse": 114737184.87394959,
+              "wape": 0.40596969437929975,
+              "bias": -114737184.87394959
+            }
+          },
+          "points": [
+            {
+              "origin_month": "2026-03",
+              "month": "2026-04",
+              "horizon": 1,
+              "actual": 207475000.0,
+              "predicted": 157021638.65546218
+            },
+            {
+              "origin_month": "2026-04",
+              "month": "2026-05",
+              "horizon": 1,
+              "actual": 242275000.0,
+              "predicted": 173936309.52380952
+            },
+            {
+              "origin_month": "2026-05",
+              "month": "2026-06",
+              "horizon": 1,
+              "actual": 282625000.0,
+              "predicted": 195221564.32748538
+            },
+            {
+              "origin_month": "2026-03",
+              "month": "2026-06",
+              "horizon": 3,
+              "actual": 282625000.0,
+              "predicted": 167887815.1260504
+            }
+          ],
+          "selection_score_mean_horizon_mae": 91734507.01918194
+        },
+        "linear_trend:100": {
+          "horizons": {
+            "1": {
+              "n": 3,
+              "mae": 94069722.1847955,
+              "rmse": 96412927.56959802,
+              "wape": 0.3853342434605038,
+              "bias": -94069722.1847955
+            },
+            "3": {
+              "n": 1,
+              "mae": 142156508.67823768,
+              "rmse": 142156508.67823768,
+              "wape": 0.5029863199583818,
+              "bias": -142156508.67823768
+            }
+          },
+          "points": [
+            {
+              "origin_month": "2026-03",
+              "month": "2026-04",
+              "horizon": 1,
+              "actual": 207475000.0,
+              "predicted": 138742089.45260346
+            },
+            {
+              "origin_month": "2026-04",
+              "month": "2026-05",
+              "horizon": 1,
+              "actual": 242275000.0,
+              "predicted": 149249801.58730158
+            },
+            {
+              "origin_month": "2026-05",
+              "month": "2026-06",
+              "horizon": 1,
+              "actual": 282625000.0,
+              "predicted": 162173942.40570846
+            },
+            {
+              "origin_month": "2026-03",
+              "month": "2026-06",
+              "horizon": 3,
+              "actual": 282625000.0,
+              "predicted": 140468491.32176232
+            }
+          ],
+          "selection_score_mean_horizon_mae": 118113115.43151659
+        },
+        "ridge:0.1": {
+          "horizons": {
+            "1": {
+              "n": 3,
+              "mae": 7098320.308580468,
+              "rmse": 10892157.059459992,
+              "wape": 0.029076580885122244,
+              "bias": -7098320.308580468
+            },
+            "3": {
+              "n": 1,
+              "mae": 80493736.20923871,
+              "rmse": 80493736.20923871,
+              "wape": 0.28480755845816436,
+              "bias": -80493736.20923871
+            }
+          },
+          "points": [
+            {
+              "origin_month": "2026-03",
+              "month": "2026-04",
+              "horizon": 1,
+              "actual": 207475000.0,
+              "predicted": 188728954.76316738
+            },
+            {
+              "origin_month": "2026-04",
+              "month": "2026-05",
+              "horizon": 1,
+              "actual": 242275000.0,
+              "predicted": 240208532.49402788
+            },
+            {
+              "origin_month": "2026-05",
+              "month": "2026-06",
+              "horizon": 1,
+              "actual": 282625000.0,
+              "predicted": 282142551.81706333
+            },
+            {
+              "origin_month": "2026-03",
+              "month": "2026-06",
+              "horizon": 3,
+              "actual": 282625000.0,
+              "predicted": 202131263.7907613
+            }
+          ],
+          "selection_score_mean_horizon_mae": 43796028.25890959
+        },
+        "ridge:10": {
+          "horizons": {
+            "1": {
+              "n": 3,
+              "mae": 24161787.126022816,
+              "rmse": 24419387.274253644,
+              "wape": 0.09897301434110728,
+              "bias": -24161787.126022816
+            },
+            "3": {
+              "n": 1,
+              "mae": 79349587.87772742,
+              "rmse": 79349587.87772742,
+              "wape": 0.28075926714808463,
+              "bias": -79349587.87772742
+            }
+          },
+          "points": [
+            {
+              "origin_month": "2026-03",
+              "month": "2026-04",
+              "horizon": 1,
+              "actual": 207475000.0,
+              "predicted": 187022631.0994465
+            },
+            {
+              "origin_month": "2026-04",
+              "month": "2026-05",
+              "horizon": 1,
+              "actual": 242275000.0,
+              "predicted": 213351281.9067007
+            },
+            {
+              "origin_month": "2026-05",
+              "month": "2026-06",
+              "horizon": 1,
+              "actual": 282625000.0,
+              "predicted": 259515725.61578435
+            },
+            {
+              "origin_month": "2026-03",
+              "month": "2026-06",
+              "horizon": 3,
+              "actual": 282625000.0,
+              "predicted": 203275412.12227258
+            }
+          ],
+          "selection_score_mean_horizon_mae": 51755687.50187512
+        },
+        "ridge:100": {
+          "horizons": {
+            "1": {
+              "n": 3,
+              "mae": 55739286.04454822,
+              "rmse": 57395417.92166214,
+              "wape": 0.22832272829308028,
+              "bias": -55739286.04454822
+            },
+            "3": {
+              "n": 1,
+              "mae": 112987294.85923713,
+              "rmse": 112987294.85923713,
+              "wape": 0.3997781330711619,
+              "bias": -112987294.85923713
+            }
+          },
+          "points": [
+            {
+              "origin_month": "2026-03",
+              "month": "2026-04",
+              "horizon": 1,
+              "actual": 207475000.0,
+              "predicted": 169110772.2951982
+            },
+            {
+              "origin_month": "2026-04",
+              "month": "2026-05",
+              "horizon": 1,
+              "actual": 242275000.0,
+              "predicted": 185239361.63620502
+            },
+            {
+              "origin_month": "2026-05",
+              "month": "2026-06",
+              "horizon": 1,
+              "actual": 282625000.0,
+              "predicted": 210807007.9349521
+            },
+            {
+              "origin_month": "2026-03",
+              "month": "2026-06",
+              "horizon": 3,
+              "actual": 282625000.0,
+              "predicted": 169637705.14076287
+            }
+          ],
+          "selection_score_mean_horizon_mae": 84363290.45189267
+        }
+      },
+      "test": {
+        "horizons": {
+          "1": {
+            "n": 3,
+            "mae": 24516666.666666668,
+            "rmse": 32785986.335628215,
+            "wape": 0.07646523716699155,
+            "bias": 20443333.333333332
+          },
+          "3": {
+            "n": 1,
+            "mae": 61111600.0,
+            "rmse": 61111600.0,
+            "wape": 0.19670588235294117,
+            "bias": 61111600.0
+          }
+        },
+        "points": [
+          {
+            "origin_month": "2026-06",
+            "month": "2026-07",
+            "horizon": 1,
+            "actual": 316075000.0,
+            "predicted": 309965000.0
+          },
+          {
+            "origin_month": "2026-07",
+            "month": "2026-08",
+            "horizon": 1,
+            "actual": 335125000.0,
+            "predicted": 347475000.0
+          },
+          {
+            "origin_month": "2026-08",
+            "month": "2026-09",
+            "horizon": 1,
+            "actual": 310675000.0,
+            "predicted": 365765000.0
+          },
+          {
+            "origin_month": "2026-06",
+            "month": "2026-09",
+            "horizon": 3,
+            "actual": 310675000.0,
+            "predicted": 371786600.0
+          }
+        ],
+        "selection_score_mean_horizon_mae": 42814133.333333336
+      },
+      "validation_selected_baseline": "drift",
+      "baseline_test": {
+        "horizons": {
+          "1": {
+            "n": 3,
+            "mae": 24516666.666666668,
+            "rmse": 32785986.335628215,
+            "wape": 0.07646523716699155,
+            "bias": 20443333.333333332
+          },
+          "3": {
+            "n": 1,
+            "mae": 61111600.0,
+            "rmse": 61111600.0,
+            "wape": 0.19670588235294117,
+            "bias": 61111600.0
+          }
+        },
+        "points": [
+          {
+            "origin_month": "2026-06",
+            "month": "2026-07",
+            "horizon": 1,
+            "actual": 316075000.0,
+            "predicted": 309965000.0
+          },
+          {
+            "origin_month": "2026-07",
+            "month": "2026-08",
+            "horizon": 1,
+            "actual": 335125000.0,
+            "predicted": 347475000.0
+          },
+          {
+            "origin_month": "2026-08",
+            "month": "2026-09",
+            "horizon": 1,
+            "actual": 310675000.0,
+            "predicted": 365765000.0
+          },
+          {
+            "origin_month": "2026-06",
+            "month": "2026-09",
+            "horizon": 3,
+            "actual": 310675000.0,
+            "predicted": 371786600.0
+          }
+        ],
+        "selection_score_mean_horizon_mae": 42814133.333333336
+      },
+      "final_refit": "all observed months, performed after held-out backtests; model hyperparameters unchanged",
+      "limitations": [
+        "Short monthly series; test estimates have substantial uncertainty.",
+        "Models use only lagged outcomes and calendar/trend features known before the forecast.",
+        "Horizons beyond three months are scenarios, not validated annual forecasts.",
+        "Fewer than two annual cycles; seasonality cannot be validated.",
+        "Actual center data confirmed by the provider; not assumed equivalent to unrelated SQL history."
+      ]
+    },
+    "expenses": {
+      "task": "expenses",
+      "source": {
+        "file": "Nekoedudulieu.xlsx",
+        "sheet": "BangThuChi_09_2025_09_2026",
+        "sha256": "e88542c3806bf774f5e43870344a786274d1632242840f7a9f85a636b05ecf42",
+        "rows": 13,
+        "target_column": "expenses",
+        "user_confirmed_actual_data": true
+      },
+      "series_source": "provided_workbook",
+      "observations": 13,
+      "first_month": "2025-09",
+      "last_month": "2026-09",
+      "split": {
+        "train": [
+          "2025-09",
+          "2026-03"
+        ],
+        "validation": [
+          "2026-04",
+          "2026-06"
+        ],
+        "test": [
+          "2026-07",
+          "2026-09"
+        ]
+      },
+      "selection": "expanding-origin validation mean MAE over horizons 1 and 3; test excluded from selection",
+      "evaluation": "At each origin fit only observations before origin; earlier test outcomes may be used at later origins, never future outcomes.",
+      "selected_candidate": "drift",
+      "validation_candidates": {
+        "last": {
+          "horizons": {
+            "1": {
+              "n": 3,
+              "mae": 2303006.6666666665,
+              "rmse": 2307273.604148411,
+              "wape": 0.02379845696611439,
+              "bias": -2303006.6666666665
+            },
+            "3": {
+              "n": 1,
+              "mae": 6909020.0,
+              "rmse": 6909020.0,
+              "wape": 0.06966169057715688,
+              "bias": -6909020.0
+            }
+          },
+          "points": [
+            {
+              "origin_month": "2026-03",
+              "month": "2026-04",
+              "horizon": 1,
+              "actual": 94376700.0,
+              "predicted": 92270600.0
+            },
+            {
+              "origin_month": "2026-04",
+              "month": "2026-05",
+              "horizon": 1,
+              "actual": 96757460.0,
+              "predicted": 94376700.0
+            },
+            {
+              "origin_month": "2026-05",
+              "month": "2026-06",
+              "horizon": 1,
+              "actual": 99179620.0,
+              "predicted": 96757460.0
+            },
+            {
+              "origin_month": "2026-03",
+              "month": "2026-06",
+              "horizon": 3,
+              "actual": 99179620.0,
+              "predicted": 92270600.0
+            }
+          ],
+          "selection_score_mean_horizon_mae": 4606013.333333333
+        },
+        "mean_3": {
+          "horizons": {
+            "1": {
+              "n": 3,
+              "mae": 4843400.000000005,
+              "rmse": 4929074.374020164,
+              "wape": 0.05004998384851045,
+              "bias": -4843400.000000005
+            },
+            "3": {
+              "n": 1,
+              "mae": 8405934.074074075,
+              "rmse": 8405934.074074075,
+              "wape": 0.08475465094617296,
+              "bias": -8405934.074074075
+            }
+          },
+          "points": [
+            {
+              "origin_month": "2026-03",
+              "month": "2026-04",
+              "horizon": 1,
+              "actual": 94376700.0,
+              "predicted": 90582093.33333333
+            },
+            {
+              "origin_month": "2026-04",
+              "month": "2026-05",
+              "horizon": 1,
+              "actual": 96757460.0,
+              "predicted": 90733233.33333333
+            },
+            {
+              "origin_month": "2026-05",
+              "month": "2026-06",
+              "horizon": 1,
+              "actual": 99179620.0,
+              "predicted": 94468253.33333333
+            },
+            {
+              "origin_month": "2026-03",
+              "month": "2026-06",
+              "horizon": 3,
+              "actual": 99179620.0,
+              "predicted": 90773685.92592593
+            }
+          ],
+          "selection_score_mean_horizon_mae": 6624667.037037039
+        },
+        "mean_6": {
+          "horizons": {
+            "1": {
+              "n": 3,
+              "mae": 4840056.111111109,
+              "rmse": 5054860.358534021,
+              "wape": 0.05001542928252778,
+              "bias": -4840056.111111109
+            },
+            "3": {
+              "n": 1,
+              "mae": 8016333.148148149,
+              "rmse": 8016333.148148149,
+              "wape": 0.08082641522671845,
+              "bias": -8016333.148148149
+            }
+          },
+          "points": [
+            {
+              "origin_month": "2026-03",
+              "month": "2026-04",
+              "horizon": 1,
+              "actual": 94376700.0,
+              "predicted": 91333466.66666667
+            },
+            {
+              "origin_month": "2026-04",
+              "month": "2026-05",
+              "horizon": 1,
+              "actual": 96757460.0,
+              "predicted": 91894650.0
+            },
+            {
+              "origin_month": "2026-05",
+              "month": "2026-06",
+              "horizon": 1,
+              "actual": 99179620.0,
+              "predicted": 92565495.0
+            },
+            {
+              "origin_month": "2026-03",
+              "month": "2026-06",
+              "horizon": 3,
+              "actual": 99179620.0,
+              "predicted": 91163286.85185185
+            }
+          ],
+          "selection_score_mean_horizon_mae": 6428194.629629629
+        },
+        "drift": {
+          "horizons": {
+            "1": {
+              "n": 3,
+              "mae": 1826324.0,
+              "rmse": 1836854.8342824117,
+              "wape": 0.018872586757679916,
+              "bias": -1826324.0
+            },
+            "3": {
+              "n": 1,
+              "mae": 6705067.599999994,
+              "rmse": 6705067.599999994,
+              "wape": 0.06760529633003226,
+              "bias": -6705067.599999994
+            }
+          },
+          "points": [
+            {
+              "origin_month": "2026-03",
+              "month": "2026-04",
+              "horizon": 1,
+              "actual": 94376700.0,
+              "predicted": 92522800.0
+            },
+            {
+              "origin_month": "2026-04",
+              "month": "2026-05",
+              "horizon": 1,
+              "actual": 96757460.0,
+              "predicted": 94705562.0
+            },
+            {
+              "origin_month": "2026-05",
+              "month": "2026-06",
+              "horizon": 1,
+              "actual": 99179620.0,
+              "predicted": 97606446.0
+            },
+            {
+              "origin_month": "2026-03",
+              "month": "2026-06",
+              "horizon": 3,
+              "actual": 99179620.0,
+              "predicted": 92474552.4
+            }
+          ],
+          "selection_score_mean_horizon_mae": 4265695.799999997
+        },
+        "linear_trend:0.1": {
+          "horizons": {
+            "1": {
+              "n": 3,
+              "mae": 5361491.882560794,
+              "rmse": 5369924.783930681,
+              "wape": 0.05540376225917483,
+              "bias": -5361491.882560794
+            },
+            "3": {
+              "n": 1,
+              "mae": 10947337.806841046,
+              "rmse": 10947337.806841046,
+              "wape": 0.11037890452535556,
+              "bias": -10947337.806841046
+            }
+          },
+          "points": [
+            {
+              "origin_month": "2026-03",
+              "month": "2026-04",
+              "horizon": 1,
+              "actual": 94376700.0,
+              "predicted": 89425166.70020121
+            },
+            {
+              "origin_month": "2026-04",
+              "month": "2026-05",
+              "horizon": 1,
+              "actual": 96757460.0,
+              "predicted": 91289456.77910052
+            },
+            {
+              "origin_month": "2026-05",
+              "month": "2026-06",
+              "horizon": 1,
+              "actual": 99179620.0,
+              "predicted": 93514680.87301588
+            },
+            {
+              "origin_month": "2026-03",
+              "month": "2026-06",
+              "horizon": 3,
+              "actual": 99179620.0,
+              "predicted": 88232282.19315895
+            }
+          ],
+          "selection_score_mean_horizon_mae": 8154414.844700919
+        },
+        "linear_trend:10": {
+          "horizons": {
+            "1": {
+              "n": 3,
+              "mae": 4894908.421646436,
+              "rmse": 5005463.787173972,
+              "wape": 0.05058225367372954,
+              "bias": -4894908.421646436
+            },
+            "3": {
+              "n": 1,
+              "mae": 8863298.403361335,
+              "rmse": 8863298.403361335,
+              "wape": 0.08936612585691835,
+              "bias": -8863298.403361335
+            }
+          },
+          "points": [
+            {
+              "origin_month": "2026-03",
+              "month": "2026-04",
+              "horizon": 1,
+              "actual": 94376700.0,
+              "predicted": 90814526.302521
+            },
+            {
+              "origin_month": "2026-04",
+              "month": "2026-05",
+              "horizon": 1,
+              "actual": 96757460.0,
+              "predicted": 91752666.48809524
+            },
+            {
+              "origin_month": "2026-05",
+              "month": "2026-06",
+              "horizon": 1,
+              "actual": 99179620.0,
+              "predicted": 93061861.94444445
+            },
+            {
+              "origin_month": "2026-03",
+              "month": "2026-06",
+              "horizon": 3,
+              "actual": 99179620.0,
+              "predicted": 90316321.59663866
+            }
+          ],
+          "selection_score_mean_horizon_mae": 6879103.412503885
+        },
+        "linear_trend:100": {
+          "horizons": {
+            "1": {
+              "n": 3,
+              "mae": 4624824.390513097,
+              "rmse": 4870219.121127515,
+              "wape": 0.04779130074893204,
+              "bias": -4624824.390513097
+            },
+            "3": {
+              "n": 1,
+              "mae": 7606146.341789052,
+              "rmse": 7606146.341789052,
+              "wape": 0.07669061790909314,
+              "bias": -7606146.341789052
+            }
+          },
+          "points": [
+            {
+              "origin_month": "2026-03",
+              "month": "2026-04",
+              "horizon": 1,
+              "actual": 94376700.0,
+              "predicted": 91652627.67690253
+            },
+            {
+              "origin_month": "2026-04",
+              "month": "2026-05",
+              "horizon": 1,
+              "actual": 96757460.0,
+              "predicted": 92068491.28968254
+            },
+            {
+              "origin_month": "2026-05",
+              "month": "2026-06",
+              "horizon": 1,
+              "actual": 99179620.0,
+              "predicted": 92718187.86187564
+            },
+            {
+              "origin_month": "2026-03",
+              "month": "2026-06",
+              "horizon": 3,
+              "actual": 99179620.0,
+              "predicted": 91573473.65821095
+            }
+          ],
+          "selection_score_mean_horizon_mae": 6115485.366151074
+        },
+        "ridge:0.1": {
+          "horizons": {
+            "1": {
+              "n": 3,
+              "mae": 12145066.920087298,
+              "rmse": 13174449.609463396,
+              "wape": 0.12550282924999942,
+              "bias": -7020134.069862445
+            },
+            "3": {
+              "n": 1,
+              "mae": 46186290.170590125,
+              "rmse": 46186290.170590125,
+              "wape": 0.4656832741503761,
+              "bias": -46186290.170590125
+            }
+          },
+          "points": [
+            {
+              "origin_month": "2026-03",
+              "month": "2026-04",
+              "horizon": 1,
+              "actual": 94376700.0,
+              "predicted": 75084251.9714939
+            },
+            {
+              "origin_month": "2026-04",
+              "month": "2026-05",
+              "horizon": 1,
+              "actual": 96757460.0,
+              "predicted": 104444859.27533728
+            },
+            {
+              "origin_month": "2026-05",
+              "month": "2026-06",
+              "horizon": 1,
+              "actual": 99179620.0,
+              "predicted": 89724266.54358149
+            },
+            {
+              "origin_month": "2026-03",
+              "month": "2026-06",
+              "horizon": 3,
+              "actual": 99179620.0,
+              "predicted": 52993329.829409875
+            }
+          ],
+          "selection_score_mean_horizon_mae": 29165678.545338713
+        },
+        "ridge:10": {
+          "horizons": {
+            "1": {
+              "n": 3,
+              "mae": 6006936.8590776725,
+              "rmse": 6702612.972164016,
+              "wape": 0.06207356253372822,
+              "bias": -6006936.8590776725
+            },
+            "3": {
+              "n": 1,
+              "mae": 13776401.813049465,
+              "rmse": 13776401.813049465,
+              "wape": 0.13890355511595492,
+              "bias": -13776401.813049465
+            }
+          },
+          "points": [
+            {
+              "origin_month": "2026-03",
+              "month": "2026-04",
+              "horizon": 1,
+              "actual": 94376700.0,
+              "predicted": 84855963.86299764
+            },
+            {
+              "origin_month": "2026-04",
+              "month": "2026-05",
+              "horizon": 1,
+              "actual": 96757460.0,
+              "predicted": 94508049.260354
+            },
+            {
+              "origin_month": "2026-05",
+              "month": "2026-06",
+              "horizon": 1,
+              "actual": 99179620.0,
+              "predicted": 92928956.29941535
+            },
+            {
+              "origin_month": "2026-03",
+              "month": "2026-06",
+              "horizon": 3,
+              "actual": 99179620.0,
+              "predicted": 85403218.18695053
+            }
+          ],
+          "selection_score_mean_horizon_mae": 9891669.33606357
+        },
+        "ridge:100": {
+          "horizons": {
+            "1": {
+              "n": 3,
+              "mae": 5329099.417110279,
+              "rmse": 5386807.004222379,
+              "wape": 0.05506902996933469,
+              "bias": -5329099.417110279
+            },
+            "3": {
+              "n": 1,
+              "mae": 8837220.908534065,
+              "rmse": 8837220.908534065,
+              "wape": 0.08910319386718829,
+              "bias": -8837220.908534065
+            }
+          },
+          "points": [
+            {
+              "origin_month": "2026-03",
+              "month": "2026-04",
+              "horizon": 1,
+              "actual": 94376700.0,
+              "predicted": 89712810.69495897
+            },
+            {
+              "origin_month": "2026-04",
+              "month": "2026-05",
+              "horizon": 1,
+              "actual": 96757460.0,
+              "predicted": 91867574.99087623
+            },
+            {
+              "origin_month": "2026-05",
+              "month": "2026-06",
+              "horizon": 1,
+              "actual": 99179620.0,
+              "predicted": 92746096.06283396
+            },
+            {
+              "origin_month": "2026-03",
+              "month": "2026-06",
+              "horizon": 3,
+              "actual": 99179620.0,
+              "predicted": 90342399.09146594
+            }
+          ],
+          "selection_score_mean_horizon_mae": 7083160.162822172
+        }
+      },
+      "test": {
+        "horizons": {
+          "1": {
+            "n": 3,
+            "mae": 2433172.0,
+            "rmse": 3137392.1193403075,
+            "wape": 0.025233183906106973,
+            "bias": 2144482.6666666665
+          },
+          "3": {
+            "n": 1,
+            "mae": 8604682.719999999,
+            "rmse": 8604682.719999999,
+            "wape": 0.08894547115962087,
+            "bias": 8604682.719999999
+          }
+        },
+        "points": [
+          {
+            "origin_month": "2026-06",
+            "month": "2026-07",
+            "horizon": 1,
+            "actual": 95099430.0,
+            "predicted": 100230888.0
+          },
+          {
+            "origin_month": "2026-07",
+            "month": "2026-08",
+            "horizon": 1,
+            "actual": 97441870.0,
+            "predicted": 97008836.0
+          },
+          {
+            "origin_month": "2026-08",
+            "month": "2026-09",
+            "horizon": 1,
+            "actual": 96741100.0,
+            "predicted": 98476124.0
+          },
+          {
+            "origin_month": "2026-06",
+            "month": "2026-09",
+            "horizon": 3,
+            "actual": 96741100.0,
+            "predicted": 105345782.72
+          }
+        ],
+        "selection_score_mean_horizon_mae": 5518927.359999999
+      },
+      "validation_selected_baseline": "drift",
+      "baseline_test": {
+        "horizons": {
+          "1": {
+            "n": 3,
+            "mae": 2433172.0,
+            "rmse": 3137392.1193403075,
+            "wape": 0.025233183906106973,
+            "bias": 2144482.6666666665
+          },
+          "3": {
+            "n": 1,
+            "mae": 8604682.719999999,
+            "rmse": 8604682.719999999,
+            "wape": 0.08894547115962087,
+            "bias": 8604682.719999999
+          }
+        },
+        "points": [
+          {
+            "origin_month": "2026-06",
+            "month": "2026-07",
+            "horizon": 1,
+            "actual": 95099430.0,
+            "predicted": 100230888.0
+          },
+          {
+            "origin_month": "2026-07",
+            "month": "2026-08",
+            "horizon": 1,
+            "actual": 97441870.0,
+            "predicted": 97008836.0
+          },
+          {
+            "origin_month": "2026-08",
+            "month": "2026-09",
+            "horizon": 1,
+            "actual": 96741100.0,
+            "predicted": 98476124.0
+          },
+          {
+            "origin_month": "2026-06",
+            "month": "2026-09",
+            "horizon": 3,
+            "actual": 96741100.0,
+            "predicted": 105345782.72
+          }
+        ],
+        "selection_score_mean_horizon_mae": 5518927.359999999
+      },
+      "final_refit": "all observed months, performed after held-out backtests; model hyperparameters unchanged",
+      "limitations": [
+        "Short monthly series; test estimates have substantial uncertainty.",
+        "Models use only lagged outcomes and calendar/trend features known before the forecast.",
+        "Horizons beyond three months are scenarios, not validated annual forecasts.",
+        "Fewer than two annual cycles; seasonality cannot be validated.",
+        "Actual center data confirmed by the provider; not assumed equivalent to unrelated SQL history."
+      ]
+    }
+  },
+  "prior_dataset_comparison": {
+    "status": "not_loaded_actual_only_training",
+    "historical_comparison": "See the preserved original experiment report; no legacy input is consumed."
+  },
+  "forecasts": {
+    "active_students": {
+      "method": "drift",
+      "source_last_month": "2026-09",
+      "points": [
+        {
+          "month": "2026-10",
+          "value": 418.8
+        },
+        {
+          "month": "2026-11",
+          "value": 449.36
+        },
+        {
+          "month": "2026-12",
+          "value": 477.232
+        }
+      ],
+      "limitations": [
+        "Short source series; future values are projections, not independently verified outcomes."
+      ]
+    },
+    "revenue": {
+      "method": "drift",
+      "source_last_month": "2026-09",
+      "points": [
+        {
+          "month": "2026-10",
+          "value": 331315000.0
+        },
+        {
+          "month": "2026-11",
+          "value": 349123000.0
+        },
+        {
+          "month": "2026-12",
+          "value": 362422600.0
+        }
+      ],
+      "limitations": [
+        "Short source series; future values are projections, not independently verified outcomes."
+      ]
+    },
+    "expenses": {
+      "method": "drift",
+      "source_last_month": "2026-09",
+      "points": [
+        {
+          "month": "2026-10",
+          "value": 97213980.0
+        },
+        {
+          "month": "2026-11",
+          "value": 97305284.0
+        },
+        {
+          "month": "2026-12",
+          "value": 96930416.8
+        }
+      ],
+      "limitations": [
+        "Short source series; future values are projections, not independently verified outcomes."
+      ]
+    }
+  },
+  "not_trained": {
+    "dropout": "No confirmed dropout outcomes; all 387 current enrollments are active.",
+    "retention": "No dated completed-course and subsequent enrollment outcomes.",
+    "new_enrollment_forecast": "Current active-student roster is not a complete history of all registration events."
+  },
+  "serving_models_replaced": false,
+  "database_writes": 0
+}

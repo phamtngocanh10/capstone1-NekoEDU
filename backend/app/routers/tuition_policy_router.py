@@ -6,11 +6,20 @@ from app.models import RoleCode
 from app.schemas.common_schema import ErrorSchema
 from app.schemas.tuition_schema import (
     TuitionPolicyInputSchema,
+    TuitionPolicyDraftSchema,
     TuitionPolicyListSchema,
     TuitionPolicySchema,
 )
 
 router = Blueprint("tuition-policies", __name__, description="Chính sách học phí có phiên bản")
+
+
+@router.route("/draft", methods=["GET"])
+@auth_required(RoleCode.MANAGER)
+@router.response(200, TuitionPolicyDraftSchema)
+def get_policy_draft():
+    """Read the unconfirmed draft; never activates it or changes invoices."""
+    return tuition_controller.get_policy_draft()
 
 
 @router.route("", methods=["POST"])

@@ -21,9 +21,10 @@ export default function LopHoc() {
           <h2>{classItem.name}</h2>
           <p className="u-muted">{classItem.size} học viên · {classItem.room}</p>
           <p className="u-muted">{classItem.days.map(day => `T${day + 2}`).join('-')} · {classItem.time}</p>
+          {classItem.foreignSupport && <Chip tone="blue">Tiếng Anh giao tiếp · 30 phút / tuần</Chip>}
           <div className="lc-class-rate"><strong>{classItem.rate}%</strong><span>điểm danh TB</span></div>
           <div className="lc-toolbar">
-            <Btn to={`/lecturer/diemdanh?classId=${classItem.id}`}>Điểm danh</Btn>
+            {classItem.canTakeAttendance !== false && <Btn to={`/lecturer/diemdanh?classId=${classItem.id}`}>Điểm danh</Btn>}
             <Btn variant="soft" to={`/lecturer/lophoc/${classItem.id}`} icon={Users}>Danh sách</Btn>
           </div>
         </Card>
@@ -65,7 +66,7 @@ export function DanhSachHocVien() {
         <h2 className="u-grow">{selectedClass.name}</h2>
         <TimKiem value={query} onChange={searchStudents} />
         <Btn variant="soft" icon={Download} onClick={() => setExportOpen(true)}>Tải danh sách</Btn>
-        <Btn to={`/lecturer/bangdiem/nhap?classId=${classId}`}>Nhập điểm lớp này</Btn>
+        <Btn to={`/lecturer/bangdiem/${selectedClass.canEdit === false ? 'xem' : 'nhap'}?classId=${classId}`}>{selectedClass.canEdit === false ? 'Xem bảng điểm' : 'Nhập điểm lớp này'}</Btn>
       </div>
       <div className="lc-stats">
         <MiniStat label="Sĩ số" value={`${remote.data.length} học viên`} />

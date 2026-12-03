@@ -1,0 +1,19 @@
+.foreign-note { color: var(--text-muted); font-size: 12px; line-height: 1.6; margin: 10px 0; }
+.foreign-feedback { padding: 12px 14px; margin: 10px 0; border-radius: 12px; background: rgba(238,179,77,.12); font-size: 12px; line-height: 1.6; }
+.foreign-feedback--error { color: var(--danger); background: rgba(212,80,70,.1); display: flex; gap: 12px; justify-content: space-between; align-items: center; }
+.foreign-status { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 10px 0 16px; font-size: 12px; }
+.foreign-status span { color: var(--text-muted); }
+.foreign-plan-select { max-width: 420px; margin: 14px 0; }
+.foreign-loads { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
+.foreign-loads > div { padding: 14px; border: 1px solid var(--divider); border-radius: 14px; background: rgba(255,255,255,.45); }
+.foreign-loads strong, .foreign-loads span { display: block; font-size: 12px; }
+.foreign-loads span { margin-top: 6px; color: var(--text-muted); }
+.foreign-table { min-width: 650px; }
+.foreign-editor, .foreign-activation { padding: 18px; margin-top: 16px; border: 1px solid var(--divider); border-radius: 16px; background: rgba(255,255,255,.45); }
+.foreign-editor h4 { font-size: 14px; margin: 0 0 14px; }
+.foreign-form-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
+.foreign-activation > .u-field, .foreign-editor > .u-field { max-width: 280px; }
+.foreign-confirm { display: flex; align-items: flex-start; gap: 10px; margin-top: 16px; font-size: 12px; line-height: 1.6; }
+.foreign-confirm input { flex-shrink: 0; margin-top: 3px; }
+.foreign-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+@media (max-width: 700px) { .foreign-loads, .foreign-form-grid { grid-template-columns: minmax(0,1fr); } }

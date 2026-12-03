@@ -1588,6 +1588,51 @@
 }
 
 /* ===== Tuyển sinh (AI dự báo) ===== */
+.ts-chart-empty {
+  display: flex;
+  flex: 1;
+  min-height: 150px;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+  color: var(--text-muted);
+  border: 1px dashed var(--divider);
+  border-radius: var(--radius);
+}
+
+.ts-ops-toolbar, .ts-ops-legend { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.ts-ops-toolbar { margin: 4px 0; }
+.ts-ops-stats .u-mini__value { overflow-wrap: anywhere; }
+.ts-ops-table .u-table { min-width: 1100px; }
+.ts-ops-select { display: flex; align-items: center; gap: 10px; color: var(--text-faint); font-size: 12px; }
+.ts-ops-select select { max-width: 100%; padding: 9px 12px; border: 1px solid var(--divider); border-radius: 10px; background: var(--surface, #fff); color: var(--text); font: inherit; }
+.ts-ops-unit { margin: 0; font-size: 12px; }
+.ts-ops-chart { display: block; width: 100%; min-height: 180px; }
+.ts-ops-chart text { fill: var(--text-faint); font: 12px var(--font, sans-serif); }
+.ts-ops-legend { justify-content: center; font-size: 12px; color: var(--text-faint); }
+.ts-ops-legend span { display: flex; align-items: center; gap: 8px; }
+.ts-ops-legend i { width: 32px; border-top: 3px solid var(--series-color); }
+.ts-ops-legend i.is-projected { border-top-style: dashed; }
+.ts-ops-projected td { background: rgba(20, 125, 135, .06); }
+.ts-ops-note { margin-top: 16px; }
+.ts-ops-details { margin-top: 14px; font-size: 12px; }
+.ts-ops-details summary { cursor: pointer; color: var(--primary-2); font-weight: 600; }
+.ts-ops-details li { margin-top: 8px; line-height: 1.6; }
+@media (max-width: 680px) {
+  .ts-ops-chart-card .u-card__head { flex-wrap: wrap; }
+  .ts-ops-select { width: 100%; flex-wrap: wrap; }
+  .ts-ops-select select { width: 100%; }
+  .ts-ops-chart { min-height: 150px; }
+}
+.ts-chart-empty p {
+  max-width: 460px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
 .ts-tabs {
   display: flex;
 }

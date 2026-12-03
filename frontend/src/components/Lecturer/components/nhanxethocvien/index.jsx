@@ -25,6 +25,7 @@ export default function NhanXetHocVien() {
   const students = remote.data?.roster.filter(student => khopTimKiem(student, query)) ?? [];
 
   function openComment(student) {
+    if (selectedClass?.canEdit === false) return;
     setSelectedStudent(student);
     setText('');
     setError('');
@@ -61,7 +62,7 @@ export default function NhanXetHocVien() {
             <div className="lc-toolbar">
               <HocVien student={student} />
               <span className="u-grow" />
-              <Btn variant="soft" onClick={() => openComment(student)}>Thêm nhận xét</Btn>
+              {selectedClass?.canEdit !== false && <Btn variant="soft" onClick={() => openComment(student)}>Thêm nhận xét</Btn>}
             </div>
             {comments.map(comment => (
               <div className="lc-comment-preview" key={comment.id}>

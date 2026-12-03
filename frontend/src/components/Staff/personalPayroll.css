@@ -1,0 +1,12 @@
+.staff-payroll-toolbar,.staff-payroll-toolbar>div,.staff-payroll-amounts{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.staff-payroll-toolbar{justify-content:space-between}
+.staff-payroll-toolbar label{display:flex;align-items:center;gap:12px;font-weight:700}
+.staff-payroll-toolbar input{border:1px solid var(--border,#d7e7ea);border-radius:12px;padding:10px 14px;color:inherit;background:rgba(255,255,255,.7);font:inherit}
+.staff-payroll-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.staff-payroll-summary .u-card,.staff-payroll-summary .card{display:flex;flex-direction:column;gap:12px}
+.staff-payroll-summary strong{display:block;font-size:25px;color:var(--text,#243a4b)}
+.staff-payroll-muted{font-size:12px;color:var(--muted,#607a8e);margin-top:4px}
+.staff-payroll-amounts{justify-content:space-between}
+.staff-payroll .u-card p{margin:12px 0 0}
+@media(max-width:1000px){.staff-payroll-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.staff-payroll-summary{grid-template-columns:1fr}.staff-payroll-toolbar>div{gap:8px}}

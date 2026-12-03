@@ -1,5 +1,6 @@
 """SQL backed adapters for the existing Lecturer and Manager workflow screens."""
 import hashlib
+import json
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo
@@ -11,6 +12,8 @@ from app.extensions import db
 from app.models import AuditAction, AuditLog, RoleCode
 from app.services.authorization_service import require_class_access, require_session_access
 from app.services import attendance_service, session_service
+from app.services.data_context import actual_import
+from app.services.customer_text import session_note
 
 TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 SKILLS = ("listening_score", "reading_score", "speaking_score", "writing_score")
@@ -88,7 +91,7 @@ def audit(actor, table, entity_id, data, action=AuditAction.UPDATE):
 def scope(actor, class_id, *, edit=False):
     class_id = ident(class_id)
     try:
-        require_class_access(actor, class_id)
+        require_class_access(actor, class_id, include_foreign_read=not edit)
     except ForbiddenError:
         substitute=not edit and actor.role.code==RoleCode.LECTURER and one("""SELECT TOP 1 ss.id FROM class_sessions ss
             JOIN staff_profiles sp ON sp.user_id=:actor WHERE ss.class_id=:cid AND sp.id=ss.lecturer_id""",actor=actor.id,cid=class_id)
@@ -102,10 +105,14 @@ def scope(actor, class_id, *, edit=False):
 
 
 def classes(actor):
+    viewer = one('SELECT id FROM staff_profiles WHERE user_id=:actor', actor=actor.id)
+    viewer_id = viewer['id'] if viewer else None
     clause = "" if actor.role.code == RoleCode.MANAGER else """WHERE EXISTS (
         SELECT 1 FROM staff_profiles sp WHERE sp.user_id=:actor AND
         (sp.id IN (c.lecturer_id,c.assistant_id) OR EXISTS (
-          SELECT 1 FROM class_sessions ss WHERE ss.class_id=c.id AND sp.id IN(ss.lecturer_id,ss.assistant_id))))"""
+          SELECT 1 FROM class_sessions ss WHERE ss.class_id=c.id AND sp.id IN(ss.lecturer_id,ss.assistant_id)) OR EXISTS (
+          SELECT 1 FROM foreign_session_segments fs JOIN class_sessions ss ON ss.id=fs.session_id
+            WHERE ss.class_id=c.id AND fs.staff_id=sp.id AND fs.status='PLANNED')))"""
     result = []
     for c in rows(f"""SELECT c.*,co.name AS course_name,g.code AS group_code,r.name AS room,
         u.full_name AS teacher,au.full_name AS assistant,
@@ -120,12 +127,30 @@ def classes(actor):
         JOIN rooms r ON r.id=c.default_room_id JOIN staff_profiles sp ON sp.id=c.lecturer_id JOIN users u ON u.id=sp.user_id
         LEFT JOIN staff_profiles asp ON asp.id=c.assistant_id LEFT JOIN users au ON au.id=asp.user_id {clause} ORDER BY c.name""", actor=actor.id,today=datetime.now(TZ).date()):
         schedule = rows("SELECT * FROM class_schedules WHERE class_id=:id ORDER BY day_of_week,start_time", id=c["id"])
+        base_access = actor.role.code == RoleCode.MANAGER or viewer_id in (c['lecturer_id'], c['assistant_id']) or bool(one(
+            'SELECT TOP 1 id FROM class_sessions WHERE class_id=:cid AND :staff IN(lecturer_id,assistant_id)', cid=c['id'], staff=viewer_id))
+        foreign_support = not base_access
+        if foreign_support:
+            # A foreign lecturer supports only the approved thirty-minute slot,
+            # never the entire ninety-minute session or the primary teacher role.
+            schedule = rows('''SELECT s.day_of_week,r.start_time,r.end_time FROM foreign_teaching_rules r
+                JOIN foreign_teaching_plans p ON p.id=r.plan_id JOIN class_schedules s ON s.id=r.schedule_id
+                WHERE r.class_id=:cid AND r.staff_id=:staff AND p.status='ACTIVE'
+                ORDER BY s.day_of_week,r.start_time''', cid=c['id'], staff=viewer_id)
+            next_foreign = one('''SELECT TOP 1 q.session_date FROM foreign_session_segments f
+                JOIN class_sessions q ON q.id=f.session_id WHERE q.class_id=:cid AND f.staff_id=:staff
+                AND f.status='PLANNED' AND q.status<>'CANCELLED' AND q.session_date>=:today
+                ORDER BY q.session_date,f.start_time''', cid=c['id'], staff=viewer_id, today=datetime.now(TZ).date())
+        else:
+            next_foreign = None
         times = f"{schedule[0]['start_time'].strftime('%H:%M')}-{schedule[0]['end_time'].strftime('%H:%M')}" if schedule else ""
         result.append({"id": str(c["id"]), "name": c["name"], "code": c["class_code"], "courseId": (c["group_code"] or "").lower(),
                        "sqlCourseId": c["course_id"], "course": c["course_name"], "teacher": c["teacher"], "lecturer": c["teacher"],
                        "assistant": c["assistant"] or "", "room": c["room"], "size": c["size"], "cap": c["max_students"],
                        "days": [s["day_of_week"]-1 for s in schedule], "time": times, "range": times,
-                       "start": short(c["start_date"]), "end": short(c["end_date"]),"nextSessionDate":short(c['next_session_date']),
+                       "start": short(c["start_date"]), "end": short(c["end_date"]),"nextSessionDate":short(next_foreign['session_date'] if next_foreign else c['next_session_date']),
+                       "canEdit": actor.role.code == RoleCode.MANAGER or viewer_id == c['lecturer_id'],
+                       "canTakeAttendance": base_access, "foreignSupport": foreign_support,
                        "status": {"PLANNED":"soon","ONGOING":"open","COMPLETED":"ended","CANCELLED":"ended"}[c["status"]],
                        "rate": round(c["present_att"]*100/c["total_att"], 1) if c["total_att"] else 0})
     return result
@@ -148,16 +173,33 @@ def sessions(actor, start, end=None):
     end = parse_date(end) if end else start
     if end < start or (end-start).days > 62:
         raise AppError("Khoảng lịch không hợp lệ (tối đa 62 ngày)", 422)
-    clause = "" if actor.role.code == RoleCode.MANAGER else "AND EXISTS(SELECT 1 FROM staff_profiles sp WHERE sp.user_id=:actor AND sp.id IN(s.lecturer_id,s.assistant_id,c.lecturer_id,c.assistant_id))"
-    return [_session(s) for s in rows(f"""SELECT s.*,c.name,c.class_code,co.group_id,g.code AS group_code,r.name AS room,
+    clause = "" if actor.role.code == RoleCode.MANAGER else "AND (EXISTS(SELECT 1 FROM staff_profiles sp WHERE sp.user_id=:actor AND sp.id IN(s.lecturer_id,s.assistant_id,c.lecturer_id,c.assistant_id)) OR f.id IS NOT NULL)"
+    data = rows(f"""SELECT s.*,c.name,c.class_code,co.group_id,g.code AS group_code,r.name AS room,
         u.full_name AS teacher,au.full_name AS assistant,
+        f.id AS foreign_segment_id,f.start_time AS foreign_start,f.end_time AS foreign_end,
+        CASE WHEN EXISTS(SELECT 1 FROM staff_profiles v WHERE v.user_id=:actor
+            AND v.id IN(s.lecturer_id,s.assistant_id,c.lecturer_id,c.assistant_id)) THEN 1 ELSE 0 END AS base_access,
         (SELECT COUNT(*) FROM class_enrollments ce WHERE ce.class_id=c.id AND ce.enrolled_date<=s.session_date AND (ce.left_date IS NULL OR ce.left_date>=s.session_date)) AS students,
         (SELECT COUNT(*) FROM attendances a WHERE a.session_id=s.id) AS marked,
         (SELECT COUNT(*) FROM attendances a WHERE a.session_id=s.id AND a.status='PRESENT') AS present
         FROM class_sessions s JOIN classes c ON c.id=s.class_id JOIN courses co ON co.id=c.course_id LEFT JOIN course_groups g ON g.id=co.group_id
         JOIN rooms r ON r.id=s.room_id JOIN staff_profiles sp ON sp.id=s.lecturer_id JOIN users u ON u.id=sp.user_id
         LEFT JOIN staff_profiles asp ON asp.id=s.assistant_id LEFT JOIN users au ON au.id=asp.user_id
-        WHERE s.session_date BETWEEN :start AND :end {clause} ORDER BY s.session_date,s.start_time,c.name""", start=start,end=end,actor=actor.id)]
+        OUTER APPLY (SELECT TOP 1 fs.* FROM foreign_session_segments fs JOIN staff_profiles v ON v.id=fs.staff_id
+            WHERE fs.session_id=s.id AND v.user_id=:actor AND fs.status='PLANNED' ORDER BY fs.id) f
+        WHERE s.session_date BETWEEN :start AND :end {clause} ORDER BY s.session_date,s.start_time,c.name""", start=start,end=end,actor=actor.id)
+    result = []
+    for source in data:
+        s = dict(source)
+        foreign = actor.role.code != RoleCode.MANAGER and not s['base_access'] and s['foreign_segment_id'] is not None
+        primary_time = f"{s['start_time']:%H:%M}-{s['end_time']:%H:%M}"
+        if foreign:
+            s['start_time'], s['end_time'] = s['foreign_start'], s['foreign_end']
+        item = _session(s)
+        item.update(foreignSupport=foreign, canTakeAttendance=not foreign,
+                    primaryTime=primary_time, segmentId=str(s['foreign_segment_id']) if foreign else None)
+        result.append(item)
+    return sorted(result, key=lambda item: (item['iso'], item['time'], item['name']))
 
 
 def _session(s):
@@ -168,11 +210,11 @@ def _session(s):
     return {"id":str(s["id"]), "classId":str(s["class_id"]),"courseId":(s["group_code"] or "").lower(),"name":s["name"],"iso":short(s["session_date"]),
             "slot":slot,"time":time,"room":s["room"],"teacher":s["teacher"],"assistant":s["assistant"] or "", "students":s["students"],
             "status":"cancelled" if s["status"]=="CANCELLED" else "attended" if s["marked"] else "upcoming",
-            "att":f"{s['present']}/{s['students']}","reason":s["note"] or ""}
+            "att":f"{s['present']}/{s['students']}","reason":session_note(s["note"])}
 
 
 def session(actor, session_id):
-    require_session_access(actor, ident(session_id))
+    require_session_access(actor, ident(session_id), include_foreign_read=True)
     s = one("SELECT session_date FROM class_sessions WHERE id=:id", id=ident(session_id))
     return next(s for s in sessions(actor,short(s["session_date"])) if s["id"]==str(session_id))
 
@@ -197,11 +239,19 @@ def save_attendance(actor, session_id, payload):
     session_id=ident(session_id)
     require_session_access(actor,session_id)
     s = one("SELECT * FROM class_sessions WITH(UPDLOCK,HOLDLOCK) WHERE id=:id",id=session_id)
+    eligible = {r["id"] for r in roster(actor,s["class_id"],s["session_date"])}
+    persist_attendance(actor,s,payload,eligible)
+    db.session.commit()
+    return attendance(actor,session_id)
+
+
+def persist_attendance(actor, s, payload, eligible):
+    """Persist a validated session's roster; callers authorize and commit the transaction."""
+    session_id=s["id"]
     if s["status"]=="CANCELLED":
         raise ConflictError("Không thể điểm danh buổi đã hủy")
     if datetime.now(TZ).replace(tzinfo=None) < datetime.combine(s["session_date"],s["start_time"]):
         raise ConflictError("Không thể điểm danh trước khi buổi học bắt đầu")
-    eligible = {r["id"] for r in roster(actor,s["class_id"],s["session_date"])}
     records=payload.get("records",[])
     if not isinstance(records,list) or any(not isinstance(r,dict) for r in records) or {str(r.get("studentId")) for r in records} != eligible or len(records)!=len(eligible):
         raise AppError("Cần điểm danh đầy đủ và đúng học viên của buổi học",422)
@@ -233,8 +283,6 @@ def save_attendance(actor, session_id, payload):
             aid=run("""INSERT INTO attendances(session_id,student_id,status,note,recorded_by,recorded_at) OUTPUT INSERTED.id
                 VALUES(:session,:student,:status,:note,:actor,SYSDATETIMEOFFSET())""",session=session_id,student=student_id,status=status,note=note,actor=actor.id).scalar_one()
             audit(actor,"attendances",aid,{"session_id":session_id,"student_id":student_id,"status":status},AuditAction.CREATE)
-    db.session.commit()
-    return attendance(actor,session_id)
 
 
 def assessment(actor,class_id,test,create=False):
@@ -253,6 +301,35 @@ def assessment(actor,class_id,test,create=False):
     return assessment(actor,class_id,test)
 
 
+def _source_grade_results(class_id):
+    """Expose the original per-skill scores without projecting them onto four skills."""
+    imported = actual_import()
+    source = {"items": [], "source_file": imported['source_file'] if imported else None,
+              "data_as_of": imported['data_as_of'].isoformat() if imported else None,
+              "grading_scale": "0–10", "read_only": True}
+    if imported is None:
+        return source
+    records = rows('''SELECT src.row_number,src.record_json,st.student_code,st.full_name
+        FROM app_source_records src
+        JOIN classes c ON c.id=:class_id
+          AND JSON_VALUE(src.record_json,N'$."Mã lớp"')=c.class_code
+        JOIN students st ON st.student_code=JSON_VALUE(src.record_json,N'$."Mã học viên"')
+        WHERE src.import_id=:import_id AND src.sheet_name=N'KetQua_KiemTra'
+        ORDER BY st.student_code,src.row_number''', class_id=ident(class_id), import_id=imported['id'])
+    for record in records:
+        value = json.loads(record['record_json'])
+        # The provider corrected this annotation as an input mistake. Preserve the
+        # original source record and show the corrected label in the dated view.
+        label = str(value['Đợt kiểm tra']).replace(' (mô phỏng)', '')
+        source['items'].append({"id": f"source-{imported['id']}-{record['row_number']}",
+            "student_code": record['student_code'], "student_name": record['full_name'],
+            "assessment_name": label, "skill": value['Kỹ năng'],
+            "score": float(value['Điểm đạt']), "score_max": float(value['Điểm tối đa']),
+            "test_date": str(value['Ngày kiểm tra'])[:10],
+            "published_at": str(value['Ngày công bố'])[:10], "comment": value.get('Đánh giá') or ''})
+    return source
+
+
 def grades(actor,class_id,test):
     a=assessment(actor,class_id,test)
     students=roster(actor,class_id,a["test_date"] if a else None)
@@ -260,7 +337,8 @@ def grades(actor,class_id,test):
     return {"assessmentId":str(a["id"]) if a else None,"test":test,"status":"published" if a and a["status"]=="PUBLISHED" else "pending" if a and a["review_state"] in {"PENDING","CONFIRMED"} else "draft",
             "rows":[{"studentId":s["id"],"name":s["name"],"code":s["code"],"scores":[float(scores[s["id"]][k]) if s["id"] in scores and scores[s["id"]][k] is not None else "" for k in SKILLS],"note":(scores[s["id"]]["note"] or "") if s["id"] in scores else ""} for s in students],
             "updatedAt":short(a["updated_at"]) if a else None,"confirmedAt":short(a["confirmed_at"]) if a else None,"publishedAt":short(a["published_at"]) if a else None,
-            "version":bytes(a["version"]).hex() if a and a["version"] else None}
+            "version":bytes(a["version"]).hex() if a and a["version"] else None,
+            "source_results": _source_grade_results(class_id)}
 
 
 def validate_scores(items,eligible,complete=False):
@@ -480,6 +558,7 @@ def assistants(actor):
           "permissions":[key for key,col in (("attendance","can_attend"),("roster","can_view_roster"),("documents","can_upload_documents")) if a[col]],
           "open":bool(grant and grant["opens_at"]<=now<=grant["closes_at"]),"start":local(grant["opens_at"]) if grant else "","end":local(grant["closes_at"]) if grant else "",
           "request":bool(request),"requestId":str(request["id"]) if request else None,"requestNote":request["request_note"] if request else "",
+          "requestStart":local(request["requested_from"]) if request else "","requestEnd":local(request["requested_to"]) if request else "",
           "pending":bool(submission),"submissionId":str(submission["id"]) if submission else None,"submissionTest":submission["title"] if submission else "",
           "returned":bool(returned and returned["status"]=="RETURNED"),"returnReason":returned["return_reason"] if returned else ""})
     return result
@@ -502,6 +581,9 @@ def save_assistant(actor,payload):
         start=parse_dt(payload.get("start")); end=parse_dt(payload.get("end"))
         c=scope(actor,cid,edit=True)
         p=one("SELECT TOP 1 * FROM assessment_grading_periods WHERE course_id=:id ORDER BY opens_at DESC,id DESC",id=c["course_id"])
+        if pending:
+            p=one("""SELECT p.* FROM assessment_grading_periods p JOIN assessment_workflows w ON w.period_id=p.id
+                WHERE w.assessment_id=:id""",id=pending["assessment_id"])
         if not p or start>=end or start<p["opens_at"] or end>p["closes_at"]: raise AppError("Thời gian phải nằm trong kỳ nhập điểm Manager đã thiết lập",422)
         if pending:
             assessment_id=pending["assessment_id"]
@@ -585,6 +667,17 @@ def submit_assistant_grades(actor,cid,sid,payload):
 def grade_windows(actor):
     process_deadlines()
     all_classes=classes(actor)
+    imported=actual_import()
+    source_averages={}
+    if imported:
+        source_averages={str(r['class_id']):dict(r) for r in rows('''SELECT c.id AS class_id,
+            AVG(TRY_CONVERT(float,JSON_VALUE(src.record_json,N'$."Điểm đạt"'))) AS value,
+            COUNT(*) AS score_count,
+            MIN(TRY_CONVERT(float,JSON_VALUE(src.record_json,N'$."Điểm tối đa"'))) AS min_scale,
+            MAX(TRY_CONVERT(float,JSON_VALUE(src.record_json,N'$."Điểm tối đa"'))) AS max_scale
+            FROM app_source_records src JOIN classes c
+              ON c.class_code=JSON_VALUE(src.record_json,N'$."Mã lớp"')
+            WHERE src.import_id=:import_id AND src.sheet_name=N'KetQua_KiemTra' GROUP BY c.id''',import_id=imported['id'])}
     result=[]
     for group in rows("SELECT * FROM course_groups ORDER BY id"):
         group_classes=[c for c in all_classes if c["courseId"]==group["code"].lower()]
@@ -596,6 +689,10 @@ def grade_windows(actor):
                 WHERE a.class_id=:id ORDER BY a.updated_at DESC,a.id DESC""",id=ident(c["id"]))
             average=one("SELECT AVG(score) AS value FROM assessment_results WHERE assessment_id=:id",id=a["id"]) if a else None
             progress.append({"id":c["id"],"name":c["name"],"teacher":c["teacher"],"students":c["size"],"test":a['title'] if a else 'Kiểm tra giữa kỳ',"state":"published" if a and a["status"]=="PUBLISHED" else "pending" if a else "empty", "at":local(a["confirmed_at"]) if a and a["confirmed_at"] else "—","avg":f"{average['value']:.1f}" if average and average["value"] is not None else "—"})
+            original=source_averages.get(str(c['id']))
+            if original and original['min_scale']==original['max_scale']:
+                progress[-1]['sourceAverage']=f"{original['value']:.1f} / {original['max_scale']:g}"
+                progress[-1]['sourceScoreCount']=original['score_count']
         now=datetime.now(TZ)
         state="notopen" if not p or now<p["opens_at"] else "closed" if now>p["closes_at"] else "closing" if p["closes_at"]-now<timedelta(days=2) else "open"
         mean_values=[float(r["avg"]) for r in progress if r["avg"]!="—"]
@@ -605,6 +702,12 @@ def grade_windows(actor):
           "publishesAt":local(p["publishes_at"]) if p else "","release":"Hẹn giờ "+local(p["publishes_at"]) if p and p["release_mode"]=="SCHEDULED" else "Ngay khi GV xác nhận",
           "remind":bool(p["remind_before_deadline"]) if p else True,"autoLock":bool(p["auto_lock"]) if p else True,"note":"Đóng lúc "+local(p["closes_at"]).replace("T"," ") if p else "Chưa thiết lập thời gian nhập điểm",
           "avg":f"{sum(mean_values)/len(mean_values):.1f}" if mean_values else "—","left":str(max(0,(p["closes_at"]-now).days))+" ngày" if p else "—","accent":{"KINDY":"#43aeb2","KID":"#267dbe","TEEN":"#8b70be"}.get(group["code"],"#267dbe"),"rows":progress})
+        original_rows=[source_averages[str(c['id'])] for c in group_classes if str(c['id']) in source_averages]
+        if original_rows and len({(r['min_scale'],r['max_scale']) for r in original_rows})==1 and original_rows[0]['min_scale']==original_rows[0]['max_scale']:
+            count=sum(r['score_count'] for r in original_rows)
+            average=sum(r['value']*r['score_count'] for r in original_rows)/count
+            result[-1]['sourceAverage']=f"{average:.1f} / {original_rows[0]['max_scale']:g}"
+            result[-1]['sourceScoreCount']=count
     return result
 
 

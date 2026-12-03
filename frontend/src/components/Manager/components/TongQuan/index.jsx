@@ -8,6 +8,7 @@ import { Avatar, Card, CardHead, Chip, DataTable, StatCard } from '../../../../c
 import { useManager } from '../../layout/ManagerContext'
 import { getDashboard } from '../../../../api/dashboard'
 import { operationError } from '../../../../api/finance'
+import DataSourceNotice from '../../../../common/DataSourceNotice'
 
 const RECENT_ICONS = { fee: CreditCard, upload: Upload, student: UserCheck, chat: MessageSquare }
 
@@ -36,6 +37,7 @@ export default function TongQuan() {
 
   return (
     <div className="u-page">
+      <DataSourceNotice source={data.dataSource} asOf={data.dataAsOf} />
       <div className="u-grid u-grid--4">
         <StatCard icon={UserCheck} label="Học viên đang học" value={data.students} deltaIcon={TrendingUp} />
         <StatCard icon={CalendarDays} tone="blue" accent="blue" label="Lớp học hôm nay" value={`${TODAY_CLASSES.length} lớp`} />
@@ -45,7 +47,6 @@ export default function TongQuan() {
           accent="red"
           label="Học phí quá hạn"
           value={`${(data.overdue / 1000000).toFixed(1)}tr`}
-          badge={<Chip tone="blue" icon={Sparkles}>AI</Chip>}
           delta={`${data.overdueStudents} hồ sơ`}
           deltaTone="red"
           deltaIcon={TrendingDown}

@@ -11,6 +11,7 @@ import {
 import { EmptyCell, WeekGrid, WeekLegend, dotClass } from './WeekGrid'
 import { cancelClass, useSchedule } from './store'
 import CancelClassModal from './CancelClassModal'
+import ForeignAssignmentsPanel from './ForeignAssignmentsPanel'
 
 // Figma 11 (lưới tuần) + 11.1 (mở rộng khung giờ) + 11.3 (hủy lớp) — thêm chế độ xem Ngày / Tuần / Tháng.
 const MODES = [
@@ -217,6 +218,8 @@ export default function LichPhanCong() {
         {mode === 'day' && renderDay()}
         {mode === 'month' && renderMonth()}
       </Card>
+
+      <ForeignAssignmentsPanel />
 
       <Card>
         <CardHead title="Giảng viên / Trợ giảng rảnh" />

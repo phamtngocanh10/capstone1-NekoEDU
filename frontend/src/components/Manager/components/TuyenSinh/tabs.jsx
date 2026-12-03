@@ -2,7 +2,7 @@ import { Sparkles } from 'lucide-react'
 import { Avatar, Btn, Card, CardHead, Chip, DataTable, MiniStat, Progress } from '../../../../common/ui'
 import { useManager } from '../../layout/ManagerContext'
 import { Donut, HBars, LineChart, VBars } from './charts'
-import { ActionRow, Conf } from './parts'
+import { ActionRow, AdmissionsStatus, Conf, RetentionTarget, dropoutEmptyMessage, retentionEmptyMessage } from './parts'
 import * as D from './data'
 import { useAdmissions as useAdmissionsData } from './data'
 import { useNavigate } from 'react-router-dom'
@@ -19,11 +19,11 @@ export function TabTongQuan({ onTab }) {
   const D = useAdmissionsData()
   const { notify } = useManager()
   const items = D.PROPOSALS
-  const forecasts = D.FORECASTS.length ? D.FORECASTS : [
+  const forecasts = [
     { tab: 'khoa', caption: 'Khóa tiếp theo', accent: D.D },
     { tab: 'thang', caption: 'Tháng tiếp theo', accent: D.G },
     { tab: 'nam', caption: 'Năm tiếp theo', accent: D.A },
-  ]
+  ].map((scope) => ({ ...scope, ...D.FORECASTS.find((item) => item.tab === scope.tab) }))
   async function updateProposal(id, state) {
     try { await reviewProposal(id, state); await D.refresh(); notify(state === 'accepted' ? 'Đã chấp nhận đề xuất của AI' : 'Đã bỏ qua đề xuất của AI') }
     catch (error) { notify(operationError(error)) }
@@ -34,6 +34,12 @@ export function TabTongQuan({ onTab }) {
   }
   return (
     <>
+      <AdmissionsStatus data={D} />
+      <Card>
+        <CardHead title="Dự báo quy mô học viên, doanh thu và chi phí" sub="Xem dữ liệu ghi nhận, dự phóng ba tháng và kết quả kiểm thử từ nguồn của trung tâm.">
+          <Btn variant="soft" size="md" onClick={() => onTab('van-hanh')}>Xem dự báo vận hành</Btn>
+        </CardHead>
+      </Card>
       <div className="u-grid u-grid--4">
         {D.OVERVIEW_KPIS.map((k) => <MiniStat key={k.label} label={k.label} value={k.value} delta={k.delta} accent={k.accent} lg />)}
       </div>
@@ -43,25 +49,32 @@ export function TabTongQuan({ onTab }) {
             <small>{f.caption}</small>
             <h3>{f.value ?? '—'}</h3>
             <span className="up">{f.delta}</span>
-            <p>AI đề xuất: {f.ai ?? 'Chưa có dữ liệu dự báo'}</p>
+            <p>{f.ai ? `Phương pháp: ${f.ai}` : D.DATA_STATUS?.real_data_only ? 'Cần bổ sung đầy đủ lịch sử ghi danh để lập dự báo tuyển sinh mới.' : D.DATA_STATUS?.forecast_reason ?? 'Chưa có kết quả dự báo đã lưu.'}</p>
             <div className="u-row"><Conf value={f.conf} /><Btn variant="soft" size="md" onClick={() => onTab(f.tab)}>Xem chi tiết</Btn></div>
           </div>
         ))}
       </div>
+      <Card>
+        <CardHead title="Lượt ghi danh đã ghi nhận" />
+        <VBars items={D.ENROLLMENT_HISTORY} emptyMessage="Chưa có tháng ghi danh đã hoàn tất được ghi nhận." />
+        <p className="u-faint" style={{ marginTop: 12 }}>{D.DATA_STATUS?.real_data_only
+          ? 'Biểu đồ thể hiện lượt đăng ký lớp đã ghi nhận. Cần bổ sung lịch sử học viên đã rời trung tâm để đánh giá đầy đủ tình hình tuyển sinh.'
+          : 'Đếm lượt đăng ký lớp; một học viên có thể đăng ký nhiều lớp. Biểu đồ này thể hiện số liệu đã ghi nhận.'}</p>
+      </Card>
       <div className="ts-two">
         <Card>
           <CardHead title="Tỉ lệ tái đăng ký theo khóa học">
-            <span className="u-bad" style={{ fontSize: 10.8, fontWeight: 700 }}>Mục tiêu 70% (vạch đỏ)</span>
+            <RetentionTarget value={D.DATA_STATUS?.retention_target_percent} />
           </CardHead>
-          <HBars items={D.REENROLL} target={70} />
+          <HBars items={D.REENROLL} target={D.DATA_STATUS?.retention_target_percent} emptyMessage={retentionEmptyMessage(D.DATA_STATUS)} />
         </Card>
         <Card>
           <CardHead title="Tỉ lệ nghỉ học 6 tháng gần đây" />
-          <LineChart points={D.DROPOUT_TREND} min={6} max={10} unit="%" />
+          <LineChart points={D.DROPOUT_TREND} min={0} unit="%" emptyMessage={dropoutEmptyMessage(D.DATA_STATUS)} />
         </Card>
       </div>
       <Card>
-        <CardHead title="Đề xuất của AI đang chờ bạn"><span className="u-faint" style={{ fontSize: 10.8 }}>Nguồn: {[...new Set(items.map((item) => item.source))].join(', ') || 'Chưa có dữ liệu đề xuất'}</span></CardHead>
+        <CardHead title="Đề xuất của AI đang chờ bạn" />
         {items.length === 0 && <p className="u-faint">Không còn đề xuất nào đang chờ.</p>}
         {items.map((p) => (
           <div key={p.id} className="ts-ai">
@@ -94,6 +107,7 @@ export function TabKhoa() {
   ]
   return (
     <>
+      <AdmissionsStatus data={D} />
       <div className="u-grid u-grid--4">
         <MiniStat label="Học viên dự kiến" value={D.COURSE_FORECAST.length ? D.COURSE_FORECAST.reduce((sum, row) => sum + row.pred, 0) : '—'} accent={D.G} lg />
         <MiniStat label="Tái đăng ký dự kiến" value="—" accent={D.D} lg />
@@ -128,6 +142,7 @@ export function TabThang() {
   ]
   return (
     <>
+      <AdmissionsStatus data={D} />
       <div className="u-grid u-grid--4">
         <MiniStat label="Ghi danh dự kiến" value={D.MONTHS.length ? D.MONTHS.reduce((sum, row) => sum + row.value, 0) : '—'} accent={D.D} lg />
         <MiniStat label="Lead dự kiến" value="—" accent={D.G} lg />
@@ -137,13 +152,13 @@ export function TabThang() {
       <div className="ts-main" style={{ gridTemplateColumns: 'minmax(0,1fr) 400px' }}>
         <Card>
           <CardHead title="Học viên mới theo tháng">
-            <span className="u-link">Cột nhạt: AI dự báo</span>
+            <span className="u-link">Kết quả dự báo đã lưu</span>
           </CardHead>
-          <VBars items={D.MONTHS.map((month, index) => ({ ...month, color: index === 5 ? '#9fd0ee' : D.B }))} max={44} />
+          <VBars items={D.MONTHS} max={44} emptyMessage={D.DATA_STATUS?.forecast_reason} />
         </Card>
         <Card>
           <CardHead title="Dự báo theo khóa" />
-          <HBars items={D.BY_COURSE_T10} max={30} unit=" HV" />
+          <HBars items={D.BY_COURSE_T10} max={30} unit=" HV" emptyMessage="Chưa có dự báo đã lưu theo khóa học." />
           <p className="u-link" style={{ marginTop: 18 }}>{D.MONTHS.length ? `${D.MONTHS.reduce((sum, row) => sum + row.value, 0)} học viên` : 'Chưa có dữ liệu dự báo'}</p>
         </Card>
       </div>
@@ -164,6 +179,7 @@ export function TabNam() {
   ]
   return (
     <>
+      <AdmissionsStatus data={D} />
       <div className="u-grid u-grid--4">
         <MiniStat label="Học viên mới dự kiến" value={D.YEAR.length ? D.YEAR.reduce((sum, row) => sum + row.value, 0) : '—'} accent={D.B} lg />
         <MiniStat label="Tăng trưởng dự kiến" value="—" accent={D.G} lg />
@@ -171,7 +187,7 @@ export function TabNam() {
         <MiniStat label="Lớp cần mở thêm" value="—" accent={D.D} lg />
       </div>
       <div className="ts-main" style={{ gridTemplateColumns: 'minmax(0,1fr) 340px' }}>
-        <Card><CardHead title="Học viên mới theo tháng (AI dự báo)"><span className="u-warn" style={{ fontSize: 10.8, fontWeight: 700 }}>Cam: mùa cao điểm</span></CardHead><VBars items={D.YEAR} max={70} /></Card>
+        <Card><CardHead title="Học viên mới theo tháng (dự báo đã lưu)" /><VBars items={D.YEAR} max={70} emptyMessage={D.DATA_STATUS?.forecast_reason} /></Card>
         <Card><CardHead title="Kế hoạch theo quý" /><DataTable columns={columns} rows={D.QUARTERS} rowKey="q" chevron={false} /></Card>
       </div>
       <Card>
@@ -194,6 +210,7 @@ export function TabTaiDangKy() {
   ]
   return (
     <>
+      <AdmissionsStatus data={D} />
       <div className="u-grid u-grid--4">
         <MiniStat label="Tái đăng ký toàn trung tâm" value={D.summary.retentionRate == null ? '—' : `${D.summary.retentionRate}%`} accent={D.G} lg />
         <MiniStat label="Hoàn thành khóa" value={D.summary.completed ?? '—'} accent={D.D} lg />
@@ -201,11 +218,11 @@ export function TabTaiDangKy() {
         <MiniStat label="Chưa đăng ký" value={D.summary.unregistered ?? '—'} accent={D.A} lg />
       </div>
       <div className="ts-two">
-        <Card><CardHead title="Tái đăng ký theo khóa học"><span className="u-bad" style={{ fontSize: 10.8, fontWeight: 700 }}>Mục tiêu 70% (vạch đỏ)</span></CardHead><HBars items={D.REENROLL} target={70} /></Card>
+        <Card><CardHead title="Tái đăng ký theo khóa học"><RetentionTarget value={D.DATA_STATUS?.retention_target_percent} /></CardHead><HBars items={D.REENROLL} target={D.DATA_STATUS?.retention_target_percent} emptyMessage={retentionEmptyMessage(D.DATA_STATUS)} /></Card>
         <Card>
           <CardHead title={`Học viên hoàn thành khóa (${D.summary.completed ?? 0})`} />
           <div className="ts-reasons">
-            <Donut size={150} segments={[{ value: D.summary.reenrolled ?? 0, color: D.G }, { value: D.summary.unregistered ?? 0, color: D.A }]} center={<span>{D.summary.retentionRate == null ? '—' : `${D.summary.retentionRate}%`}</span>} />
+            <Donut size={150} segments={[{ value: D.summary.reenrolled ?? 0, color: D.G }, { value: D.summary.unregistered ?? 0, color: D.A }]} center={<span>{D.summary.retentionRate == null ? '—' : `${D.summary.retentionRate}%`}</span>} emptyMessage={retentionEmptyMessage(D.DATA_STATUS)} />
             <div className="ts-legend">
               <div><i className="u-dot u-dot--green" />Đã đăng ký khóa tiếp<b>{D.summary.reenrolled ?? '—'}</b></div>
               <div><i className="u-dot u-dot--amber" />Chưa đăng ký<b>{D.summary.unregistered ?? '—'}</b></div>
@@ -224,6 +241,7 @@ export function TabNghiHoc() {
   const { notify } = useManager()
   return (
     <>
+      <AdmissionsStatus data={D} />
       <div className="u-grid u-grid--4">
         <MiniStat label="Tỉ lệ nghỉ học" value={D.summary.dropoutRate == null ? '—' : `${D.summary.dropoutRate}%`} accent={D.R} lg />
         <MiniStat label="Học viên nghỉ học" value={D.summary.dropoutCount ?? '—'} accent={D.D} lg />
@@ -231,20 +249,21 @@ export function TabNghiHoc() {
         <MiniStat label="Đã xử lý cảnh báo" value={D.summary.resolved ?? '—'} accent={D.G} lg />
       </div>
       <div className="ts-two">
-        <Card><CardHead title="Tỉ lệ nghỉ học 6 tháng gần đây" /><LineChart points={D.DROPOUT_TREND} min={6} max={10} unit="%" /></Card>
+        <Card><CardHead title="Tỉ lệ nghỉ học 6 tháng gần đây" /><LineChart points={D.DROPOUT_TREND} min={0} unit="%" emptyMessage={dropoutEmptyMessage(D.DATA_STATUS)} /></Card>
         <Card>
           <CardHead title="Lý do nghỉ học" />
           <div className="ts-reasons">
-            <Donut size={150} segments={D.REASONS} center={<span>{D.summary.dropoutCount ?? '—'}<small>HV</small></span>} />
+            <Donut size={150} segments={D.REASONS} center={<span>{D.summary.dropoutCount ?? '—'}<small>HV</small></span>} emptyMessage="Chưa có dữ liệu lý do nghỉ học được tổng hợp." />
             <div className="ts-legend">{D.REASONS.map((r) => <div key={r.label}><i className="u-dot" style={{ background: r.color }} />{r.label}<b>{r.value}%</b></div>)}</div>
           </div>
         </Card>
       </div>
       <div className="ts-two">
-        <Card><CardHead title="Tỉ lệ nghỉ học theo khóa" /><HBars items={D.DROPOUT_BY_COURSE} max={12} unit="%" /></Card>
+        <Card><CardHead title="Tỉ lệ nghỉ học theo khóa" /><HBars items={D.DROPOUT_BY_COURSE} unit="%" emptyMessage="Chưa có thống kê nghỉ học theo từng khóa." /></Card>
         <Card>
           <CardHead title="Học viên có nguy cơ nghỉ (AI dự đoán)" />
           <ul className="u-list">
+            {!D.DROPOUT_RISK.length && <li className="u-faint">Chưa có cảnh báo nghỉ học đang chờ xử lý.</li>}
             {D.DROPOUT_RISK.map((r) => (
               <li key={r.id}>
                 <Avatar name={r.name} size={30} tone="soft" />

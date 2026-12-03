@@ -1,17 +1,20 @@
 import { useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { ManagerProvider } from '../../Manager/layout/ManagerContext';
 import DoiMatKhau from '../../Manager/components/ThongTinCaNhan/ChangePasswordModal';
 import ThongBaoNgan from '../../../common/Toast';
 import { apiGiangVien } from '../../../api/giangvien';
 import { useDuLieu, DangTai } from '../components/dungchung/dungchung';
-import { CungCapLopHoc } from './dulieulophoc';
+import { CungCapLopHoc, useLopGiangDay } from './dulieulophoc';
 import { useGiangVien } from './ngucanh';
 import ThanhBen from './thanhben';
 import TieuDe from './tieude';
 import '../../../styles/giangvien.css';
 
 function KhungTrang() {
+  const classes = useLopGiangDay();
+  const { pathname } = useLocation();
+  const pageAvailable = classes.length > 0 || ['/lecturer/tongquan', '/lecturer/lichgiangday', '/lecturer/lophoc', '/lecturer/thongtincanhan', '/lecturer/bangcong'].includes(pathname);
   const [moMenu, setMoMenu] = useState(false);
   const { pwOpen, closePasswordModal, toast, clearToast } = useGiangVien();
   function dongMenu() {
@@ -26,7 +29,7 @@ function KhungTrang() {
       <ThanhBen dangMo={moMenu} dongMenu={dongMenu} />
       <div className="app-body">
         <TieuDe dangMo={moMenu} batTatMenu={batTatMenu} />
-        <main className="app-main"><Outlet /></main>
+        <main className="app-main">{pageAvailable ? <Outlet /> : <section className="u-card u-card--pad"><p>Bạn chưa được phân công lớp học nào. Các công việc của lớp sẽ xuất hiện sau khi quản lý xác nhận phân công.</p></section>}</main>
       </div>
       {pwOpen && <DoiMatKhau onClose={closePasswordModal} onChangePassword={apiGiangVien.changePassword} />}
       {toast && <ThongBaoNgan message={toast} onDone={clearToast} />}

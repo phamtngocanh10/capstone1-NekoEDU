@@ -1,3 +1,20 @@
+# AI trong monorepo NekoEDU
+
+Thư mục này giữ hai luồng AI với điểm chạy và bộ mô hình riêng:
+
+| Luồng | Điểm chạy | Mô hình |
+|---|---|---|
+| Dịch vụ AI01/AI02/AI03 | Từ thư mục ai: python -m uvicorn app.main:app --host 127.0.0.1 --port 8001 | Các tệp .pkl và metadata của dịch vụ FastAPI |
+| Dự phóng từ workbook đã xác nhận | Backend Flask gọi trực tiếp neko_ai.runtime; frontend đọc /api/v1/manager/ai/preview | models/bundle.json và data/actual/manifest.json |
+
+Pipeline workbook và phạm vi dữ liệu của bản tích hợp được mô tả tại [docs/ACTUAL_WORKBOOK_PIPELINE.md](docs/ACTUAL_WORKBOOK_PIPELINE.md). Việc gộp source giữ hai luồng độc lập; backend hiện chưa tự chuyển sang gọi dịch vụ FastAPI. Các chỉ số và kết luận mô hình của mỗi luồng chỉ áp dụng cho bộ dữ liệu của luồng đó.
+
+Cài môi trường chung từ thư mục ai: python -m pip install -r requirements-dev.txt -c constraints.txt. Chạy hai ứng dụng từ đúng thư mục trong hai tiến trình riêng vì backend và dịch vụ FastAPI cùng có package tên app.
+
+Các kiểm thử tests/test_workbook_training.py cần run dữ liệu riêng trong runs/; các tệp này không được lưu trong Git. Có thể kiểm tra runtime và guard của pipeline workbook bằng python -m unittest discover -s tests -p test_actual_only_serving.py và python -m unittest discover -s tests -p test_training_guards.py.
+
+---
+
 # NEKO Edu - Nền tảng AI Quản trị Trung tâm Anh ngữ (AI01 · AI02 · AI03)
 
 Service FastAPI độc lập cung cấp **25 REST API endpoints** bao phủ trọn bộ 3 phân hệ AI cho NEKO Edu kèm hệ thống đối soát sai số thực tế & giám sát Model Drift sau triển khai, kết nối trực tiếp Microsoft SQL Server (`neko_edu`) bằng tài khoản chỉ-đọc `neko_ai_reader`, tích hợp **Rate Limiting (`HTTP 429`) + Operational Telemetry**, tự động kiểm duyệt **Anti-Overfitting Gate (`Gap <= 5%`, `ROC-AUC < 0.99`, Strict 12-Month Out-of-Time Holdout)** và tự động nạp nóng model (**Auto Hot-Reload**):

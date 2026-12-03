@@ -41,7 +41,7 @@ export default function DiemKhoaHoc() {
     { key: 'students', label: 'Học viên', width: '10%' },
     { key: 'state', label: 'Trạng thái', width: '17%', render: (classItem) => <Chip tone={PROGRESS_STATE[classItem.state].tone}>{PROGRESS_STATE[classItem.state].label}</Chip> },
     { key: 'at', label: 'Xác nhận lúc', width: '14%' },
-    { key: 'avg', label: 'Điểm TB', width: '9%', render: (classItem) => <strong>{classItem.avg}</strong> },
+    { key: 'avg', label: 'Điểm TB', width: '9%', render: (classItem) => <strong>{classItem.sourceAverage ?? classItem.avg}</strong> },
     {
       key: 'act', label: '', width: '10%',
       render: (classItem) => classItem.state !== 'published' && (
@@ -73,7 +73,7 @@ export default function DiemKhoaHoc() {
       </Card>
       <div className="u-grid u-grid--3">
         <MiniStat label="Đã công bố" value={`${course.published} / ${course.total} lớp`} lg />
-        <MiniStat label="Điểm trung bình khóa" value={course.avg} lg />
+        <MiniStat label="Điểm trung bình khóa" value={course.sourceAverage ?? course.avg} lg />
         <MiniStat label="Thời gian còn lại" value={course.left} lg />
       </div>
       <Card>

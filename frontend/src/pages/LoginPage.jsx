@@ -12,13 +12,13 @@ import {
 } from "lucide-react";
 import Button from "../common/Button";
 import Input from "../common/Input";
-import { login } from '../api/auth';
+import { getRoleHome, login } from '../api/auth';
 
 const ROLES = [
   { icon: ShieldCheck, name: "Manager", desc: "Toàn quyền vận hành" },
   { icon: BookOpen, name: "Lecturer", desc: "Giảng viên" },
   { icon: ClipboardCheck, name: "Teaching Assistant", desc: "Trợ giảng" },
-  { icon: User, name: "Student / Parent", desc: "Tài khoản dùng chung" },
+  { icon: User, name: "Student / Parent", desc: "Học viên và phụ huynh" },
 ];
 
 const newCaptcha = () => Math.random().toString(36).slice(2, 7).toUpperCase();
@@ -62,12 +62,11 @@ export default function LoginPage() {
         password: matKhau,
         captcha: maXacNhan.trim(),
       });
-      const vaiTro = ketQua.user?.role?.toLowerCase();
-      if (vaiTro !== "manager" && vaiTro !== "lecturer") {
+      const home = getRoleHome(ketQua.user?.role);
+      if (!home) {
         throw new Error("Tài khoản chưa được cấp quyền truy cập giao diện này.");
       }
-      const isLecturer = vaiTro === "lecturer";
-      const user = { ...ketQua.user, role: isLecturer ? "Lecturer" : "Manager" };
+      const user = ketQua.user;
       localStorage.setItem("neko-auth-user", JSON.stringify(user));
       if (ketQua.access_token) {
         localStorage.setItem("access_token", ketQua.access_token);
@@ -79,7 +78,7 @@ export default function LoginPage() {
       } else {
         localStorage.removeItem("neko-login-username");
       }
-      navigate(isLecturer ? "/lecturer/tongquan" : "/tongquan", { replace: true });
+      navigate(home, { replace: true });
     } catch (err) {
       setLoi(err.response?.data?.message ?? err.message ?? "Không thể đăng nhập. Vui lòng thử lại.");
     } finally {

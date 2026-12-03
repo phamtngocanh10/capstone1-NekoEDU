@@ -1,0 +1,32 @@
+{
+  "source_type": "provided_workbook",
+  "source_file": "Nekoedudulieu.xlsx",
+  "source_sha256": "e88542c3806bf774f5e43870344a786274d1632242840f7a9f85a636b05ecf42",
+  "observation_end": "2026-09-30",
+  "user_confirmed_actual_data": true,
+  "activated_at": "2026-11-25T18:01:14.426526+00:00",
+  "models": [
+    "tuition",
+    "active_students",
+    "revenue",
+    "expenses"
+  ],
+  "legacy_fallback_allowed": false,
+  "training_run": "runs\\actual-workbook-20261125T180109521Z",
+  "bundle_sha256": "84e86826862afe425815fc49cd7d6a36be4f5c6f0bffcc3180cdbdc8039e9ba3",
+  "finance_monthly_sha256": "ee0e438b2fd2bc58a7e699b48400e7ac73d826a777cc559cc5b82cd1df674bee",
+  "source_counts": {
+    "students": 387,
+    "original_tuition_rows": 387,
+    "enrollments": 387,
+    "invoices": 1101,
+    "payments": 1188,
+    "sessions": 360,
+    "attendance": 3561,
+    "score_rows": 1548,
+    "status_changes": 419,
+    "finance_months": 13,
+    "ledger_rows": 32
+  },
+  "backup": ".local-backups\\before-actual-only-20261125T180114427519Z"
+}

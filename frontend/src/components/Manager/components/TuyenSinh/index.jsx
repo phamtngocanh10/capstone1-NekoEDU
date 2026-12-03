@@ -3,8 +3,9 @@ import { Pills } from '../../../../common/ui'
 import { usePageHeader } from '../../layout/ManagerContext'
 import { SUBTITLE, TABS } from './data'
 import { TabKhoa, TabNam, TabNghiHoc, TabTaiDangKy, TabThang, TabTongQuan } from './tabs'
+import OperationalForecast from './OperationalForecast'
 
-// Figma 17.0–17.5 — Tuyển sinh: một trang, 6 tab (đường dẫn /tuyensinh/:tab)
+// Tuyển sinh và dự báo vận hành (đường dẫn /tuyensinh/:tab).
 export default function TuyenSinh() {
   const { tab = '' } = useParams()
   const navigate = useNavigate()
@@ -16,6 +17,7 @@ export default function TuyenSinh() {
     <div className="u-page">
       <Pills items={TABS} value={current.value} onChange={go} large />
       {current.value === '' && <TabTongQuan onTab={go} />}
+      {current.value === 'van-hanh' && <OperationalForecast />}
       {current.value === 'khoa' && <TabKhoa />}
       {current.value === 'thang' && <TabThang />}
       {current.value === 'nam' && <TabNam />}

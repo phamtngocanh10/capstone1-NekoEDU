@@ -3,6 +3,34 @@ import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import LoginPage from "../pages/LoginPage";
 import PasswordRecoveryPage from "../pages/PasswordRecoveryPage";
 import PlaceholderPage from "../pages/PlaceholderPage";
+import { getRoleHome, roleKey } from '../api/auth';
+const AssistantLayout = lazy(() => import('../components/TeachingAssistant/layout/BoCucTroGiang'));
+const AssistantLogout = lazy(() => import('../components/TeachingAssistant/layout/DangXuatTroGiang'));
+const AssistantDashboard = lazy(() => import('../components/TeachingAssistant/components/TongQuan'));
+const AssistantSchedule = lazy(() => import('../components/TeachingAssistant/components/LichHoTro'));
+const AssistantClasses = lazy(() => import('../components/TeachingAssistant/components/LopDuocPhanCong'));
+const AssistantAttendance = lazy(() => import('../components/TeachingAssistant/components/DiemDanhHoTro'));
+const AssistantGrading = lazy(() => import('../components/TeachingAssistant/components/ChamDiem'));
+const AssistantGradeEntry = lazy(() => import('../components/TeachingAssistant/components/ChamDiem/NhapDiem'));
+const AssistantRequests = lazy(() => import('../components/TeachingAssistant/components/ChamDiem/YeuCauCuaToi'));
+const AssistantNotifications = lazy(() => import('../components/TeachingAssistant/components/ThongBao'));
+const AssistantProfile = lazy(() => import('../components/TeachingAssistant/components/ThongTinCaNhan'));
+const PersonalPayroll = lazy(() => import('../components/Staff/PersonalPayroll'));
+const StudentParentLayout = lazy(() => import('../components/StudentParent/layout/BoCucHocVien'));
+const StudentHome = lazy(() => import('../components/StudentParent/components/TrangChu'));
+const StudentCourses = lazy(() => import('../components/StudentParent/components/KhoaHocCuaToi'));
+const StudentCourseDetails = lazy(() => import('../components/StudentParent/components/KhoaHocCuaToi/ChiTietKhoaHoc'));
+const StudentSchedule = lazy(() => import('../components/StudentParent/components/LichHoc'));
+const StudentMaterials = lazy(() => import('../components/StudentParent/components/TaiLieu'));
+const StudentResults = lazy(() => import('../components/StudentParent/components/DiemDanhKetQua'));
+const StudentResultDetails = lazy(() => import('../components/StudentParent/components/DiemDanhKetQua/ChiTietKetQua'));
+const StudentInvoices = lazy(() => import('../components/StudentParent/components/HocPhiHoaDon'));
+const StudentInvoiceDetails = lazy(() => import('../components/StudentParent/components/HocPhiHoaDon/ChiTietHoaDon'));
+const StudentNotifications = lazy(() => import('../components/StudentParent/components/ThongBao'));
+const StudentNotificationDetails = lazy(() => import('../components/StudentParent/components/ThongBao/ChiTietThongBao'));
+const StudentNotificationReply = lazy(() => import('../components/StudentParent/components/ThongBao/PhanHoiThongBao'));
+const StudentReviews = lazy(() => import('../components/StudentParent/components/PhanHoiDanhGia'));
+const StudentProfile = lazy(() => import('../components/StudentParent/components/ThongTinCaNhan'));
 const BoCucGiangVien = lazy(
   () => import("../components/Lecturer/layout/bocuc"),
 );
@@ -72,6 +100,7 @@ import DiemKhoaHoc from "../components/Manager/components/DiemDanh/DiemKhoaHoc";
 import BangDiemLop from "../components/Manager/components/DiemDanh/BangDiemLop";
 import NhapDiem from "../components/Manager/components/DiemDanh/NhapDiem";
 import HocPhi from "../components/Manager/components/HocPhi";
+const PaymentRequests = lazy(() => import('../components/Manager/components/HocPhi/PaymentRequests'));
 import NguyCo from "../components/Manager/components/HocPhi/NguyCo";
 import DuyetThongBao from "../components/Manager/components/HocPhi/DuyetThongBao";
 import LichSuThanhToan from "../components/Manager/components/HocPhi/LichSuThanhToan";
@@ -99,15 +128,25 @@ function BaoVeVaiTro({ role, children }) {
   } catch {
     /* Chuyển về đăng nhập nếu phiên không hợp lệ. */
   }
-  const vaiTro = account?.role?.toLowerCase();
-  if (!localStorage.getItem('access_token') || !account || !["manager", "lecturer"].includes(vaiTro)) {
+  const vaiTro = roleKey(account?.role);
+  const homePage = getRoleHome(account?.role);
+  if (!localStorage.getItem('access_token') || !account || !homePage) {
     return <Navigate to="/login" replace />;
   }
-  if (vaiTro !== role.toLowerCase()) {
-    const homePage = vaiTro === "lecturer" ? "/lecturer/tongquan" : "/tongquan";
+  if (vaiTro !== roleKey(role)) {
     return <Navigate to={homePage} replace />;
   }
   return children;
+}
+
+function StudentEntry() {
+  const { search } = useLocation();
+  const query = new URLSearchParams(search);
+  const tab = query.get('tab');
+  const notice = query.get('notification');
+  const target = tab === 'thongbao' ? `/student/thongbao${notice ? `/${encodeURIComponent(notice)}` : ''}`
+    : tab === 'hocphi' ? '/student/hocphi' : tab === 'hoctap' ? '/student/lichhoc' : '/student/trangchu';
+  return <Navigate to={target} replace />;
 }
 
 export default function AppRouter() {
@@ -130,6 +169,40 @@ export default function AppRouter() {
             element={<PasswordRecoveryPage key="reset" reset />}
           />
           <Route path="/dangky" element={<PlaceholderPage title="Đăng ký" />} />
+          <Route path="/assistant" element={<BaoVeVaiTro role="Teaching Assistant"><AssistantLayout /></BaoVeVaiTro>}>
+            <Route index element={<Navigate to="tongquan" replace />} />
+            <Route path="tongquan" element={<AssistantDashboard />} />
+            <Route path="lichhotro" element={<AssistantSchedule />} />
+            <Route path="lophoc" element={<AssistantClasses />} />
+            <Route path="lophoc/:classId" element={<AssistantClasses />} />
+            <Route path="diemdanh" element={<AssistantAttendance />} />
+            <Route path="chamdiem" element={<AssistantGrading />} />
+            <Route path="chamdiem/nhap/:grantId" element={<AssistantGradeEntry />} />
+            <Route path="chamdiem/yeucau" element={<AssistantRequests />} />
+            <Route path="thongbao" element={<AssistantNotifications />} />
+            <Route path="thongtincanhan" element={<AssistantProfile />} />
+            <Route path="bangcong" element={<PersonalPayroll />} />
+            <Route path="dangxuat" element={<AssistantLogout />} />
+            <Route path="*" element={<Navigate to="/assistant/tongquan" replace />} />
+          </Route>
+          <Route path="/student" element={<BaoVeVaiTro role="StudentParent"><StudentParentLayout /></BaoVeVaiTro>}>
+            <Route index element={<StudentEntry />} />
+            <Route path="trangchu" element={<StudentHome />} />
+            <Route path="khoahoc" element={<StudentCourses />} />
+            <Route path="khoahoc/:maKhoa" element={<StudentCourseDetails />} />
+            <Route path="lichhoc" element={<StudentSchedule />} />
+            <Route path="tailieu" element={<StudentMaterials />} />
+            <Route path="ketqua" element={<StudentResults />} />
+            <Route path="ketqua/:maKetQua" element={<StudentResultDetails />} />
+            <Route path="hocphi" element={<StudentInvoices />} />
+            <Route path="hocphi/:maHoaDon" element={<StudentInvoiceDetails />} />
+            <Route path="thongbao" element={<StudentNotifications />} />
+            <Route path="thongbao/:maThongBao" element={<StudentNotificationDetails />} />
+            <Route path="thongbao/:maThongBao/phanhoi" element={<StudentNotificationReply />} />
+            <Route path="danhgia" element={<StudentReviews />} />
+            <Route path="thongtincanhan" element={<StudentProfile />} />
+            <Route path="*" element={<Navigate to="/student/trangchu" replace />} />
+          </Route>
           <Route
             path="/lecturer"
             element={
@@ -141,6 +214,7 @@ export default function AppRouter() {
             <Route index element={<Navigate to="tongquan" replace />} />
             <Route path="tongquan" element={<TongQuanGiangVien />} />
             <Route path="thongtincanhan" element={<ThongTinGiangVien />} />
+            <Route path="bangcong" element={<PersonalPayroll />} />
             <Route path="lichgiangday" element={<LichGiangDay />} />
             <Route path="lophoc" element={<LopHocGiangVien />} />
             <Route path="lophoc/:classId" element={<DanhSachHocVien />} />
@@ -208,6 +282,7 @@ export default function AppRouter() {
             <Route path="/diemdanh/nhap-diem" element={<NhapDiem />} />
 
             <Route path="/hocphi" element={<HocPhi />} />
+            <Route path="/hocphi/xac-nhan-thanh-toan" element={<PaymentRequests />} />
             <Route path="/hocphi/nguy-co" element={<NguyCo />} />
             <Route path="/hocphi/duyet-thong-bao" element={<DuyetThongBao />} />
             <Route path="/hocphi/lich-su" element={<LichSuThanhToan />} />

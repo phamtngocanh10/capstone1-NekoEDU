@@ -7,6 +7,8 @@ import { usePageHeader, useManager } from '../../layout/ManagerContext'
 import { TYPES } from './data'
 import { createAnnouncement, updateAnnouncement, getAnnouncementOptions } from '../../../../api/announcements'
 import { encodeFiles, operationError, sqlDate } from '../../../../api/finance'
+import RecipientAccountsPanel from '../../../../common/RecipientAccountsPanel'
+import { selectRecipientStudents } from '../../../../common/recipientSelection'
 
 function formatFileSize(bytes) {
   if (bytes > 1048576) return `${(bytes / 1048576).toFixed(1)} MB`
@@ -32,41 +34,44 @@ export default function SoanThongBao() {
   const [target, setTarget] = useState(state?.studentCode ? 'student' : 'class')
   const [classes, setClasses] = useState(() => new Set())
   const [CLASS_TARGETS, setClassTargets] = useState([])
-  const [studentCount, setStudentCount] = useState(0)
+  const [coverage, setCoverage] = useState(null)
+  const [loadingRecipients, setLoadingRecipients] = useState(true)
+  const [recipientError, setRecipientError] = useState('')
   const [saving, setSaving] = useState(false)
   const [savedAt, setSavedAt] = useState('')
   const [names, setNames] = useState(state?.studentCode ?? '')
-  const [when, setWhen] = useState('later')
+  const [when, setWhen] = useState('now')
   const [date, setDate] = useState(todayText())
   const [time, setTime] = useState('08:30')
   const [pin, setPin] = useState(false)
-  const [mail, setMail] = useState(true)
   const [showPreview, setShowPreview] = useState(false)
+  async function refreshRecipients() {
+    setLoadingRecipients(true); setRecipientError('')
+    try {
+      const data = await getAnnouncementOptions()
+      setClassTargets(data.classes); setCoverage(data.recipientCoverage)
+    } catch (error) { setRecipientError(operationError(error)) }
+    finally { setLoadingRecipients(false) }
+  }
   useEffect(() => {
-    getAnnouncementOptions().then((data) => { setClassTargets(data.classes); setStudentCount(data.studentCount) })
-      .catch((error) => notify(operationError(error)))
+    refreshRecipients()
   }, [])
 
-  let recipients = studentCount
-  let audience = 'Tất cả học viên'
-  if (target === 'student') {
-    recipients = names.split(',').map((name) => name.trim()).filter(Boolean).length
-    audience = 'Học viên được chọn'
-  } else if (target !== 'all') {
-    recipients = CLASS_TARGETS
-      .filter((classItem) => classes.has(classItem.name))
-      .reduce((total, classItem) => total + classItem.n, 0)
-    audience = `Lớp ${[...classes].join(', ')}`
-  }
+  const selected = selectRecipientStudents(coverage?.students ?? [], {
+    target, names, classIds: CLASS_TARGETS.filter((c) => classes.has(c.name)).map((c) => c.id),
+  })
+  const recipients = selected.students.length
+  const studentIds = selected.students.map((s) => s.studentId)
+  const notReady = selected.students.filter((s) => s.status !== 'READY')
 
   async function buildPayload(status, includeFiles = true) {
     return { title: title.trim() || 'Bản nháp chưa đặt tên', content,
         message_type: ['SCHEDULE', 'TUITION', 'ASSESSMENT', 'EVENT', 'SYSTEM'][TYPES.indexOf(type)],
         priority: important ? 'IMPORTANT' : 'NORMAL', audience_type: { all: 'ALL_STUDENTS', class: 'CLASSES', student: 'STUDENTS' }[target],
         status, class_ids: CLASS_TARGETS.filter((c) => classes.has(c.name)).map((c) => c.id),
-        students: names.split(',').map((name) => name.trim()).filter(Boolean),
+        students: selected.unresolved.length ? names.split(',').map((name) => name.trim()).filter(Boolean) : selected.students.map((s) => s.studentCode),
         scheduled_at: status === 'SCHEDULED' ? `${sqlDate(date)}T${time}:00+07:00` : null,
-        is_pinned: pin, send_email: mail, send_push: mail,
+        is_pinned: pin, send_email: false, send_push: false,
         files: includeFiles ? await encodeFiles(files.map((file) => file.original)) : [], template_id: template?.id && /^\d+$/.test(template.id) ? Number(template.id) : null }
   }
   async function savePayload(payload) {
@@ -85,7 +90,7 @@ export default function SoanThongBao() {
       }).catch((error) => notify(operationError(error)))
     }, 2000)
     return () => clearTimeout(timer)
-  }, [title, content, type, important, target, classes, names, pin, mail, CLASS_TARGETS, saving])
+  }, [title, content, type, important, target, classes, names, pin, CLASS_TARGETS, saving])
   async function persist(status) {
     if (manualSave.current) return
     manualSave.current = true
@@ -93,15 +98,23 @@ export default function SoanThongBao() {
     try {
       await draftSave.current
       const data = await savePayload(await buildPayload(status))
-      notify(status === 'DRAFT' ? 'Đã lưu bản nháp' : status === 'SCHEDULED' ? 'Đã lưu lịch gửi thông báo' :
-        data.item.status === 'sending' ? 'Đã gửi trong ứng dụng; email và thông báo đẩy đang chờ xử lý' : 'Đã gửi thông báo trong ứng dụng')
+      notify(status === 'DRAFT' ? 'Đã lưu bản nháp' : status === 'SCHEDULED' ? 'Đã lưu lịch gửi thông báo trong ứng dụng' : 'Đã gửi thông báo vào hộp thư trong ứng dụng của người nhận')
       navigate('/thongbao')
-    } catch (error) { notify(operationError(error)) }
+    } catch (error) {
+      const rejected = error.response?.data?.errors?.recipientCoverage
+      if (rejected?.students) setCoverage((current) => ({ ...current, students: [
+        ...(current?.students ?? []).filter((student) => !rejected.students.some((row) => row.studentId === student.studentId)), ...rejected.students,
+      ] }))
+      notify(operationError(error))
+    }
     finally { setSaving(false); manualSave.current = false }
   }
   function send() {
     if (!title.trim() || !content.trim()) return notify('Vui lòng nhập tiêu đề và nội dung thông báo')
+    if (loadingRecipients || !coverage || recipientError) return notify('Chưa kiểm tra được tài khoản người nhận. Vui lòng tải lại danh sách.')
+    if (selected.unresolved.length) return notify(`Không xác định duy nhất học viên: ${selected.unresolved.join(', ')}. Vui lòng nhập mã học viên.`)
     if (recipients === 0) return notify('Vui lòng chọn người nhận')
+    if (notReady.length) return notify(`Còn ${notReady.length} học viên chưa có tài khoản nhận thông báo hoạt động. Kiểm tra mục Người nhận trước khi gửi.`)
     persist(when === 'later' ? 'SCHEDULED' : 'SENT')
   }
   function saveDraft() {
@@ -208,7 +221,10 @@ export default function SoanThongBao() {
               </div>
             )}
             {target === 'all' && <div style={{ height: 12 }} />}
-            <div className="cp-sum">Đã chọn {recipients} học viên · gửi tới tài khoản được liên kết</div>
+            <div className="cp-sum">Đã chọn {recipients} học viên · thông báo trong ứng dụng</div>
+            {selected.unresolved.length > 0 && <p className="u-bad" role="alert">Không xác định duy nhất: {selected.unresolved.join(', ')}. Vui lòng dùng mã học viên.</p>}
+            {recipientError && <p className="u-bad" role="alert">{recipientError} <button type="button" onClick={refreshRecipients}>Thử lại</button></p>}
+            <RecipientAccountsPanel students={coverage?.students ?? []} studentIds={studentIds} loading={loadingRecipients} onChanged={refreshRecipients} />
           </Card>
 
           <Card className="cp-sec">
@@ -221,7 +237,7 @@ export default function SoanThongBao() {
               </div>
             )}
             <div className="u-row u-row--between" style={{ marginTop: 14 }}><span>Ghim lên đầu danh sách</span><Switch checked={pin} onChange={setPin} label="Ghim lên đầu danh sách" /></div>
-            <div className="u-row u-row--between" style={{ marginTop: 10 }}><span>Gửi kèm email &amp; thông báo đẩy</span><Switch checked={mail} onChange={setMail} label="Gửi kèm email và thông báo đẩy" /></div>
+            <p className="u-muted" style={{ marginTop: 12 }}>Kênh gửi: hộp thư Thông báo trong ứng dụng. Email và thông báo đẩy chưa được cấu hình.</p>
           </Card>
 
           <Card className="cp-sec">
