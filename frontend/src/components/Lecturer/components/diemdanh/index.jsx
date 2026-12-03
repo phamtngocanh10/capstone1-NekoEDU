@@ -54,6 +54,7 @@ export default function DiemDanhGiangVien({ manager = false }) {
 
   async function loadAttendance() {
     if (manager && !managerLesson) return null;
+    if (!manager && selectedClass?.canTakeAttendance === false) throw new Error('Giảng viên phụ trách lớp thực hiện điểm danh. Bạn có thể xem danh sách học viên trong mục Lớp học của tôi.');
     let session = managerLesson;
     if (!manager) {
       const sessions = await apiGiangVien.sessions(date);
@@ -194,7 +195,7 @@ export default function DiemDanhGiangVien({ manager = false }) {
           </div>
           {!manager && (
             <>
-              <ChonLop value={classId} onChange={changeClass} />
+              <ChonLop value={classId} onChange={changeClass} classes={classes.filter(item => item.canTakeAttendance !== false)} />
               <input
                 aria-label="Ngày điểm danh"
                 className="lc-select"

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
-// Kho trạng thái dùng chung rất nhỏ (thay cho Context/Redux khi chỉ cần chia sẻ dữ liệu mẫu giữa vài trang).
-// Khi có backend: bỏ store, gọi API trong src/api/* và refetch.
+// Kho trạng thái dùng chung để chia sẻ dữ liệu đã tải từ API giữa các trang.
+// Sau khi ghi dữ liệu, tải lại API để cập nhật trạng thái.
 export default function createStore(initial) {
   let state = initial
   const listeners = new Set()

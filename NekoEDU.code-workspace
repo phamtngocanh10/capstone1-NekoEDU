@@ -30,7 +30,8 @@
       "**/node_modules": true,
       "**/dist": true
     },
-    "git.openRepositoryInParentFolders": "always"
+    "git.openRepositoryInParentFolders": "always",
+    "liveServer.settings.multiRootWorkspaceName": "Frontend"
   },
   "tasks": {
     "version": "2.0.0",

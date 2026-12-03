@@ -1,5 +1,100 @@
 # Kết quả tích hợp dữ liệu NEKO EDU
 
+## Bản hiện tại — 30/11/2026
+
+Trạng thái: đang sửa theo phản hồi, chưa xác nhận đủ điều kiện bàn giao.
+
+- Nguồn nghiệp vụ: `Nekoedudulieu.xlsx`, người cung cấp xác nhận dữ liệu thực, chốt 30/09/2026.
+  387 học viên, 15 lớp, 1.101 hóa đơn, 1.188 giao dịch, 3.561 điểm danh, 1.548 kết quả điểm.
+  Schema 0018 (0017 lưu nguồn thực; 0018 thêm ảnh minh chứng); dữ liệu nghiệp vụ mẫu không thuộc nguồn hoạt động.
+- Frontend cho Manager, Giảng viên và Học viên/Phụ huynh (`/student`). `mg01` giữ mật khẩu; `gvvn01` đã được mở từ hồ sơ
+  thực, giữ 3 lớp. Mật khẩu và bản sao tài khoản nằm trong thư mục riêng được Git bỏ qua.
+- Sửa bản in thanh toán theo tháng học phí, in trong tài liệu riêng, chỉ dùng giao dịch và số
+  biên lai thật. Bỏ banner tên file nhập/thông tin kỹ thuật khỏi giao diện khách hàng.
+- Thêm kiểm tra người nhận và cấp tài khoản được Manager xác nhận, mật khẩu trả một lần;
+  không tự cấp hàng loạt 387 học viên. Portal nhận/đọc/phản hồi qua API thật. IN_APP có bản ghi
+  giao nhận SENT, nhắc học phí tránh trùng chưa đọc; Email/Push chưa hỗ trợ và bị chặn khi phát hành.
+- Đã sửa điều hướng Student/Parent về giao diện nhóm ở `/student/trangchu`: layout, 8 menu,
+  các trang chi tiết và hồ sơ từ `D:\NekoEDU-FE\frontend`; giữ tài khoản đã cấp, không tạo lại.
+  Trang ba tab thêm tạm đã được lưu riêng và gỡ khỏi source hoạt động.
+- Điểm hiển thị kết quả/nhận xét gốc, bỏ chú thích nguồn nhập khỏi trang chủ, bảng điểm, chi tiết
+  và PDF; dữ liệu gốc trong SQL giữ nguyên. Bỏ banner dư và ưu đãi 5% không có dữ liệu xác nhận.
+- Mô tả khóa học và ghi chú lịch học bỏ đúng chú thích nhập liệu kỹ thuật đã xác định; giữ mô tả,
+  nội dung giảng dạy và lý do hủy thực. Bỏ lời dẫn thử nghiệm/khuyến khích dư ở các trang khách hàng.
+- Trang chủ và Học phí cùng ưu tiên hóa đơn chưa đóng có hạn cũ nhất, ghi rõ kỳ, học phí gốc,
+  khoản giảm trừ đã có, đã đóng và còn phải đóng. Danh sách khóa học ghi rõ học phí chuẩn / 8 buổi.
+  Đã đối chiếu HS001: tháng 7–8/2026 mỗi kỳ 1.000.000 − 125.000 = 875.000đ; tháng 9 là 1.000.000đ;
+  tổng còn phải đóng 2.750.000đ. Khoản giảm trừ gốc chưa có lý do chi tiết; không tự gán chính sách
+  hay sửa hóa đơn. API chỉ bổ sung trường hiển thị `soTienGiamTru` từ số giảm trừ hiện có.
+- Chuyển khoản có tài khoản Techcombank và QR nguyên bản trung tâm cung cấp; yêu cầu mới
+  bắt buộc ảnh JPG/PNG/WebP tối đa 5 MB. Manager xem ảnh và duyệt tại `/hocphi/xac-nhan-thanh-toan`.
+  Chưa duyệt chưa thu tiền; ảnh gốc gắn cùng giao dịch khi duyệt. Ảnh chỉ tải qua API có xác thực.
+- Tuyển sinh → Dự báo vận hành: dữ liệu 13 tháng, dự phóng 10–12/2026, bảng số liệu/sai số,
+  biểu đồ ghi nhận/dự phóng và xuất CSV. Phương pháp xu hướng đơn giản; chưa chứng minh ML
+  vượt baseline. Nghỉ học/tái đăng ký/tuyển sinh mới chưa có mô hình đủ dữ liệu.
+- Quy định học phí người dùng xác nhận đã lưu DRAFT, chưa ngày hiệu lực, không tự áp dụng.
+  Luồng tính phí thực còn cần cập nhật trước khi kích hoạt; xem `config/tuition_policy.draft.json`.
+- Lịch học/lịch dạy tiếp tục theo 30 lịch tuần của 15 lớp, từ 01/10/2026 đến ngày kết thúc từng lớp
+  (10/2027–01/2028), thay vì chỉ hiện 360 buổi lịch sử trong Excel. Đã bổ sung 1.820 buổi SCHEDULED,
+  dùng chung ID thật cho Manager, giảng viên, học viên và các thao tác điểm danh/hủy. Lịch sử cũ và
+  12 bảng nghiệp vụ còn lại giữ nguyên, xác minh sau COPY_ONLY backup + RESTORE VERIFYONLY.
+  Không tự đánh dấu đã học, thêm điểm danh, hóa đơn hay thanh toán. Audit log lưu quy tắc/ngày hiệu lực
+  và các buổi được sinh để bảo toàn buổi hủy, chỉnh riêng, đã học hoặc đã gắn chu kỳ học phí.
+- Demo đồng bộ lịch trước khi sẵn sàng và duy trì bằng worker 30 giây/lần. Sửa lịch cố định cập nhật
+  các buổi kế hoạch tương lai chưa chỉnh riêng, giữ ngày hiệu lực của phân công giảng viên.
+  API đọc lịch không ghi SQL; nếu chạy server thủ công cần chạy worker như README.
+- Sửa lỗi trang học viên báo mất kết nối khi tải quá 15 giây: truy vấn danh mục gom số buổi/sĩ số
+  theo lớp một lần, lọc học viên bằng tập mã được liên kết thay cho điều kiện OR tương quan lặp lại.
+  StrictMode dùng chung đúng yêu cầu khởi tạo; làm mới thủ công/sau lưu vẫn đọc mới. Timeout và lỗi
+  mạng có thông báo riêng, màn hình tải/lỗi dùng giao diện NEKO EDU và khóa thao tác thử lại đang chờ.
+  Demo ghi log tiến trình trực tiếp ra tệp để không nghẽn luồng stdout của IDE/công cụ.
+
+Kiểm tra trong đợt bàn giao:
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Khắc phục tải trang học viên | 95 kiểm thử tích hợp quyền/portal/thanh toán đạt trên DB thử, dữ liệu thật không đổi. Hai script frontend kiểm tra timeout/mạng/hủy/401, giao diện tải/lỗi, StrictMode và làm mới sau lưu đạt; build đạt. API live trả 200 và CORS đúng; 120 health GET liên tiếp đạt khi không đọc stdout server |
+| Lịch lặp theo lớp | 150 kiểm thử SQL riêng đạt (6 ca lịch lặp + 144 hợp đồng lịch cũ): qua tháng/năm, giới hạn lớp, không tạo trùng, hủy/đổi giờ/quay lại lịch cũ, ngày hiệu lực giảng viên và không tự điểm danh/thu tiền |
+| Lịch live sau bổ sung | Tháng 12/2026: Manager 138 buổi, giảng viên kiểm tra 28; tháng 01/2027: 126 và 24. Học viên có cả hai tháng; 1.820 buổi sinh vẫn là kế hoạch. Chạy đồng bộ lần hai/start demo tạo thêm 0 buổi, 0 xung đột |
+| Nội dung khách hàng và thống nhất học phí | 4 unit backend, 4 tích hợp SQL riêng, 7 selector frontend đạt; SSR 6 trang nội dung và 11 trang bằng API live đạt. Trang chủ/Học phí chọn cùng hóa đơn, số tiền khớp SQL, bảng nghiệp vụ thật không đổi; build đạt |
+| `scripts/check_actual_data.py --live` | 7 API live 200; nguồn/hash/ngày chốt, dự báo, 1.548 điểm và dữ liệu thực khớp |
+| `scripts/check_integration_reads.py` | 36 lượt: 35 trả 200, 1 trả 404 do chưa cấu hình kỳ nhập điểm; 0 lỗi bất thường |
+| `scripts/test_ai_actual_preview.py` | 6 kiểm thử đạt; tách quy mô/tuyển sinh, dữ liệu thiếu và nguồn không khớp |
+| `scripts/check_tuition_draft.py` | 13 kiểm thử đạt; từ buổi nghỉ thứ 5, sau ưu đãi, khấu trừ/hoàn và không kích hoạt |
+| Tài khoản Giảng viên live | Đăng nhập được; 17 kiểm tra quyền đạt, dữ liệu nghiệp vụ không đổi |
+| API học phí dự thảo live | Manager 200, Giảng viên 403, chưa đăng nhập 401; 7 bảng tài chính/chính sách không đổi |
+| Thông báo, portal, ảnh và tài khoản nhận tiền | 93 kiểm thử tích hợp đạt trong `NekoRecipient_20261130_test`; thêm lượt 17 ca thanh toán đạt sau kiểm tra reset DB test. Bao gồm lưu/đọc ảnh, phân quyền/thu hồi, từ chối ảnh sai, retry, rollback và gắn ảnh gốc vào giao dịch; dữ liệu thật không đổi |
+| Nâng schema thật | COPY_ONLY + CHECKSUM + RESTORE VERIFYONLY đạt trước nâng 0017→0018; 13 bảng nghiệp vụ và các yêu cầu thanh toán cũ giữ nguyên; thêm đúng một cột nullable và FK |
+| API bản demo sau khởi động lại | Manager 200, Giảng viên 403, chưa đăng nhập 401; 387 hồ sơ hiện có tài khoản nhận; dữ liệu tháng hóa đơn dùng in, kênh IN_APP và hộp đối soát ảnh đúng |
+| Frontend | Build đạt; 5 script kiểm tra biên lai/người nhận/nguồn/render đạt; sau khôi phục UI nhóm, 3 kiểm thử selector đạt và 11 trang gốc render được với dữ liệu API của tài khoản hiện có, nghiệp vụ thật không đổi |
+| Giao diện chuyển khoản/điểm | Script kiểm tra payload ảnh, cash/transfer, bank/QR, trang điểm/header đạt; 5 kiểm thử làm sạch nhận xét backend đạt; QR live trùng SHA256 ảnh trung tâm cung cấp |
+
+Chưa hoàn tất kiểm tra trực quan toàn bộ trình duyệt: công cụ dừng do không xác định được URL
+hiện tại. Các kiểm tra API và render không thay thế toàn bộ thao tác tạo/sửa bằng giao diện.
+Email/Push chưa hỗ trợ; kỳ nhập điểm mới chưa thiết lập; portal trợ giảng chưa hoàn chỉnh.
+Kịch bản và lệnh chạy hiện tại: [DEMO.md](DEMO.md).
+
+## Bằng chứng lịch sử — không dùng làm trạng thái bản hiện tại
+
+Các số liệu, tài khoản mẫu, đường dẫn frontend và số kiểm thử trong phần dưới thuộc các lần
+tích hợp trước khi thay dữ liệu thực. Những số như 952 PASS hoặc schema 0015 không phải kết quả
+chạy lại toàn bộ trong đợt bàn giao 30/11. Giữ phần này để truy vết quá trình phát triển.
+
+Cập nhật 19/11/2026: đã nối FE Học viên/Phụ huynh với JWT/SQL, thêm hộp tiếp nhận và duyệt của Manager,
+CRUD mẫu thông báo và chương trình lớp. Schema hiện tại **0015 / 75 bảng**; dữ liệu demo bổ sung có nhãn riêng,
+không ghi đè 488 hóa đơn cũ hoặc tạo khoản thu giả. Chi tiết API, kiểm thử và sao lưu:
+[STUDENT_PORTAL_INTEGRATION.md](docs/STUDENT_PORTAL_INTEGRATION.md).
+
+Cập nhật 19/11/2026: đã nối FE Học viên/Phụ huynh với JWT/SQL, thêm hộp tiếp nhận và duyệt của Manager,
+CRUD mẫu thông báo và chương trình lớp. Schema hiện tại **0015 / 75 bảng**; dữ liệu demo bổ sung có nhãn riêng,
+không ghi đè 488 hóa đơn cũ hoặc tạo khoản thu giả. Chi tiết API, kiểm thử và sao lưu:
+[STUDENT_PORTAL_INTEGRATION.md](docs/STUDENT_PORTAL_INTEGRATION.md).
+
+Cập nhật 15/11/2026: tích hợp Trợ giảng tại `D:\NekoEDU-FE\frontend`, API assistant, bản nháp SQL
+và migration 0013 đã hoàn tất; 81 case đạt khi gộp kết quả cuối từng case, frontend build đạt.
+Database demo đã sao lưu/xác minh và nâng lên 0013, giữ số bản ghi cũ và sáu tổng tiền.
+Chi tiết và bằng chứng: [ASSISTANT_INTEGRATION.md](docs/ASSISTANT_INTEGRATION.md).
+
 Ngày 08/11/2026. Giữ CSS/bố cục/menu FE, sửa logic dữ liệu và API. Không reset NEKO_EDU; dùng schema0012 hiện có, không có migration mới trong đợt tích hợp API này.
 
 Đã kiểm tra **23 nhóm chức năng**: **22 nhóm nối/sửa**, **1 nhóm quy tắc học phí cũ giữ nguyên**. Các nhóm dưới đây có bằng chứng API/SQL; không đồng nghĩa đã bấm thủ công mọi nút trên trình duyệt.

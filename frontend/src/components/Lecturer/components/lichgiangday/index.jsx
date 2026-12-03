@@ -18,8 +18,9 @@ export function DanhSachBuoiHoc({ classes, date }) {
     const activeSessions = sessions.filter(session => session.status !== 'cancelled');
     return Promise.all(activeSessions.map(async session => {
       const classItem = classes.find(item => item.id === session.classId);
-      const saved = await apiGiangVien.attendance(session.id);
-      return { ...classItem, time: session.time ?? session.slot, saved };
+      const saved = session.canTakeAttendance === false ? null : await apiGiangVien.attendance(session.id);
+      return { ...classItem, time: session.time ?? session.slot, saved, sessionId: session.id,
+        canTakeAttendance: session.canTakeAttendance, foreignSupport: session.foreignSupport };
     }));
   }
   const remote = useDuLieu(loadLessons, [classes, iso]);
@@ -29,13 +30,14 @@ export function DanhSachBuoiHoc({ classes, date }) {
       {remote.data.map(lesson => {
         const [start, end] = lesson.time.split('-');
         return (
-          <div className="lc-lesson" key={lesson.id}>
+          <div className="lc-lesson" key={lesson.sessionId}>
             <span className="lc-lesson-time">{start}<small>{end}</small></span>
             <div className="u-grow"><strong>{lesson.name}</strong><p className="u-muted">{lesson.room} · {lesson.size} học viên</p></div>
             {lesson.saved && <Chip tone="green">Đã điểm danh</Chip>}
-            <Btn variant={lesson.saved ? 'soft' : 'primary'} to={`/lecturer/diemdanh?classId=${lesson.id}&date=${iso}`}>
+            {lesson.foreignSupport && <Chip tone="blue">30 phút giao tiếp</Chip>}
+            {lesson.canTakeAttendance !== false ? <Btn variant={lesson.saved ? 'soft' : 'primary'} to={`/lecturer/diemdanh?classId=${lesson.id}&date=${iso}`}>
               {lesson.saved ? 'Xem điểm danh' : 'Điểm danh'}
-            </Btn>
+            </Btn> : <Btn variant="soft" to={`/lecturer/lophoc/${lesson.id}`}>Danh sách lớp</Btn>}
           </div>
         );
       })}
@@ -123,7 +125,7 @@ export default function LichGiangDay() {
                 <div className="lc-day-lessons">
                   {lessons.map(lesson => (
                     <button className="lc-week-lesson" key={lesson.id} onClick={() => setSelectedDate(iso)}>
-                      <strong>{lesson.time.split('-')[0]}</strong><span>{lesson.name}</span><small>{lesson.room}</small>
+                      <strong>{lesson.time}</strong><span>{lesson.name}</span><small>{lesson.room}{lesson.foreignSupport ? ' · 30 phút giao tiếp' : ''}</small>
                     </button>
                   ))}
                   {lessons.length === 0 && <span className="u-muted">—</span>}

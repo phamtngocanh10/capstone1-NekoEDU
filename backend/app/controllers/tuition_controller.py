@@ -1,7 +1,7 @@
 from flask import request
 from flask_jwt_extended import current_user
 
-from app.services import tuition_service
+from app.services import tuition_service, tuition_policy_draft_service
 
 
 def generate_cycle(payload: dict):
@@ -54,3 +54,7 @@ def create_policy(payload: dict):
 
 def list_policies():
     return tuition_service.list_policies()
+
+
+def get_policy_draft():
+    return tuition_policy_draft_service.get_draft_policy()

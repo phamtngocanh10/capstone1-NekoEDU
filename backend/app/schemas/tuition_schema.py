@@ -215,3 +215,19 @@ class TuitionPolicySchema(Schema):
 class TuitionPolicyListSchema(Schema):
     items = fields.List(fields.Nested(TuitionPolicySchema))
     total = fields.Integer()
+
+
+class TuitionPolicyDraftSchema(Schema):
+    """Unconfirmed specification, never an effective billing policy."""
+
+    status = fields.String()
+    implementation_status = fields.String()
+    effective_from = fields.Date(allow_none=True)
+    automatic_application = fields.Boolean()
+    protect_existing_imported_records = fields.Boolean()
+    source = fields.Dict()
+    cycle = fields.Dict()
+    sibling_discount = fields.Dict()
+    student_absence = fields.Dict()
+    center_cancellation = fields.Dict()
+    activation_blockers = fields.List(fields.Dict())

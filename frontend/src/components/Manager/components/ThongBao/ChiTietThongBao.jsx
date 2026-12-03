@@ -31,7 +31,7 @@ export default function ChiTietThongBao() {
     navigate('/thongbao/soan', { state: { template } })
   }
   async function remindUnread() {
-    try { const data = await remindAnnouncement(id); await refresh(); notify(`Đã nhắc ${data.reminded} tài khoản trong ứng dụng; kênh ngoài ứng dụng đang chờ xử lý`) }
+    try { const data = await remindAnnouncement(id); await refresh(); notify(`Đã nhắc ${data.reminded} tài khoản trong ứng dụng`) }
     catch (error) { notify(operationError(error)) }
   }
 

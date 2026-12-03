@@ -19,6 +19,9 @@ apiClient.interceptors.request.use((config) => {
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
+    if (axios.isCancel(error) || error.code === 'ERR_CANCELED') {
+      return Promise.reject(error);
+    }
     if (error.response?.status === 401) {
       localStorage.removeItem("access_token");
       localStorage.removeItem("neko-auth-user");
@@ -31,11 +34,15 @@ apiClient.interceptors.response.use(
       const flatten = (value) => typeof value === 'string' ? [value]
         : Array.isArray(value) ? value.flatMap(flatten)
         : value && typeof value === 'object' ? Object.values(value).flatMap(flatten) : [];
-      const details = flatten(payload.errors);
+      // Structured recipient coverage drives the onboarding UI, not a validation message.
+      const fieldErrors = payload.errors && Object.fromEntries(Object.entries(payload.errors).filter(([key]) => key !== 'recipientCoverage'));
+      const details = flatten(fieldErrors);
       error.message = details.length ? details.join('; ') : payload.message || error.message;
       if (details.length) payload.message = error.message;
     } else if (!error.response) {
-      error.message = 'Không kết nối được máy chủ. Kiểm tra Backend đang chạy tại cổng 8000.';
+      error.message = ['ECONNABORTED', 'ETIMEDOUT'].includes(error.code)
+        ? 'Máy chủ phản hồi chậm. Vui lòng thử lại.'
+        : 'Không thể kết nối với hệ thống. Vui lòng thử lại.';
     }
     return Promise.reject(error);
   },

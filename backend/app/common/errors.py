@@ -1,6 +1,7 @@
 from http import HTTPStatus
 
 from flask import Flask, jsonify
+from sqlalchemy.exc import DBAPIError
 
 
 class AppError(Exception):
@@ -47,3 +48,12 @@ def register_error_handlers(app: Flask) -> None:
     @app.errorhandler(AppError)
     def handle_app_error(error: AppError):
         return error_response(error.status_code, error.message, error.errors)
+
+    @app.errorhandler(DBAPIError)
+    def handle_database_error(error: DBAPIError):
+        from app.extensions import db
+        db.session.rollback()
+        if '51019' in str(error.orig):
+            return error_response(409, 'Buổi học đã có công được xác nhận. Cần đối soát bảng công trước khi đổi lịch hoặc phân công.')
+        app.logger.error('Database operation failed (%s)', type(error.orig).__name__)
+        return error_response(500, 'Không thể lưu dữ liệu lúc này. Vui lòng thử lại.')

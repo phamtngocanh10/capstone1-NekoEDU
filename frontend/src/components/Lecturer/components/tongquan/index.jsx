@@ -39,18 +39,18 @@ export default function TongQuan() {
           <DanhSachBuoiHoc classes={classes} date={parseIso(TODAY_ISO)} />
         </Card>
         <div className="u-page">
-          <Card>
+          {classes.some(classItem => classItem.canEdit !== false) && <Card>
             <h3 className="lc-section-title">Tải lên bảng điểm</h3>
             <Link className="lc-upload-link" to="/lecturer/bangdiem">
               <FileSpreadsheet size={30} />
               <strong>Chọn file điểm (.xlsx)</strong>
               <span>Kiểm tra dữ liệu trước khi nhập</span>
             </Link>
-          </Card>
+          </Card>}
           <Card>
             <div className="lc-toolbar">
               <h3 className="u-grow">Nhận xét gần đây</h3>
-              <Link to="/lecturer/nhanxet">Thêm mới</Link>
+              {classes.some(classItem => classItem.canEdit !== false) && <Link to="/lecturer/nhanxet">Thêm mới</Link>}
             </div>
             {comments.slice(0, 3).map(comment => (
               <div className="lc-comment-preview" key={comment.id}>

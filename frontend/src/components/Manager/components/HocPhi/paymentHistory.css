@@ -1,0 +1,9 @@
+.hp-payment-history .u-table { min-width: 1060px; }
+.hp-payment-history .u-card__head { flex-wrap: wrap; }
+.hp-payment-month { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text-muted); }
+.hp-payment-month select { padding: 8px 12px; border: 1px solid var(--divider); border-radius: 9px; background: var(--surface); color: var(--text); font: inherit; }
+.hp-payment-profile { flex-wrap: wrap; }
+@media (max-width: 680px) {
+  .hp-payment-month { width: 100%; flex-wrap: wrap; }
+  .hp-payment-month select { flex: 1; }
+}

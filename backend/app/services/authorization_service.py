@@ -44,7 +44,7 @@ def require_student_access(actor: User, student_id: int) -> None:
         raise ForbiddenError(MSG_FORBIDDEN)
 
 
-def require_class_access(actor: User, class_id: int) -> None:
+def require_class_access(actor: User, class_id: int, *, include_foreign_read: bool = False) -> None:
     _require_exists("classes", class_id, "Không tìm thấy lớp học")
     if actor.role.code == RoleCode.MANAGER:
         return
@@ -79,6 +79,12 @@ def require_class_access(actor: User, class_id: int) -> None:
             ),
             {"class_id": class_id, "user_id": actor.id},
         ).scalar_one_or_none()
+    if not allowed and include_foreign_read and actor.role.code == RoleCode.LECTURER:
+        allowed = db.session.execute(text('''SELECT TOP 1 1 FROM foreign_session_segments f
+            JOIN class_sessions q ON q.id=f.session_id
+            JOIN staff_profiles sp ON sp.id=f.staff_id
+            WHERE q.class_id=:class_id AND sp.user_id=:user_id AND f.status='PLANNED' '''),
+            {'class_id': class_id, 'user_id': actor.id}).scalar_one_or_none()
     if not allowed:
         raise ForbiddenError(MSG_FORBIDDEN)
 
@@ -110,7 +116,7 @@ def require_invoice_access(actor: User, invoice_id: int) -> None:
         raise ForbiddenError(MSG_FORBIDDEN)
 
 
-def require_session_access(actor: User, session_id: int) -> None:
+def require_session_access(actor: User, session_id: int, *, include_foreign_read: bool = False) -> None:
     session = db.session.execute(
         text("SELECT class_id FROM class_sessions WHERE id = :session_id"),
         {"session_id": session_id},
@@ -154,6 +160,11 @@ def require_session_access(actor: User, session_id: int) -> None:
             ),
             {"session_id": session_id, "user_id": actor.id},
         ).scalar_one_or_none()
+    if not allowed and include_foreign_read and actor.role.code == RoleCode.LECTURER:
+        allowed = db.session.execute(text('''SELECT TOP 1 1 FROM foreign_session_segments f
+            JOIN staff_profiles sp ON sp.id=f.staff_id
+            WHERE f.session_id=:session_id AND sp.user_id=:user_id AND f.status='PLANNED' '''),
+            {'session_id': session_id, 'user_id': actor.id}).scalar_one_or_none()
     if not allowed:
         raise ForbiddenError(MSG_FORBIDDEN)
 

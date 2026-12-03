@@ -1,7 +1,12 @@
-// Biểu đồ SVG/CSS nhẹ, không cần thư viện ngoài (dữ liệu mẫu → thay bằng dữ liệu API).
+// Biểu đồ từ dữ liệu API; dữ liệu thiếu cần có lời giải thích thay vì khung rỗng.
+
+export function ChartEmpty({ message = 'Chưa có dữ liệu cho biểu đồ này.' }) {
+  return <div className="ts-chart-empty" role="status"><strong>Chưa đủ dữ liệu</strong><p>{message}</p></div>
+}
 
 // Thanh ngang. target: vạch mục tiêu (cùng đơn vị với value)
-export function HBars({ items, max = 100, target, unit = '%' }) {
+export function HBars({ items, max = 100, target, unit = '%', emptyMessage }) {
+  if (!items.length) return <ChartEmpty message={emptyMessage} />
   return (
     <div className="ts-hbars">
       {target != null && <i className="ts-target" style={{ left: `calc(124px + (100% - 192px) * ${target / max})` }} />}
@@ -19,13 +24,15 @@ export function HBars({ items, max = 100, target, unit = '%' }) {
 }
 
 // Cột đứng. height: tổng chiều cao biểu đồ (px)
-export function VBars({ items, max, height = 190 }) {
+export function VBars({ items, max, height = 190, emptyMessage }) {
+  if (!items.length) return <ChartEmpty message={emptyMessage} />
+  const scale = Math.max(1, max ?? 0, ...items.map((item) => item.value))
   return (
     <div className="ts-vbars" style={{ height }}>
       {items.map((item) => (
         <div key={item.label} className="ts-vbar">
           <b>{item.value}</b>
-          <i style={{ height: Math.round((item.value / max) * (height - 56)), background: item.color }} />
+          <i style={{ height: Math.round((item.value / scale) * (height - 56)), background: item.color }} />
           <span>{item.label}</span>
         </div>
       ))}
@@ -34,14 +41,17 @@ export function VBars({ items, max, height = 190 }) {
 }
 
 // Đường xu hướng. points: [{ label, value }]
-export function LineChart({ points, min, max, color = 'var(--danger)', unit = '' }) {
+export function LineChart({ points, min, max, color = 'var(--danger)', unit = '', emptyMessage }) {
+  if (!points.length) return <ChartEmpty message={emptyMessage} />
+  const lower = Math.min(min ?? 0, ...points.map((point) => point.value))
+  const upper = Math.max(lower + 1, max ?? 0, ...points.map((point) => point.value))
   const width = 560
   const height = 200
   const padding = { left: 24, right: 24, top: 30, bottom: 30 }
   const chartWidth = width - padding.left - padding.right
   const chartHeight = height - padding.top - padding.bottom
   const getX = (index) => padding.left + (index * chartWidth) / Math.max(1, points.length - 1)
-  const getY = (value) => padding.top + (1 - (value - min) / (max - min)) * chartHeight
+  const getY = (value) => padding.top + (1 - (value - lower) / (upper - lower)) * chartHeight
   const linePoints = points.map((point, index) => `${getX(index)},${getY(point.value)}`).join(' ')
 
   return (
@@ -69,10 +79,11 @@ export function LineChart({ points, min, max, color = 'var(--danger)', unit = ''
 }
 
 // Biểu đồ vành khuyên. segments: [{ value, color }]
-export function Donut({ segments, size = 150, thickness = 20, center }) {
+export function Donut({ segments, size = 150, thickness = 20, center, emptyMessage }) {
   const radius = (size - thickness) / 2
   const circumference = 2 * Math.PI * radius
   const total = segments.reduce((sum, segment) => sum + segment.value, 0)
+  if (!total) return <ChartEmpty message={emptyMessage} />
   let offset = 0
   return (
     <div className="ts-donut" style={{ width: size, height: size }}>

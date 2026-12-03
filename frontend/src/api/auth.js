@@ -1,6 +1,11 @@
 ﻿import apiClient from './client'
 
-const ROLE_NAMES = { MANAGER: 'Manager', LECTURER: 'Lecturer' }
+const ROLE_NAMES = { MANAGER: 'Manager', LECTURER: 'Lecturer', TEACHING_ASSISTANT: 'Teaching Assistant', STUDENT_PARENT: 'StudentParent' }
+
+export const roleKey = role => String(role ?? '').replace(/[\s/]/g, '').toLowerCase()
+export function getRoleHome(role) {
+  return { manager: '/tongquan', lecturer: '/lecturer/tongquan', teachingassistant: '/assistant/tongquan', studentparent: '/student/trangchu' }[roleKey(role)] ?? null
+}
 
 export function normalizeUser(account) {
   const role = ROLE_NAMES[account?.role?.code]

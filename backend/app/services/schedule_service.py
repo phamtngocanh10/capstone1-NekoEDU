@@ -5,6 +5,7 @@ from app.common.errors import ConflictError, NotFoundError
 from app.extensions import db
 from app.models import AuditAction, AuditLog, User
 from app.services.authorization_service import require_class_access
+from app.services.recurring_schedule_service import sync_recurring_sessions
 
 
 def list_class_schedules(class_id: int, *, actor: User) -> dict:
@@ -32,6 +33,7 @@ def create_class_schedule(
     actor: User,
     ip_address: str | None,
 ) -> dict:
+    sync_recurring_sessions(class_id=class_id,actor=actor,commit=False)
     class_row = _get_schedulable_class(class_id, lock=True)
     _validate_room(payload["room_id"], class_row["max_students"])
     _ensure_no_schedule_conflicts(class_row, payload)
@@ -57,6 +59,7 @@ def create_class_schedule(
                 ip_address=ip_address,
             )
         )
+        sync_recurring_sessions(class_id=class_id,actor=actor,commit=False)
         db.session.commit()
     except IntegrityError as exc:
         db.session.rollback()
@@ -72,6 +75,7 @@ def update_class_schedule(
     ip_address: str | None,
 ) -> dict:
     current = _get_schedule_for_update(schedule_id)
+    sync_recurring_sessions(class_id=current['class_id'],actor=actor,commit=False)
     class_row = _get_schedulable_class(current["class_id"], lock=True)
     updated = dict(current)
     updated.update(payload)
@@ -83,6 +87,7 @@ def update_class_schedule(
         key: value for key, value in payload.items() if current.get(key) != value
     }
     if not changed_fields:
+        db.session.commit()
         return get_schedule_row(schedule_id)
     assignments = ", ".join(f"{field} = :{field}" for field in changed_fields)
     try:
@@ -101,6 +106,7 @@ def update_class_schedule(
                 ip_address=ip_address,
             )
         )
+        sync_recurring_sessions(class_id=current['class_id'],actor=actor,commit=False)
         db.session.commit()
     except IntegrityError as exc:
         db.session.rollback()
@@ -115,6 +121,7 @@ def delete_class_schedule(
     ip_address: str | None,
 ) -> None:
     current = _get_schedule_for_update(schedule_id)
+    sync_recurring_sessions(class_id=current['class_id'],actor=actor,commit=False)
     _get_schedulable_class(current["class_id"], lock=True)
     db.session.execute(
         text("DELETE FROM class_schedules WHERE id = :schedule_id"),
@@ -136,6 +143,7 @@ def delete_class_schedule(
             ip_address=ip_address,
         )
     )
+    sync_recurring_sessions(class_id=current['class_id'],actor=actor,commit=False)
     db.session.commit()
 
 

@@ -48,6 +48,24 @@ def app():
             actual_name = connection.execute(text("SELECT DB_NAME()")).scalar_one()
         if actual_name.casefold() != db_name.casefold() or not actual_name.casefold().endswith("_test"):
             pytest.exit("Database thực tế không khớp database test đã cấu hình.", returncode=1)
+        # This database has now passed BOTH disposable-target checks above.
+        # Proof-bearing fixtures can remain after a focused test run; clear their
+        # references here so the production evidence-preserving downgrade guard
+        # need not be weakened to rebuild an explicitly disposable test database.
+        db.session.execute(text("""IF COL_LENGTH('dbo.portal_payment_requests','proof_file_id') IS NOT NULL
+            EXEC(N'UPDATE dbo.portal_payment_requests SET proof_file_id=NULL');"""))
+        db.session.execute(text("""IF OBJECT_ID('dbo.staff_work_logs','U') IS NOT NULL
+            EXEC(N'DELETE FROM dbo.staff_work_logs; DELETE FROM dbo.staff_payroll_settings;
+                DELETE a FROM dbo.finance_transaction_attachments a JOIN dbo.finance_transactions t
+                    ON t.id=a.transaction_id WHERE t.payroll_id IS NOT NULL;
+                DELETE FROM dbo.finance_transactions WHERE payroll_id IS NOT NULL;
+                DELETE FROM dbo.staff_payrolls;');"""))
+        db.session.execute(text("""IF OBJECT_ID('dbo.foreign_session_segments','U') IS NOT NULL
+            EXEC(N'DELETE FROM dbo.foreign_session_segments; DELETE FROM dbo.foreign_teaching_rules;
+                DELETE FROM dbo.foreign_teaching_plans;');
+            IF OBJECT_ID('dbo.staff_salary_policies','U') IS NOT NULL
+            EXEC(N'DELETE FROM dbo.staff_salary_policies;');"""))
+        db.session.commit()
         downgrade(revision="base")
         upgrade()
 

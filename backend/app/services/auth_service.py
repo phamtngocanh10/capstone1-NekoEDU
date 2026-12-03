@@ -116,7 +116,7 @@ def get_current_user(user: User) -> dict:
                 "staff_code": profile["staff_code"],
                 "position": profile["position"],
                 "specialization": profile["specialization"],
-                "hire_date": profile["hire_date"].isoformat(),
+                "hire_date": profile["hire_date"].isoformat() if profile["hire_date"] else None,
                 "status": profile["status"],
             }
             if profile

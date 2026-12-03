@@ -19,3 +19,6 @@ htmlcov/
 .vscode/
 .idea/
 .local-backups/
+
+# Local account maintenance contains a private password convention.
+scripts/reset_memorable_account_passwords.py

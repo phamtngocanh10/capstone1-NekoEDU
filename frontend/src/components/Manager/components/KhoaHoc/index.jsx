@@ -51,7 +51,7 @@ export default function KhoaHoc() {
           <button key={classItem.id} type="button" className="kh-course" style={{ '--accent': classItem.accent }} onClick={() => navigate(`/khoahoc/${classItem.id}`)}>
             <span className="u-stat__icon"><BookOpen size={16} /></span>
             <strong>{classItem.name}</strong>
-            <small>{classItem.desc}</small>
+            {classItem.desc && <small>{classItem.desc}</small>}
             <small>{classItem.classes} lớp · {classItem.students} học viên</small>
           </button>
         ))}

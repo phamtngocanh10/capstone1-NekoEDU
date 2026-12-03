@@ -15,6 +15,7 @@ from app.extensions import db
 from app.models import AuditAction, AuditLog, Role, RoleCode, StaffProfile, User
 from app.schemas.student_schema import StudentCreateSchema
 from app.services import student_service
+from app.services.customer_text import course_description
 
 ROLE_NAMES = {"MANAGER": "Manager", "LECTURER": "Lecturer", "TEACHING_ASSISTANT": "Teaching Assistant", "STUDENT_PARENT": "Student / Parent"}
 ROLE_CODES = {value: key for key, value in ROLE_NAMES.items()}
@@ -90,7 +91,7 @@ def catalog():
         "rooms": [{"id": row["id"], "name": row["name"], "code": row["code"], "capacity": row["capacity"]} for row in rows("SELECT * FROM rooms WHERE status='AVAILABLE' ORDER BY code")],
         "staff": [{"id": row["id"], "name": row["full_name"], "position": row["position"]} for row in rows("""
             SELECT sp.id,u.full_name,sp.position FROM staff_profiles sp JOIN users u ON u.id=sp.user_id
-            WHERE sp.status='ACTIVE' AND u.status='ACTIVE' AND u.deleted_at IS NULL ORDER BY u.full_name""")],
+            WHERE sp.status='ACTIVE' AND u.status IN ('ACTIVE','LOCKED') AND u.deleted_at IS NULL ORDER BY u.full_name""")],
         "fees": [{"value": str(int(row["base_amount"])), "label": f'{int(row["base_amount"]):,}đ / {row["sessions_per_cycle"]} buổi'.replace(",", ".")} for row in rows("""
             SELECT TOP 1 base_amount,sessions_per_cycle FROM tuition_business_policies
             WHERE effective_from<=CAST(SYSDATETIMEOFFSET() AS date)
@@ -144,7 +145,7 @@ def list_courses():
     for group in rows("SELECT * FROM course_groups ORDER BY sort_order,id"):
         members = [item for item in classes if item["courseId"] == group["code"].lower()]
         students = sum(item["size"] for item in members)
-        result.append({"id": group["code"].lower(), "name": group["name"], "desc": group["description"] or "",
+        result.append({"id": group["code"].lower(), "name": group["name"], "desc": course_description(group["description"]),
             "accent": {"KINDY": "var(--gradient)", "KID": "#1a6fc9", "TEEN": "#299b70"}.get(group["code"], "var(--gradient)"),
             "classes": len(members), "students": students, "open": sum(item["status"] in ("open", "full") for item in members),
             "soon": sum(item["status"] == "soon" for item in members), "levels": sorted({int(item["curriculum_level"]) for item in rows("SELECT curriculum_level FROM courses WHERE group_id=:id AND curriculum_level IS NOT NULL", {"id": group["id"]})}),

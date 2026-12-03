@@ -163,6 +163,9 @@ def test_ledger_retry_has_one_transaction_and_proof(app, client, users, auth_hea
 def test_hourly_payroll_completed_only_and_idempotent(app, client, users, auth_header, operations_scope):
     month = date.today().strftime("%Y-%m")
     headers = auth_header(users["manager"])
+    # Completing a class does not confirm either staff member's work.
+    assert client.post(PREFIX+f"/manager/payroll/{month}/close", headers=headers).status_code == 409
+    confirm_payroll_scope(client, users, auth_header, operations_scope)
     response = client.post(PREFIX+f"/manager/payroll/{month}/close", headers=headers)
     assert response.status_code == 200, response.get_json()
     assert response.get_json()["approved"] == 2
@@ -176,6 +179,7 @@ def test_hourly_payroll_completed_only_and_idempotent(app, client, users, auth_h
 
 
 def test_payroll_missing_rate_rolls_back_all_staff(app, client, users, auth_header, operations_scope):
+    confirm_payroll_scope(client, users, auth_header, operations_scope)
     with app.app_context():
         db.session.execute(text("UPDATE staff_profiles SET hourly_rate=NULL WHERE id=:id"), {"id": operations_scope["staff"][users["assistant"]]})
         db.session.commit()
@@ -193,6 +197,11 @@ def test_payroll_preserves_existing_hourly_bonus_and_deduction(app, client, user
             VALUES(:staff,:month,1,0,50000,20000,480000,'DRAFT','HOUR',1.5,300000)"""),
             {"staff": staff, "month": date.today().replace(day=1)})
         db.session.commit()
+    confirm_payroll_scope(client, users, auth_header, operations_scope)
+    settings = client.put(PREFIX+f"/manager/payroll/{date.today():%Y-%m}/staff/{staff}",
+        headers=auth_header(users['manager']), json={'rate': 300000, 'bonus': 50000, 'deduction': 20000,
+            'reason': 'Verified monthly bonus and deduction'})
+    assert settings.status_code == 200, settings.get_json()
     response = client.post(PREFIX+f"/manager/payroll/{date.today():%Y-%m}/close", headers=auth_header(users["manager"]))
     assert response.status_code == 200
     with app.app_context():
@@ -201,19 +210,26 @@ def test_payroll_preserves_existing_hourly_bonus_and_deduction(app, client, user
         assert int(row["total_amount"]) == 480000 and row["status"] == "APPROVED"
 
 
+def confirm_payroll_scope(client, users, auth_header, scope):
+    for role in ('lecturer', 'assistant'):
+        response = client.put(PREFIX+f"/manager/payroll/{date.today():%Y-%m}/staff/{scope['staff'][users[role]]}/sessions/{scope['session']}",
+            headers=auth_header(users['manager']), json={'status': 'PRESENT', 'actualStart': '18:00', 'actualEnd': '19:30'})
+        assert response.status_code == 200, response.get_json()
+
+
 def test_announcement_send_targets_files_read_and_replies(app, client, users, auth_header, operations_scope):
     headers = auth_header(users["manager"])
     response = client.post(PREFIX+"/manager/announcements", headers=headers,
-        json=announcement(audience_type="CLASSES", class_ids=[operations_scope["class"]], send_email=True, send_push=True))
+        json=announcement(audience_type="CLASSES", class_ids=[operations_scope["class"]]))
     assert response.status_code == 201, response.get_json()
     item = response.get_json()["item"]
-    assert item["status"] == "sending" and item["total"] == 1 and item["pending"] == 2
+    assert item["status"] == "sent" and item["total"] == 1 and item["pending"] == 0
     aid = item["id"]
     with app.app_context():
         assert scalar("SELECT COUNT(*) FROM announcement_classes") == 1
         assert scalar("SELECT COUNT(*) FROM announcement_students") == 1
         assert scalar("SELECT COUNT(*) FROM notification_deliveries WHERE channel='IN_APP' AND status='SENT'") == 1
-        assert scalar("SELECT COUNT(*) FROM notification_deliveries WHERE channel IN ('EMAIL','PUSH') AND status='PENDING'") == 2
+        assert scalar("SELECT COUNT(*) FROM notification_deliveries WHERE channel IN ('EMAIL','PUSH')") == 0
     # Calling send again does not create duplicate recipient rows or deliveries.
     assert client.post(PREFIX+f"/manager/announcements/{aid}/send", headers=headers).status_code == 200
     student_headers = auth_header(users["student"])
@@ -247,7 +263,7 @@ def test_announcement_offset_roundtrip_and_due_worker(app, client, users, auth_h
     offset = timezone(timedelta(hours=7))
     planned = (datetime.now(offset)+timedelta(days=2)).replace(microsecond=0)
     response = client.post(PREFIX+"/manager/announcements", headers=auth_header(users["manager"]),
-        json=announcement(status="SCHEDULED", scheduled_at=planned.isoformat(), send_email=True))
+        json=announcement(status="SCHEDULED", scheduled_at=planned.isoformat()))
     assert response.status_code == 201, response.get_json()
     aid = int(response.get_json()["item"]["id"])
     with app.app_context():
@@ -260,9 +276,9 @@ def test_announcement_offset_roundtrip_and_due_worker(app, client, users, auth_h
         result = process_due_announcements()
         assert result == {"delivered": [aid], "failed": []}
         assert process_due_announcements()["delivered"] == []
-        assert scalar("SELECT status FROM announcements WHERE id=:id", {"id": aid}) == "SENDING"
+        assert scalar("SELECT status FROM announcements WHERE id=:id", {"id": aid}) == "SENT"
         assert scalar("SELECT COUNT(*) FROM notifications WHERE announcement_id=:id", {"id": aid}) == 1
-        assert scalar("SELECT status FROM notification_deliveries WHERE channel='EMAIL'") == "PENDING"
+        assert scalar("SELECT COUNT(*) FROM notification_deliveries WHERE channel='EMAIL'") == 0
 
 
 def test_autosaved_draft_updates_same_sql_row_then_dispatches(app, client, users, auth_header, operations_scope):
@@ -370,3 +386,174 @@ def test_unlinked_user_cannot_reply_or_download_finance_file(client, users, auth
     headers = auth_header(users["lecturer"])
     assert client.post(PREFIX+f"/manager/announcements/{aid}/replies", headers=headers, json={"content": "Unauthorized"}).status_code == 403
     assert client.get(PREFIX+f"/manager/operations/files/{response.get_json()['files'][0]['id']}", headers=headers).status_code == 403
+
+
+def unlink_operations_student(app, student_id):
+    with app.app_context():
+        db.session.execute(text('UPDATE students SET user_id=NULL WHERE id=:id'), {'id': student_id})
+        db.session.commit()
+
+
+def test_recipient_onboarding_requires_confirmation_and_preserves_existing_password(app, client, users, auth_header, operations_scope):
+    from app.common.security import verify_password
+    unlink_operations_student(app, operations_scope['student'])
+    headers = auth_header(users['manager'])
+    endpoint = PREFIX + '/manager/recipient-accounts'
+    before = client.get(endpoint, headers=headers).get_json()
+    assert before['summary']['missing'] == 1
+    assert before['students'][0]['classIds'] == [operations_scope['class']]
+    assert before['students'][0]['canProvision'] is True
+    assert client.get(endpoint, headers=auth_header(users['lecturer'])).status_code == 403
+    denied = client.post(endpoint + '/provision', headers=headers, json={'student_ids': [operations_scope['student']]})
+    assert denied.status_code == 422
+    response = client.post(endpoint + '/provision', headers=headers,
+                           json={'student_ids': [operations_scope['student']], 'confirm': True})
+    assert response.status_code == 200, response.get_json()
+    assert response.headers['Cache-Control'] == 'no-store'
+    result = response.get_json()
+    assert result['created'] == 1 and result['coverage']['summary']['ready'] == 1
+    assert result['notificationsSent'] == result['emailsSent'] == 0
+    credential = result['credentials'][0]
+    assert credential['username'] == 'op001'
+    with app.app_context():
+        row = db.session.execute(text("SELECT id,full_name,email,phone,password_hash FROM users WHERE username='op001'")).mappings().one()
+        assert row['full_name'] == 'Operations student' and row['email'] is None and row['phone'] is None
+        assert verify_password(credential['password'], row['password_hash'])
+        original_hash = row['password_hash']
+        assert scalar("SELECT COUNT(*) FROM student_user_links WHERE user_id=:uid AND student_id=:sid AND relationship='SELF' AND can_view=1",
+                      {'uid': row['id'], 'sid': operations_scope['student']}) == 1
+        assert scalar('SELECT COUNT(*) FROM notifications') == 0
+        assert scalar('SELECT COUNT(*) FROM payments') == 0
+        assert scalar('SELECT paid_amount FROM tuition_invoices WHERE id=:id', {'id': operations_scope['invoice']}) == 0
+        audits = db.session.execute(text("SELECT new_data FROM audit_logs WHERE entity_name IN ('users','student_user_links')")).scalars().all()
+        assert len(audits) == 2 and all(credential['password'] not in value for value in audits)
+    again = client.post(endpoint + '/provision', headers=headers,
+                        json={'student_ids': [operations_scope['student']], 'confirm': True}).get_json()
+    assert again['created'] == 0 and again['existing'] == 1 and again['credentials'] == []
+    with app.app_context():
+        assert scalar("SELECT password_hash FROM users WHERE username='op001'") == original_hash
+
+
+@pytest.mark.parametrize('blocked_kind', ['locked', 'revoked', 'username_conflict'])
+def test_onboarding_does_not_reset_locked_revoked_or_colliding_accounts(app, client, users, auth_header, operations_scope, create_user, blocked_kind):
+    if blocked_kind == 'username_conflict':
+        unlink_operations_student(app, operations_scope['student'])
+        conflict_id = create_user('op001')
+    else:
+        conflict_id = users['student']
+        with app.app_context():
+            if blocked_kind == 'locked':
+                db.session.execute(text("UPDATE users SET status='LOCKED' WHERE id=:id"), {'id': conflict_id})
+            else:
+                db.session.execute(text('UPDATE students SET user_id=NULL WHERE id=:id'), {'id': operations_scope['student']})
+                db.session.execute(text("INSERT INTO student_user_links(user_id,student_id,relationship,can_view,created_by) VALUES(:uid,:sid,'SELF',0,:actor)"),
+                                   {'uid': conflict_id, 'sid': operations_scope['student'], 'actor': users['manager']})
+            db.session.commit()
+    with app.app_context():
+        original = tuple(db.session.execute(text('SELECT status,password_hash,auth_version,role_id FROM users WHERE id=:id'), {'id': conflict_id}).one())
+        count = scalar('SELECT COUNT(*) FROM users')
+    response = client.post(PREFIX + '/manager/recipient-accounts/provision', headers=auth_header(users['manager']),
+                           json={'student_ids': [operations_scope['student']], 'confirm': True})
+    assert response.status_code == 409, response.get_json()
+    assert response.get_json()['errors']['recipientCoverage']['summary']['blocked'] == 1
+    with app.app_context():
+        assert scalar('SELECT COUNT(*) FROM users') == count
+        assert tuple(db.session.execute(text('SELECT status,password_hash,auth_version,role_id FROM users WHERE id=:id'), {'id': conflict_id}).one()) == original
+
+
+def test_partial_announcement_coverage_rolls_back_every_delivery(app, client, users, auth_header, operations_scope):
+    with app.app_context():
+        db.session.execute(text("""INSERT INTO students(student_code,full_name,date_of_birth,guardian_id,current_level_id,enrolled_at,status)
+            SELECT 'OP002',N'Second operations student',date_of_birth,guardian_id,current_level_id,enrolled_at,'ACTIVE'
+            FROM students WHERE id=:id"""), {'id': operations_scope['student']})
+        db.session.commit()
+    response = client.post(PREFIX + '/manager/announcements', headers=auth_header(users['manager']), json=announcement())
+    assert response.status_code == 409, response.get_json()
+    coverage = response.get_json()['errors']['recipientCoverage']
+    assert coverage['summary']['ready'] == 1 and coverage['summary']['missing'] == 1
+    assert coverage['missingStudents'][0]['studentCode'] == 'OP002'
+    with app.app_context():
+        assert scalar('SELECT COUNT(*) FROM notifications') == scalar('SELECT COUNT(*) FROM announcements') == 0
+
+
+def test_empty_audience_draft_remains_editable_without_treating_every_student_as_target(client, users, auth_header, operations_scope):
+    headers = auth_header(users['manager'])
+    response = client.post(PREFIX + '/manager/announcements', headers=headers,
+                           json=announcement(status='DRAFT', audience_type='CLASSES', class_ids=[]))
+    assert response.status_code == 201, response.get_json()
+    aid = response.get_json()['item']['id']
+    detail = client.get(PREFIX + '/manager/announcements/' + aid, headers=headers)
+    assert detail.status_code == 200
+    assert detail.get_json()['recipientCoverage']['students'] == []
+    assert detail.get_json()['recipientCoverage']['summary']['students'] == 0
+    assert client.post(PREFIX + '/manager/announcements/' + aid + '/send', headers=headers).status_code == 409
+
+
+def test_provisioned_receiver_gets_announcement_reads_it_and_tuition_reminders_are_real_and_deduplicated(app, client, users, auth_header, operations_scope):
+    unlink_operations_student(app, operations_scope['student'])
+    headers = auth_header(users['manager'])
+    created = client.post(PREFIX + '/manager/recipient-accounts/provision', headers=headers,
+                          json={'student_ids': [operations_scope['student']], 'confirm': True})
+    assert created.status_code == 200
+    credential = created.get_json()['credentials'][0]
+    login = client.post(PREFIX + '/auth/login', json={'username': credential['username'], 'password': credential['password']})
+    assert login.status_code == 200, login.get_json()
+    receiver = {'Authorization': 'Bearer ' + login.get_json()['access_token']}
+    sent = client.post(PREFIX + '/manager/announcements', headers=headers, json=announcement())
+    assert sent.status_code == 201, sent.get_json()
+    aid = sent.get_json()['item']['id']
+    notices = client.get(PREFIX + '/notifications', headers=receiver).get_json()
+    assert notices['unread'] == 1 and notices['items'][0]['announcementId'] == int(aid)
+    portal = client.get(PREFIX + '/student-portal/bootstrap', headers=receiver)
+    assert portal.status_code == 200, portal.get_json()
+    mailbox = portal.get_json()
+    assert [s['ma'] for s in mailbox['hocVien']] == [str(operations_scope['student'])]
+    assert len(mailbox['thongBao']) == 1 and mailbox['thongBao'][0]['daDoc'] is False
+    notice_id = mailbox['thongBao'][0]['ma']
+    assert client.patch(PREFIX + f'/student-portal/notifications/{notice_id}/read', headers=receiver, json={'isRead': True}).status_code == 200
+    assert client.post(PREFIX + f'/student-portal/notifications/{notice_id}/replies', headers=receiver,
+                       json={'maHocVien': operations_scope['student'], 'noiDung': 'Đã nhận thông báo.'}).status_code == 201
+    detail = client.get(PREFIX + '/manager/announcements/' + aid, headers=headers).get_json()
+    assert detail['item']['readCount'] == 1 and detail['item']['read'] == 100
+    path = PREFIX + f"/manager/tuition/risks/{operations_scope['alert']}/remind"
+    first = client.post(path, headers=headers)
+    assert first.status_code == 200 and first.get_json()['created_count'] == 1
+    second = client.post(path, headers=headers)
+    assert second.status_code == 200 and second.get_json()['created_count'] == 0
+    assert second.get_json()['already_unread_count'] == 1
+    notices = client.get(PREFIX + '/notifications', headers=receiver).get_json()
+    assert notices['unread'] == 1 and sum(n['type'] == 'TUITION' for n in notices['items']) == 1
+    mailbox = client.get(PREFIX + '/student-portal/bootstrap', headers=receiver).get_json()
+    assert len(mailbox['thongBao']) == 2 and sum(not n['daDoc'] for n in mailbox['thongBao']) == 1
+    with app.app_context():
+        assert scalar("SELECT COUNT(*) FROM notification_deliveries WHERE channel='IN_APP' AND status='SENT'") == 2
+        assert scalar("SELECT COUNT(*) FROM notification_deliveries WHERE channel IN ('EMAIL','PUSH')") == 0
+        assert scalar('SELECT COUNT(*) FROM payments') == 0
+        assert scalar('SELECT paid_amount FROM tuition_invoices WHERE id=:id', {'id': operations_scope['invoice']}) == 0
+
+
+def test_unlinked_tuition_reminder_requires_onboarding_without_acknowledging(app, client, users, auth_header, operations_scope):
+    unlink_operations_student(app, operations_scope['student'])
+    response = client.post(PREFIX + f"/manager/tuition/risks/{operations_scope['alert']}/remind", headers=auth_header(users['manager']))
+    assert response.status_code == 409
+    assert response.get_json()['errors']['recipientCoverage']['summary']['missing'] == 1
+    with app.app_context():
+        assert scalar('SELECT COUNT(*) FROM notifications') == 0
+        assert scalar('SELECT status FROM ai_alerts WHERE id=:id', {'id': operations_scope['alert']}) == 'NEW'
+
+
+@pytest.mark.parametrize('channel', ['send_email', 'send_push'])
+def test_unsupported_channels_cannot_publish_or_remain_pending_forever(app, client, users, auth_header, operations_scope, channel):
+    headers = auth_header(users['manager'])
+    options = client.get(PREFIX + '/manager/announcements/options', headers=headers).get_json()
+    assert options['channelAvailability'] == {'inApp': True, 'email': False, 'push': False}
+    published = client.post(PREFIX + '/manager/announcements', headers=headers, json=announcement(**{channel: True}))
+    assert published.status_code == 409
+    draft = client.post(PREFIX + '/manager/announcements', headers=headers,
+                        json=announcement(status='DRAFT', **{channel: True}))
+    assert draft.status_code == 201
+    aid = draft.get_json()['item']['id']
+    assert client.post(PREFIX + '/manager/announcements/' + aid + '/send', headers=headers).status_code == 409
+    with app.app_context():
+        assert scalar('SELECT COUNT(*) FROM notifications') == 0
+        assert scalar('SELECT COUNT(*) FROM notification_deliveries') == 0

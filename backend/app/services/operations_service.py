@@ -16,6 +16,7 @@ from sqlalchemy.exc import IntegrityError
 from app.common.errors import AppError, ConflictError, ForbiddenError, NotFoundError
 from app.extensions import db
 from app.models import AuditAction, AuditLog, RoleCode
+from app.services.data_context import report_as_of, source_status
 
 
 def _params(values):
@@ -101,25 +102,28 @@ def download_file(file_id, *, actor):
 
 def tuition(*, actor):
     rows = _rows("""SELECT i.id AS invoice_id,s.id AS student_id,s.student_code,s.full_name,c.name AS class_name,
-        i.invoice_code,i.final_amount,i.paid_amount,i.due_date,i.status,i.tuition_cycle_id
+        i.invoice_code,i.final_amount,i.paid_amount,i.due_date,i.status,i.tuition_cycle_id,
+        (SELECT COALESCE(SUM(p.amount),0) FROM payments p WHERE p.invoice_id=i.id
+            AND p.reconciliation_status='PENDING') AS pending_amount
         FROM tuition_invoices i JOIN students s ON s.id=i.student_id JOIN classes c ON c.id=i.class_id
         WHERE i.status<>'CANCELLED' ORDER BY i.due_date DESC,i.id DESC""")
-    today = date.today()
+    today = report_as_of()
     items = [{"id": r["student_code"], "backendId": r["student_id"], "invoiceId": r["invoice_id"],
         "invoiceCode": r["invoice_code"], "name": r["full_name"], "className": r["class_name"],
         "fee": int(r["final_amount"]), "paid": int(r["paid_amount"]), "due": _fmt(r["due_date"]),
-        "status": "paid" if r["status"] == "PAID" or r["final_amount"] == r["paid_amount"] else
+        "pendingAmount": int(r['pending_amount']),
+        "status": "pending" if r['pending_amount'] else "paid" if r["status"] == "PAID" or r["final_amount"] == r["paid_amount"] else
             "overdue" if r["due_date"] < today else "soon"} for r in rows]
     stats = _one("""SELECT COALESCE(SUM(final_amount-paid_amount),0) AS debt,
         COUNT(DISTINCT CASE WHEN final_amount>paid_amount THEN student_id END) AS debt_count,
-        COUNT(DISTINCT CASE WHEN final_amount>paid_amount AND due_date BETWEEN CONVERT(date,GETDATE())
-            AND DATEADD(day,7,CONVERT(date,GETDATE())) THEN student_id END) AS soon_count,
+        COUNT(DISTINCT CASE WHEN final_amount>paid_amount AND due_date BETWEEN :as_of
+            AND DATEADD(day,7,:as_of) THEN student_id END) AS soon_count,
         SUM(CASE WHEN status='PAID' THEN 1 ELSE 0 END) AS settled,COUNT(*) AS invoice_count
-        FROM tuition_invoices WHERE status<>'CANCELLED'""")
+        FROM tuition_invoices WHERE status<>'CANCELLED'""", {'as_of': today})
     collected = _scalar("""SELECT COALESCE(SUM(amount),0) FROM payments
-        WHERE paid_at>=DATEFROMPARTS(YEAR(GETDATE()),MONTH(GETDATE()),1)
-        AND paid_at<DATEADD(month,1,DATEFROMPARTS(YEAR(GETDATE()),MONTH(GETDATE()),1))""")
-    return _json({"items": items, "total": len(items), "stats": {**dict(stats), "collected": collected}})
+        WHERE paid_at>=:month AND paid_at<DATEADD(day,1,:as_of)""", {'month': today.replace(day=1), 'as_of': today})
+    return _json({"items": items, "total": len(items), "stats": {**dict(stats), "collected": collected},
+                  'dataSource': source_status(), 'dataAsOf': today})
 
 
 def tuition_risks(*, actor):
@@ -129,7 +133,7 @@ def tuition_risks(*, actor):
           WHERE e.student_id=s.id ORDER BY CASE WHEN e.status='ACTIVE' THEN 0 ELSE 1 END,e.id DESC) AS class_name
         FROM ai_alerts a JOIN students s ON s.id=a.student_id
         LEFT JOIN v_student_tuition_balance b ON b.student_id=s.id
-        WHERE a.alert_type='DEBT_RISK' AND a.status IN ('NEW','ACKNOWLEDGED') ORDER BY a.id DESC""")
+        WHERE a.alert_type='DEBT_RISK' AND a.source<>'SEED' AND a.status IN ('NEW','ACKNOWLEDGED') ORDER BY a.id DESC""")
     return _json({"items": [{"id": r["id"], "studentId": r["student_id"], "code": r["student_code"],
         "name": r["full_name"], "className": r["class_name"] or "—", "debt": r["debt"],
         "reason": r["detail"], "reminded": r["status"] == "ACKNOWLEDGED"} for r in rows]})
@@ -140,22 +144,25 @@ def payment_history(student_id, *, actor):
     if student is None:
         raise NotFoundError("Không tìm thấy học viên")
     invoices = _rows("""SELECT i.*,c.name AS class_name,
+        (SELECT COALESCE(SUM(p.amount),0) FROM payments p WHERE p.invoice_id=i.id AND p.reconciliation_status='PENDING') AS pending_amount,
         (SELECT MAX(p.paid_at) FROM payments p WHERE p.invoice_id=i.id) AS last_paid_at,
         (SELECT TOP 1 p.method FROM payments p WHERE p.invoice_id=i.id ORDER BY p.paid_at DESC,p.id DESC) AS last_method,
         tc.cycle_number FROM tuition_invoices i JOIN classes c ON c.id=i.class_id
         LEFT JOIN tuition_cycles tc ON tc.id=i.tuition_cycle_id
         WHERE i.student_id=:id AND i.status<>'CANCELLED' ORDER BY i.due_date DESC,i.id DESC""", {"id": student["id"]})
-    payments = _rows("""SELECT p.id,p.payment_code,p.invoice_id,p.amount,p.method,p.paid_at,p.note,r.receipt_no
+    payments = _rows("""SELECT p.id,p.payment_code,p.invoice_id,p.amount,p.method,p.paid_at,p.note,p.reconciliation_status AS reconciliationStatus,r.receipt_no
         FROM payments p JOIN tuition_invoices i ON i.id=p.invoice_id LEFT JOIN receipts r ON r.payment_id=p.id
         WHERE i.student_id=:id ORDER BY p.paid_at DESC,p.id DESC""", {"id": student["id"]})
     methods = {"CASH": "Tiền mặt", "BANK_TRANSFER": "Chuyển khoản", "MOMO": "MoMo", "VNPAY": "VNPAY"}
     items = [{"id": r["invoice_code"], "backendId": r["id"], "item":
         f"Học phí chu kỳ {r['cycle_number']} · 8 buổi" if r["tuition_cycle_id"] else f"Học phí · {r['class_name']}",
         "amount": r["final_amount"], "paid": r["paid_amount"], "balance": r["final_amount"]-r["paid_amount"],
+        'pendingAmount': r['pending_amount'], 'billingMonth': _json(r['billing_month']),
+        'className': r['class_name'], 'invoiceCode': r['invoice_code'],
         "due": _fmt(r["due_date"]), "paidAt": _fmt(r["last_paid_at"]), "method": methods.get(r["last_method"], "—"),
-        "status": "paid" if r["paid_amount"] == r["final_amount"] else "overdue" if r["due_date"] < date.today() else "upcoming"}
+        "status": "pending" if r['pending_amount'] else "paid" if r["paid_amount"] == r["final_amount"] else "overdue" if r["due_date"] < report_as_of() else "upcoming"}
         for r in invoices]
-    return _json({"items": items, "payments": payments, "student": {
+    return _json({"items": items, "payments": payments, 'dataSource': source_status(), 'dataAsOf': report_as_of(), "student": {
         "id": student["student_code"], "backendId": student["id"], "name": student["full_name"],
         "joined": _fmt(student["enrolled_at"]), "className": invoices[0]["class_name"] if invoices else "—"}})
 
@@ -176,8 +183,7 @@ def _ledger_insert(category_id, amount, txn_date, description, actor, *, payment
          "description": description, "payment": payment_id, "payroll": payroll_id, "actor": actor.id})
 
 
-@_transaction
-def collect_payment(payload, *, actor, ip_address):
+def _collect_payment(payload, *, actor, ip_address):
     invoice = _one("""SELECT id,student_id,invoice_code,status,final_amount,paid_amount
         FROM tuition_invoices WITH (UPDLOCK,HOLDLOCK) WHERE invoice_code=:code""", {"code": payload["invoice"]})
     if invoice is None:
@@ -223,6 +229,11 @@ def collect_payment(payload, *, actor, ip_address):
         "balance": int(invoice["final_amount"]) - total}
 
 
+@_transaction
+def collect_payment(payload, *, actor, ip_address):
+    return _collect_payment(payload, actor=actor, ip_address=ip_address)
+
+
 def _payroll(month):
     return _rows("""SELECT s.id,u.full_name,s.position,s.hourly_rate,
         COALESCE(h.teaching_hours,0) AS teaching_hours,COALESCE(h.session_count,0) AS session_count,
@@ -235,7 +246,7 @@ def _payroll(month):
 
 
 def ledger(*, actor):
-    month = date.today().replace(day=1)
+    month = report_as_of().replace(day=1)
     entries = _rows("""SELECT TOP 100 t.id,t.txn_date,t.description,t.amount,c.txn_type,
         (SELECT COUNT(*) FROM finance_transaction_attachments a WHERE a.transaction_id=t.id) AS attachment_count
         FROM finance_transactions t JOIN finance_categories c ON c.id=t.category_id ORDER BY t.txn_date DESC,t.id DESC""")
@@ -243,20 +254,15 @@ def ledger(*, actor):
         COALESCE(SUM(CASE WHEN c.txn_type='EXPENSE' THEN t.amount ELSE 0 END),0) AS expense
         FROM finance_transactions t JOIN finance_categories c ON c.id=t.category_id
         WHERE t.txn_date>=:month AND t.txn_date<DATEADD(month,1,:month)""", {"month": month})
-    payroll = []
-    for r in _payroll(month):
-        saved = r["payroll_id"] is not None
-        hours = r["saved_hours"] if saved and r["calculation_basis"] == "HOUR" else r["teaching_hours"]
-        rate = r["saved_rate"] if saved and r["calculation_basis"] == "HOUR" else r["hourly_rate"]
-        pay = r["total_amount"] if saved else (Decimal(hours)*Decimal(rate)).quantize(Decimal(1), rounding=ROUND_HALF_UP) if rate is not None else None
-        payroll.append({"id": r["id"], "name": r["full_name"], "role": "assistant" if r["position"] == "TEACHING_ASSISTANT" else "lecturer",
-            "monthHours": hours, "rate": rate, "pay": pay, "status": r["status"], "basis": r["calculation_basis"]})
+    from app.services.payroll_service import summary as payroll_summary
+    payroll_result = payroll_summary(month.strftime('%Y-%m'), actor=actor)
+    payroll = payroll_result['items']
     return _json({"items": [{"id": r["id"], "date": r["txn_date"].strftime("%d/%m"), "title": r["description"],
         "amount": r["amount"]*(1 if r["txn_type"] == "INCOME" else -1), "attachments": r["attachment_count"]} for r in entries],
         "totals": {"income": totals["income"]/Decimal(1000000), "expense": totals["expense"]/Decimal(1000000)},
-        "payroll": payroll, "month": month.strftime("%Y-%m"),
+        "payroll": payroll, "month": month.strftime("%Y-%m"), 'dataSource': source_status(), 'dataAsOf': report_as_of(),
         "categories": _rows("SELECT id,name,txn_type FROM finance_categories ORDER BY name"),
-        "closed": bool(payroll) and all(r["status"] in ("APPROVED", "PAID") for r in payroll if r["monthHours"] or r["pay"])} )
+        "closed": payroll_result['closed']} )
 
 
 @_transaction
@@ -280,42 +286,10 @@ def add_ledger(payload, *, actor, ip_address):
 
 @_transaction
 def close_payroll(month, *, actor, ip_address):
-    try:
-        period = datetime.strptime(month, "%Y-%m").date()
-    except ValueError as exc:
-        raise AppError("Kỳ lương phải có dạng YYYY-MM") from exc
-    # Serialize closes for the same period without rewriting approved/paid historical rows.
-    db.session.execute(text("SELECT id FROM staff_payrolls WITH(UPDLOCK,HOLDLOCK) WHERE payroll_month=:month"), {"month": period}).all()
-    rows = _payroll(period)
-    count = 0
-    for row in rows:
-        if row["status"] in ("APPROVED", "PAID"):
-            continue
-        if not row["teaching_hours"] and row["payroll_id"] is None:
-            continue
-        if row["payroll_id"] is not None and row["calculation_basis"] == "SESSION":
-            raise ConflictError("Kỳ này có bảng lương theo buổi. Cần đối soát trước khi chốt theo giờ.")
-        if row["hourly_rate"] is None:
-            raise ConflictError(f"Chưa cấu hình mức lương giờ cho {row['full_name']}")
-        total = (Decimal(row["teaching_hours"])*Decimal(row["hourly_rate"])
-            + Decimal(row["bonus"] or 0) - Decimal(row["deduction"] or 0)).quantize(Decimal(1), rounding=ROUND_HALF_UP)
-        if total < 0:
-            raise ConflictError(f"Tổng lương của {row['full_name']} sau điều chỉnh không được âm")
-        params = {"staff": row["id"], "month": period, "sessions": row["session_count"], "hours": row["teaching_hours"],
-            "rate": row["hourly_rate"], "total": total, "actor": actor.id}
-        if row["payroll_id"]:
-            params["id"] = row["payroll_id"]
-            db.session.execute(text("""UPDATE staff_payrolls SET session_count=:sessions,teaching_hours=:hours,hourly_rate=:rate,
-                total_amount=:total,status='APPROVED',approved_by=:actor,approved_at=SYSDATETIMEOFFSET()
-                WHERE id=:id AND status='DRAFT'"""), params)
-            payroll_id = row["payroll_id"]
-        else:
-            payroll_id = _scalar("""INSERT INTO staff_payrolls(staff_id,payroll_month,session_count,rate_per_session,
-                total_amount,status,approved_by,calculation_basis,teaching_hours,hourly_rate,approved_at)
-                OUTPUT INSERTED.id VALUES(:staff,:month,:sessions,0,:total,'APPROVED',:actor,'HOUR',:hours,:rate,SYSDATETIMEOFFSET())""", params)
-        _audit("staff_payrolls", payroll_id, params, actor, ip_address, update=bool(row["payroll_id"]))
-        count += 1
-    return {"month": month, "approved": count}
+    # Retain the published route while applying the same individual-confirmation
+    # rules as the detailed payroll workspace. Completion alone cannot pay staff.
+    from app.services.payroll_service import close_month
+    return close_month.__wrapped__(month, actor=actor, ip_address=ip_address)
 
 
 def _announcement(row):
@@ -348,13 +322,16 @@ def announcements(*, actor):
 
 
 def announcement_options(*, actor):
+    from app.services.recipient_accounts_service import coverage
     return _json({"templates": [{"id": str(r["id"]), "title": r["title"], "content": r["content"],
         "letter": r["title"][:1], "desc": r["message_type"], "messageType": r["message_type"]} for r in _rows(
         "SELECT id,title,content,message_type FROM announcement_templates WHERE is_active=1 ORDER BY id")],
         "classes": _rows("""SELECT c.id,c.name,COUNT(e.id) AS n FROM classes c LEFT JOIN class_enrollments e
             ON e.class_id=c.id AND e.status='ACTIVE' WHERE c.status IN ('PLANNED','ONGOING')
             GROUP BY c.id,c.name ORDER BY c.name"""),
-        "studentCount": _scalar("SELECT COUNT(*) FROM students WHERE status='ACTIVE'")})
+        "studentCount": _scalar("SELECT COUNT(*) FROM students WHERE status='ACTIVE'"),
+        "recipientCoverage": coverage(actor=actor),
+        "channelAvailability": {"inApp": True, "email": False, "push": False}})
 
 
 def announcement_detail(announcement_id, *, actor):
@@ -373,6 +350,7 @@ def announcement_detail(announcement_id, *, actor):
     replies = _rows("""SELECT r.id,u.full_name AS name,r.content AS text,r.created_at FROM announcement_replies r
         JOIN users u ON u.id=r.author_user_id WHERE r.announcement_id=:id ORDER BY r.created_at,r.id""", {"id": announcement_id})
     return _json({"item": _announcement(dict(row)), "recipients": [{**r, "at": _fmt(r["read_at"])} for r in recipients],
+        "recipientCoverage": _announcement_recipient_coverage(announcement_id, row['audience_type']),
         "files": files, "replies": [{**r, "at": _fmt(r["created_at"])} for r in replies]})
 
 
@@ -392,18 +370,27 @@ def _resolve_announcement_students(payload):
     return ids
 
 
+def _announcement_recipient_coverage(announcement_id, audience_type):
+    if audience_type == 'ALL_USERS':
+        return None  # The explicit audience is existing active accounts, not all students.
+    from app.services.recipient_accounts_service import coverage
+    if audience_type == 'ALL_STUDENTS':
+        return coverage()
+    student_ids = {
+        r["student_id"] for r in _rows("SELECT student_id FROM announcement_students WHERE announcement_id=:id", {"id": announcement_id})}
+    return coverage(sorted(student_ids))
+
+
 def _recipients(announcement_id):
     row = _one("SELECT audience_type FROM announcements WHERE id=:id", {"id": announcement_id})
     if row["audience_type"] == "ALL_USERS":
         return [r["id"] for r in _rows("SELECT id FROM users WHERE status='ACTIVE' AND deleted_at IS NULL")]
-    student_ids = {r["id"] for r in _rows("SELECT id FROM students WHERE status='ACTIVE'")} if row["audience_type"] == "ALL_STUDENTS" else {
-        r["student_id"] for r in _rows("SELECT student_id FROM announcement_students WHERE announcement_id=:id", {"id": announcement_id})}
-    recipients = set()
-    for student_id in student_ids:
-        recipients.update(r["id"] for r in _rows("""SELECT u.id FROM users u WHERE u.status='ACTIVE' AND u.deleted_at IS NULL AND
-            (EXISTS (SELECT 1 FROM students s WHERE s.id=:student AND s.user_id=u.id)
-            OR EXISTS (SELECT 1 FROM student_user_links l WHERE l.student_id=:student AND l.user_id=u.id AND l.can_view=1))""", {"student": student_id}))
-    return sorted(recipients)
+    plan = _announcement_recipient_coverage(announcement_id, row['audience_type'])
+    if plan['onboardingRequired']:
+        missing = sum(s['status'] != 'READY' for s in plan['students'])
+        raise ConflictError(f'Còn {missing} học viên chưa có tài khoản nhận thông báo hoạt động. Hãy cấp hoặc kiểm tra tài khoản trước khi gửi; chưa gửi cho bất kỳ ai.',
+                            errors={'recipientCoverage': plan})
+    return sorted({user for s in plan['students'] for user in s['recipientIds']})
 
 
 def _dispatch_announcement(announcement_id, actor):
@@ -418,6 +405,8 @@ def _dispatch_announcement(announcement_id, actor):
         raise ConflictError("Thông báo chưa đến thời điểm gửi đã lên lịch")
     if not row["title"].strip() or not row["content"].strip():
         raise AppError("Cần tiêu đề và nội dung trước khi gửi")
+    if row['send_email'] or row['send_push']:
+        raise ConflictError('Hiện hệ thống chỉ hỗ trợ thông báo trong ứng dụng. Hãy tắt Email và Push trước khi gửi; chưa có dịch vụ vận chuyển các kênh này.')
     recipients = _recipients(announcement_id)
     if not recipients:
         raise ConflictError("Đối tượng nhận chưa có tài khoản đang hoạt động được liên kết")
@@ -445,6 +434,8 @@ def _save_announcement(payload, *, actor, ip_address, announcement_id=None):
         raise AppError("Tiêu đề không được để trống")
     if payload["status"] != "DRAFT" and not payload["content"].strip():
         raise AppError("Nội dung thông báo không được để trống")
+    if payload['status'] != 'DRAFT' and (payload['send_email'] or payload['send_push']):
+        raise ConflictError('Hiện hệ thống chỉ hỗ trợ thông báo trong ứng dụng. Hãy tắt Email và Push trước khi gửi hoặc hẹn giờ.')
     scheduled = payload["scheduled_at"]
     if scheduled and scheduled.tzinfo is None:
         raise AppError("Thời điểm hẹn giờ phải bao gồm múi giờ")
@@ -551,31 +542,39 @@ def read_notifications(*, actor, ip_address):
 
 
 def dashboard(*, actor):
+    as_of = report_as_of()
+    schedule_today = date.today()
     students = _scalar("SELECT COUNT(*) FROM students WHERE status='ACTIVE'")
     today_classes = _rows("""SELECT s.id,c.name,u.full_name AS teacher,r.name AS room,s.start_time,s.end_time,c.max_students,
         (SELECT COUNT(*) FROM class_enrollments e WHERE e.class_id=c.id AND e.status='ACTIVE') AS size,
         CASE WHEN EXISTS(SELECT 1 FROM attendances a WHERE a.session_id=s.id) THEN 1 ELSE 0 END AS done
         FROM class_sessions s JOIN classes c ON c.id=s.class_id JOIN staff_profiles p ON p.id=s.lecturer_id
         JOIN users u ON u.id=p.user_id JOIN rooms r ON r.id=s.room_id
-        WHERE s.session_date=CONVERT(date,GETDATE()) AND s.status<>'CANCELLED' ORDER BY s.start_time,c.name""")
+        WHERE s.session_date=:as_of AND s.status<>'CANCELLED' ORDER BY s.start_time,c.name""", {'as_of': schedule_today})
     overdue = _one("""SELECT COALESCE(SUM(final_amount-paid_amount),0) AS amount,COUNT(DISTINCT student_id) AS students
-        FROM tuition_invoices WHERE status NOT IN ('PAID','CANCELLED') AND due_date<CONVERT(date,GETDATE())""")
-    requests = _rows("""SELECT q.id,s.full_name AS name,q.request_type AS status FROM student_requests q
-        JOIN students s ON s.id=q.student_id WHERE q.status='PENDING' ORDER BY q.created_at DESC,q.id DESC""")
+        FROM tuition_invoices WHERE status NOT IN ('PAID','CANCELLED') AND due_date<:as_of""", {'as_of': as_of})
+    requests = _rows("""SELECT CONCAT('leave-',q.id) AS id,s.full_name AS name,
+        CASE WHEN q.request_type='LEAVE' THEN N'Xin nghỉ' ELSE N'Bảo lưu' END AS status
+        FROM student_requests q JOIN students s ON s.id=q.student_id WHERE q.status='PENDING'
+        UNION ALL SELECT CONCAT('registration-',q.id),s.full_name,N'Đăng ký lớp'
+        FROM portal_course_registrations q JOIN students s ON s.id=q.student_id WHERE q.status='PENDING'
+        UNION ALL SELECT CONCAT('payment-',q.id),s.full_name,N'Xác nhận học phí'
+        FROM portal_payment_requests q JOIN tuition_invoices i ON i.id=q.invoice_id
+        JOIN students s ON s.id=i.student_id WHERE q.status='PENDING'""")
     recent = _rows("SELECT TOP 8 id,title AS text,created_at FROM notifications WHERE recipient_user_id=:user ORDER BY created_at DESC,id DESC", {"user": actor.id})
-    alert = _one("SELECT TOP 1 title,detail FROM ai_alerts WHERE status='NEW' AND alert_type='DEBT_RISK' ORDER BY created_at DESC,id DESC")
-    return _json({"students": students, "classes": [{"id": r["id"], "name": r["name"], "teacher": r["teacher"],
+    alert = _one("SELECT TOP 1 title,detail FROM ai_alerts WHERE source<>'SEED' AND status='NEW' AND alert_type='DEBT_RISK' ORDER BY created_at DESC,id DESC")
+    return _json({"students": students, 'dataSource': source_status(), 'dataAsOf': report_as_of(), "classes": [{"id": r["id"], "name": r["name"], "teacher": r["teacher"],
         "room": r["room"], "time": f"{r['start_time'].strftime('%H:%M')}–{r['end_time'].strftime('%H:%M')}",
         "size": f"{r['size']}/{r['max_students']}", "done": bool(r["done"])} for r in today_classes],
         "overdue": overdue["amount"], "overdueStudents": overdue["students"],
-        "requests": [{**r, "status": "Xin nghỉ" if r["status"] == "LEAVE" else "Bảo lưu"} for r in requests],
+        "requests": requests,
         "recent": [{"id": r["id"], "icon": "chat", "text": r["text"], "time": _fmt(r["created_at"])} for r in recent],
         "alert": dict(alert) if alert else None})
 
 
 def proposals(*, actor):
     rows = _rows("""SELECT id,title,detail,confidence_percent,status,source,recommendation_json FROM ai_alerts
-        WHERE status IN ('NEW','ACKNOWLEDGED') AND alert_type IN ('ENROLLMENT_RECOMMENDATION','REENROLLMENT_RISK','DROPOUT_RISK')
+        WHERE source<>'SEED' AND status IN ('NEW','ACKNOWLEDGED') AND alert_type IN ('ENROLLMENT_RECOMMENDATION','REENROLLMENT_RISK','DROPOUT_RISK')
         ORDER BY created_at DESC,id DESC""")
     return _json({"items": [{"id": str(r["id"]), "title": r["title"], "why": r["detail"], "conf": r["confidence_percent"],
         "source": r["source"], "state": "accepted" if r["status"] == "ACKNOWLEDGED" else "open"} for r in rows]})
@@ -597,21 +596,38 @@ def review_alert(alert_id, payload, *, actor, ip_address):
 
 @_transaction
 def remind_tuition(alert_id, *, actor, ip_address):
-    row = _one("SELECT id,student_id,title,detail FROM ai_alerts WITH(UPDLOCK,HOLDLOCK) WHERE id=:id AND alert_type='DEBT_RISK'", {"id": alert_id})
+    row = _one("""SELECT a.id,a.student_id,a.title,a.detail,s.student_code,s.full_name
+        FROM ai_alerts a WITH(UPDLOCK,HOLDLOCK) JOIN students s ON s.id=a.student_id
+        WHERE a.id=:id AND a.alert_type='DEBT_RISK'""", {"id": alert_id})
     if row is None:
         raise NotFoundError("Không tìm thấy cảnh báo học phí")
-    recipients = _rows("""SELECT u.id FROM users u WHERE u.status='ACTIVE' AND u.deleted_at IS NULL AND
-        (EXISTS(SELECT 1 FROM students s WHERE s.id=:student AND s.user_id=u.id)
-        OR EXISTS(SELECT 1 FROM student_user_links l WHERE l.student_id=:student AND l.user_id=u.id AND l.can_view=1))""", {"student": row["student_id"]})
+    from app.services.recipient_accounts_service import coverage
+    plan = coverage([row['student_id']])
+    recipients = plan['students'][0]['recipientIds']
     if not recipients:
-        raise ConflictError("Học viên chưa có tài khoản hoặc phụ huynh được liên kết để nhận thông báo")
+        raise ConflictError('Học viên chưa có tài khoản nhận thông báo hoạt động. Hãy cấp hoặc kiểm tra tài khoản trước khi nhắc học phí.',
+                            errors={'recipientCoverage': plan})
+    content = f"{row['full_name']} ({row['student_code']}): {row['detail']}"
+    created = 0
     for recipient in recipients:
-        db.session.execute(text("""INSERT INTO notifications(recipient_user_id,notification_type,title,content,created_by)
-            VALUES(:user,'TUITION',:title,:content,:actor)"""), {"user": recipient["id"], "title": row["title"], "content": row["detail"], "actor": actor.id})
+        existing = _one("""SELECT TOP 1 id FROM notifications WITH(UPDLOCK,HOLDLOCK)
+            WHERE recipient_user_id=:user AND notification_type='TUITION' AND title=:title AND content=:content AND is_read=0
+            ORDER BY id DESC""", {'user': recipient, 'title': row['title'], 'content': content})
+        if existing:
+            notification_id = existing['id']
+        else:
+            notification_id = _scalar("""INSERT INTO notifications(recipient_user_id,notification_type,title,content,created_by)
+                OUTPUT INSERTED.id VALUES(:user,'TUITION',:title,:content,:actor)""",
+                {'user': recipient, 'title': row['title'], 'content': content, 'actor': actor.id})
+            created += 1
+        if not _one("SELECT id FROM notification_deliveries WHERE notification_id=:id AND channel='IN_APP'", {'id': notification_id}):
+            db.session.execute(text("""INSERT INTO notification_deliveries(notification_id,channel,status,attempt_count,delivered_at)
+                VALUES(:id,'IN_APP','SENT',1,SYSDATETIMEOFFSET())"""), {'id': notification_id})
     db.session.execute(text("UPDATE ai_alerts SET status='ACKNOWLEDGED',reviewed_by=:actor,reviewed_at=SYSDATETIMEOFFSET() WHERE id=:id"),
         {"id": alert_id, "actor": actor.id})
     _audit("ai_alerts", alert_id, {"action": "tuition_reminder", "recipient_count": len(recipients)}, actor, ip_address, update=True)
-    return {"recipient_count": len(recipients), "channel": "IN_APP"}
+    return {"recipient_count": len(recipients), "created_count": created,
+            "already_unread_count": len(recipients)-created, "channel": "IN_APP", "delivery_status": "SENT"}
 
 
 @_transaction
@@ -658,7 +674,7 @@ def process_due_announcements(*, limit=100):
 
 def _forecast_points(scope, metric=None):
     run = _one("""SELECT TOP 1 id,model_name,model_version,source,completed_at FROM ai_forecast_runs
-        WHERE scope=:scope AND status='COMPLETED' ORDER BY completed_at DESC,id DESC""", {"scope": scope})
+        WHERE source<>'SEED' AND scope=:scope AND status='COMPLETED' ORDER BY completed_at DESC,id DESC""", {"scope": scope})
     if run is None:
         return None, []
     rows = _rows("""SELECT p.*,COALESCE(c.name,g.name) AS dimension,s.full_name AS student_name,s.student_code
@@ -697,11 +713,11 @@ def dropout(*, actor):
     count = _scalar("SELECT COUNT(*) FROM students WHERE status='DROPPED'")
     students = _scalar("SELECT COUNT(*) FROM students")
     risk = _rows("""SELECT a.id,s.student_code,s.full_name AS name,a.detail AS why,a.severity,a.status FROM ai_alerts a
-        JOIN students s ON s.id=a.student_id WHERE a.alert_type='DROPOUT_RISK' AND a.status IN ('NEW','ACKNOWLEDGED')
+        JOIN students s ON s.id=a.student_id WHERE a.alert_type='DROPOUT_RISK' AND a.source<>'SEED' AND a.status IN ('NEW','ACKNOWLEDGED')
         ORDER BY a.created_at DESC,a.id DESC""")
     return _json({"count": count, "students": students, "rate": round(100*count/students, 1) if students else 0,
         "items": [{**r, "level": "Cao" if r["severity"] == "HIGH" else "Trung bình"} for r in risk],
-        "resolved": _scalar("SELECT COUNT(*) FROM ai_alerts WHERE alert_type='DROPOUT_RISK' AND status='RESOLVED'")})
+        "resolved": _scalar("SELECT COUNT(*) FROM ai_alerts WHERE source<>'SEED' AND alert_type='DROPOUT_RISK' AND status='RESOLVED'")})
 
 
 def forecast(scope, *, actor):
@@ -715,6 +731,8 @@ def forecast(scope, *, actor):
 
 
 def _admissions_data(actor):
+    from app.services import ai_service
+
     retention_data = retention(actor=actor)
     dropout_data = dropout(actor=actor)
     completed = int(retention_data["counts"]["completed"])
@@ -740,16 +758,37 @@ def _admissions_data(actor):
     data["summary"] = {"completed": completed, "reenrolled": reenrolled, "unregistered": completed-reenrolled,
         "retentionRate": retention_rate, "dropoutCount": dropout_data["count"], "dropoutRate": dropout_data["rate"],
         "dropoutRisk": len(dropout_data["items"]), "resolved": dropout_data["resolved"]}
+    context = ai_service.admissions_context()
+    data["DATA_STATUS"] = {**context["status"], "completed_enrollments": completed}
+    data["ENROLLMENT_HISTORY"] = [
+        {"label": row["month"][5:7] + '/' + row["month"][:4], "value": row["value"], "color": colors[2]}
+        for row in context["history"]]
+    # Descriptive evidence per originating course, using dated completed enrollments.
+    by_course = _rows("""SELECT c.name,COUNT(*) AS completed,SUM(q.reenrolled) AS reenrolled
+        FROM (SELECT student_id,course_id,MAX(reenrolled) AS reenrolled FROM
+            (SELECT e.student_id,cl.course_id,
+                CASE WHEN EXISTS(SELECT 1 FROM class_enrollments n
+                    WHERE n.student_id=e.student_id AND n.id<>e.id AND n.enrolled_date>e.left_date)
+                    THEN 1 ELSE 0 END AS reenrolled
+                FROM class_enrollments e JOIN classes cl ON cl.id=e.class_id
+                WHERE e.status='COMPLETED' AND e.left_date IS NOT NULL) observed
+            GROUP BY student_id,course_id) q
+        JOIN courses c ON c.id=q.course_id GROUP BY c.id,c.name ORDER BY c.name""")
+    data["REENROLL"] = [{"label": row["name"], "value": round(100*row["reenrolled"]/row["completed"], 1),
+                        "color": colors[0]} for row in by_course]
+    published = []
     for scope, tab, caption in (("COURSE", "khoa", "Khóa tiếp theo"), ("MONTH", "thang", "Tháng tiếp theo"), ("YEAR", "nam", "Năm tiếp theo")):
         run, points = _forecast_points(scope)
         enroll = [p for p in points if p["metric_code"] == "ENROLLMENT_COUNT"]
         if run and enroll:
+            published.append(scope)
             confidence = [float(p["confidence_percent"]) for p in enroll if p["confidence_percent"] is not None]
             data["FORECASTS"].append({"tab": tab, "caption": caption, "value": f"{sum(p['predicted_value'] for p in enroll):g} học viên",
                 "delta": "", "ai": run["model_name"], "conf": round(sum(confidence)/len(confidence)) if confidence else None, "accent": colors[0]})
         if scope == "COURSE":
             data["COURSE_FORECAST"] = [{"name": p["dimension"] or "—", "now": "—", "rate": "—", "fresh": "—", "pred": p["predicted_value"],
-                "classes": "—", "trust": "Cao" if (p["confidence_percent"] or 0) >= 80 else "Trung bình"} for p in enroll]
+                "classes": "—", "trust": "Chưa xác thực" if p["confidence_percent"] is None else
+                    "Cao" if p["confidence_percent"] >= 80 else "Trung bình"} for p in enroll]
         key = "MONTHS" if scope == "MONTH" else "YEAR" if scope == "YEAR" else None
         if key:
             data[key] = [{"label": _fmt(p["period_start"]), "value": p["predicted_value"], "color": colors[2]} for p in enroll]
@@ -758,4 +797,5 @@ def _admissions_data(actor):
                 basis = json.loads(point["basis_json"])
                 if isinstance(basis, dict):
                     data["BASIS"].extend({"t": str(k), "d": str(v)} for k, v in basis.items())
+    data["DATA_STATUS"]["published_scopes"] = published
     return _json(data)

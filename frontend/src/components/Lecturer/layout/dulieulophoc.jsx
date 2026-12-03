@@ -31,8 +31,5 @@ export function CungCapLopHoc({ children }) {
     );
   }
   if (!classes) return <p className="lc-pad" role="status">Đang tải lớp học…</p>;
-  if (!classes.length) {
-    return <div className="lc-pad">Bạn chưa được phân công lớp học nào. <a href="/login">Quay lại đăng nhập</a></div>;
-  }
   return <NguCanhLopHoc.Provider value={classes}>{children}</NguCanhLopHoc.Provider>;
 }

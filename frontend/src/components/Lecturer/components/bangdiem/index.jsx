@@ -90,7 +90,7 @@ export default function BangDiem() {
   return (
     <div className="u-page lc-page">
       <Card>
-        <h3>Nhập điểm mới</h3>
+        <h3>{selectedClass.canEdit === false ? 'Bảng điểm của lớp' : 'Nhập điểm mới'}</h3>
         <p className="u-muted lc-section-title">
           Chọn lớp và bài kiểm tra, sau đó chọn cách nhập điểm phù hợp
         </p>
@@ -107,18 +107,19 @@ export default function BangDiem() {
             ))}
           </select>
         </div>
+        {selectedClass.canEdit === false && <p className="lc-info">Bạn có thể xem bảng điểm. Giảng viên phụ trách lớp xác nhận và công bố điểm.</p>}
         <div className="lc-grid lc-grid--three lc-methods">
           <div className="lc-method">
             <FileSpreadsheet size={25} />
             <h3>Nhập trực tiếp</h3>
             <p>Nhập điểm từng học viên trên bảng, điểm Tổng tự tính</p>
-            <Btn to={`/lecturer/bangdiem/nhap?${query}`}>Nhập điểm</Btn>
+            <Btn to={`/lecturer/bangdiem/${selectedClass.canEdit === false ? 'xem' : 'nhap'}?${query}`}>{selectedClass.canEdit === false ? 'Xem bảng điểm' : 'Nhập điểm'}</Btn>
           </div>
           <div className="lc-method">
             <Upload size={25} />
             <h3>Tải file Excel lên</h3>
             <p>Dùng file .xlsx theo mẫu, kiểm tra lỗi trước khi nhập</p>
-            <Btn variant="soft" onClick={() => setUploadOpen(true)}>
+            <Btn variant="soft" disabled={selectedClass.canEdit === false} onClick={() => setUploadOpen(true)}>
               Chọn file
             </Btn>
           </div>
@@ -148,7 +149,7 @@ export default function BangDiem() {
           >
             {gradesRequest.data.map(({ classItem, grade }) => {
               const status = GRADE_STATUS[grade.status];
-              const page = grade.status === "published" ? "xem" : "nhap";
+              const page = grade.status === "published" || classItem.canEdit === false ? "xem" : "nhap";
               const query = new URLSearchParams({ classId: classItem.id, test });
 
               return (
@@ -159,7 +160,7 @@ export default function BangDiem() {
                   <td><Chip tone={status?.tone}>{status?.label}</Chip></td>
                   <td>
                     <Btn variant="soft" to={`/lecturer/bangdiem/${page}?${query}`}>
-                      {status?.action ?? "Tiếp tục nhập"}
+                      {classItem.canEdit === false ? 'Xem bảng điểm' : status?.action ?? "Tiếp tục nhập"}
                     </Btn>
                   </td>
                 </tr>
@@ -227,7 +228,7 @@ export function NhapDiem({ readonly = false }) {
     setHasChanges(false);
   }, [dataRequest.data]);
 
-  const isReadOnly = readonly || grade?.status === "published" || Boolean(grade?.confirmedAt);
+  const isReadOnly = readonly || selectedClass?.canEdit === false || grade?.status === "published" || Boolean(grade?.confirmedAt);
 
   async function saveGrades(status = "draft", silent = false) {
     if (!grade || isReadOnly) return;

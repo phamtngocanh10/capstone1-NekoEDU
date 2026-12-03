@@ -1,13 +1,24 @@
 import apiClient from './client'
+import { isOperationalRecord } from './dataProvenance'
 
 export const getTuition = (params) => apiClient.get('/manager/tuition', { params }).then((response) => response.data)
-export const getTuitionRisks = () => apiClient.get('/manager/tuition/risks').then((response) => response.data)
+export const getTuitionPolicyDraft = (signal) => apiClient.get('/tuition-policies/draft', { signal }).then(({ data }) => data)
+export const getTuitionRisks = () => apiClient.get('/manager/tuition/risks').then(({ data }) => ({
+  ...data, items: Array.isArray(data.items) ? data.items.filter(isOperationalRecord) : [],
+}))
 export const remindTuitionRisk = (id) => apiClient.post(`/manager/tuition/risks/${id}/remind`).then((response) => response.data)
 export const getPayments = (studentId) => apiClient.get(`/manager/students/${studentId}/payments`).then((response) => response.data)
 export const collectPayment = (body) => apiClient.post('/manager/payments', body).then((response) => response.data)
 export const getLedger = () => apiClient.get('/manager/ledger').then((response) => response.data)
 export const addLedgerEntry = (body) => apiClient.post('/manager/ledger', body).then((response) => response.data)
 export const closePayroll = (month) => apiClient.post(`/manager/payroll/${month}/close`).then((response) => response.data)
+export const getPayroll = (month) => apiClient.get('/manager/payroll', { params: { month } }).then(({ data }) => data)
+const staffPayrollUrl = (month, staffId) => `/manager/payroll/${month}/staff/${staffId}`
+export const getStaffPayroll = (month, staffId) => apiClient.get(staffPayrollUrl(month, staffId)).then(({ data }) => data)
+export const updateStaffPayroll = (month, staffId, body) => apiClient.put(staffPayrollUrl(month, staffId), body).then(({ data }) => data)
+export const confirmStaffSession = (month, staffId, sessionId, body) => apiClient.put(`${staffPayrollUrl(month, staffId)}/sessions/${sessionId}`, body).then(({ data }) => data)
+export const approveStaffPayroll = (month, staffId) => apiClient.post(`${staffPayrollUrl(month, staffId)}/approve`).then(({ data }) => data)
+export const payStaffPayroll = (month, staffId, body) => apiClient.post(`${staffPayrollUrl(month, staffId)}/pay`, body).then(({ data }) => data)
 
 export const operationError = (error) => error.response?.data?.message || error.message || 'Không thể kết nối máy chủ'
 export function sqlDate(value) {

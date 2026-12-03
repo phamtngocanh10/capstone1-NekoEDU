@@ -1,0 +1,7 @@
+.ra-panel { margin-top: 12px; padding: 12px; border: 1px solid #c8dfe6; border-radius: 12px; background: #f5fbfd; color: #345565; font-size: 12px; line-height: 1.65; }
+.ra-panel p { margin: 0 0 8px; }
+.ra-panel p:last-child { margin-bottom: 0; }
+.ra-error { color: #a33128; }
+.ra-dialog { padding: 18px 22px; line-height: 1.65; }
+.ra-dialog p { margin: 0 0 14px; }
+.ra-dialog ul { max-height: 260px; overflow: auto; margin: 12px 0; padding-left: 22px; }
