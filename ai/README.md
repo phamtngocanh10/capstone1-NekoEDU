@@ -7,6 +7,8 @@ Từ ngày **26/11/2026**, luồng huấn luyện và mô hình đang phục v�
 - SHA-256: `e88542c3806bf774f5e43870344a786274d1632242840f7a9f85a636b05ecf42`.
 - Nguồn đang hoạt động: `data/actual/manifest.json`; số liệu tháng: `data/actual/finance_monthly.json`.
 - Mô hình đang hoạt động: `models/bundle.json`; báo cáo kiểm thử: `models/training_report.json`.
+- Git lưu bốn tệp phục vụ hiện tại: `models/bundle.json`, `models/training_report.json`, `data/actual/manifest.json` và `data/actual/finance_monthly.json`. Chúng chứa mô hình, kết quả đánh giá, thông tin nguồn và số liệu tổng hợp theo tháng; `.gitattributes` giữ nguyên byte để xác thực checksum trên các hệ điều hành.
+- Workbook gốc, dữ liệu từng học viên, thư mục `runs/`, `outputs/` và bản sao lưu được giữ cục bộ. Huấn luyện lại và các kiểm thử đọc dữ liệu từng học viên cần được cung cấp bộ dữ liệu riêng; kiểm thử runtime dùng được với các tệp phục vụ đã lưu trong Git.
 - Dữ liệu CSV, bản xuất SQL và mô hình cũ đã được chuyển khỏi thư mục hoạt động vào `.local-backups/before-actual-only-.../` để có thể phục hồi. Chúng không được mở bởi lệnh train thông thường và không dùng làm dữ liệu dự phòng.
 - `neko_ai.train` giữ các hàm tính toán phục vụ kiểm thử và trainer mới; lệnh CLI huấn luyện archive cũ đã bị khóa.
 

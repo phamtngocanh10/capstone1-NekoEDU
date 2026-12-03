@@ -1,0 +1,5 @@
+# Preserve the exact serving artifacts so checksum validation works on every OS.
+models/bundle.json -text whitespace=cr-at-eol
+models/training_report.json -text whitespace=cr-at-eol
+data/actual/manifest.json -text whitespace=cr-at-eol
+data/actual/finance_monthly.json -text whitespace=cr-at-eol

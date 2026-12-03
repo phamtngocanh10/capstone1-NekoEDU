@@ -4,7 +4,11 @@ __pycache__/
 .local-backups/
 data/processed/
 data/operational/
-data/actual/
+data/actual/*
+!data/actual/manifest.json
+!data/actual/finance_monthly.json
 runs/
-models/
+models/*
+!models/bundle.json
+!models/training_report.json
 outputs/
