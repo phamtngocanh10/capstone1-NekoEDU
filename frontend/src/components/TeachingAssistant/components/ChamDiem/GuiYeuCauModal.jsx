@@ -28,7 +28,7 @@ const parseVietnamDateTime = (value) =>
 export default function RequestGradingModal({ onClose, initialClassId = '', onSuccess }) {
   const { data, reloadData } = useAssistant();
   const [form, setForm] = useState({
-    classId: initialClassId,
+    classId: String(initialClassId),
     assessmentId: '',
     startAt: '',
     endAt: '',
@@ -73,8 +73,8 @@ export default function RequestGradingModal({ onClose, initialClassId = '', onSu
     setForm((previousData) => ({
       ...previousData,
       assessmentId,
-      startAt: start ? inputDateTime(new Date(Math.ceil(start / 60000) * 60000)) : '',
-      endAt: inputDateTime(assessment?.closesAt),
+      startAt: (!form.assessmentId && previousData.startAt) || (start ? inputDateTime(new Date(Math.ceil(start / 60000) * 60000)) : ''),
+      endAt: (!form.assessmentId && previousData.endAt) || inputDateTime(assessment?.closesAt),
     }));
     setError('');
   }
@@ -176,7 +176,6 @@ export default function RequestGradingModal({ onClose, initialClassId = '', onSu
             required
             value={form.startAt}
             onChange={(event) => changeField('startAt', event.target.value)}
-            disabled={!selectedAssessment}
             min={inputDateTime(selectedAssessment?.opensAt)}
             max={inputDateTime(selectedAssessment?.closesAt)}
           />
@@ -187,7 +186,6 @@ export default function RequestGradingModal({ onClose, initialClassId = '', onSu
             required
             value={form.endAt}
             onChange={(event) => changeField('endAt', event.target.value)}
-            disabled={!selectedAssessment}
             min={form.startAt || inputDateTime(selectedAssessment?.opensAt)}
             max={inputDateTime(selectedAssessment?.closesAt)}
           />

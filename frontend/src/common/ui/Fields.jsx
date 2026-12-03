@@ -13,13 +13,25 @@ function Shell({ label, required, full, hint, htmlFor, children }) {
   )
 }
 
+function openDateTimePicker(event) {
+  const input = event.currentTarget.querySelector("input");
+  if (!input || input.disabled) return;
+  input.focus();
+  // Mở lịch khi bấm vào ô, thay vì chỉ bấm biểu tượng lịch.
+  try {
+    input.showPicker?.();
+  } catch {
+    input.focus();
+  }
+}
+
 export function TextField({ label, icon: Icon, required, full, hint, error, trailing, small, onControlClick, ...input }) {
   const id = useId()
   return (
     <Shell label={label} required={required} full={full} hint={hint} htmlFor={id}>
       <div
         className={['u-control', error && 'u-control--error', small && 'u-control--sm'].filter(Boolean).join(' ')}
-        onClick={onControlClick}
+        onClick={onControlClick ?? (input.type === 'datetime-local' ? openDateTimePicker : undefined)}
       >
         {Icon && <Icon size={16} />}
         <input id={id} {...input} />

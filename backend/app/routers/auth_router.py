@@ -63,6 +63,15 @@ def change_password(payload):
     return auth_controller.change_password(payload)
 
 
+@router.route("/password/session", methods=["PATCH"])
+@auth_required()
+@router.arguments(ChangePasswordSchema)
+@router.response(200, LoginResponseSchema)
+def change_password_session(payload):
+    """Change the password and replace the current access token."""
+    return auth_controller.change_password_session(payload)
+
+
 @router.route("/profile", methods=["PUT"])
 @auth_required()
 @router.arguments(ProfileUpdateSchema)

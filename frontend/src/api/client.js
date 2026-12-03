@@ -22,7 +22,8 @@ apiClient.interceptors.response.use(
     if (axios.isCancel(error) || error.code === 'ERR_CANCELED') {
       return Promise.reject(error);
     }
-    if (error.response?.status === 401) {
+    const currentToken = localStorage.getItem("access_token");
+    if (error.response?.status === 401 && (!currentToken || error.config?.headers?.Authorization === `Bearer ${currentToken}`)) {
       localStorage.removeItem("access_token");
       localStorage.removeItem("neko-auth-user");
       if (window.location.pathname !== "/login") {

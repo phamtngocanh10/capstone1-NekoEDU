@@ -34,10 +34,8 @@ export async function getProfile() {
 }
 
 export async function changePassword({ currentPassword, newPassword }) {
-  await apiClient.patch('/auth/password', {
+  const { data } = await apiClient.patch('/auth/password/session', {
     current_password: currentPassword, new_password: newPassword, confirm_password: newPassword,
   })
-  localStorage.removeItem('access_token')
-  localStorage.removeItem('neko-auth-user')
-  return { requiresLogin: true }
+  localStorage.setItem('access_token', data.access_token)
 }

@@ -7,6 +7,7 @@ import { getPageInfo } from './menu';
 import Sidebar from './ThanhBen';
 import GlobalSearch from './TimKiemChung';
 import NotificationMenu from './MenuThongBao';
+import { PasswordDialog } from '../../Manager/components/ThongTinCaNhan/ChangePasswordModal';
 import AccountMenu from './MenuTaiKhoan';
 import '../../../styles/student-parent.css';
 
@@ -21,6 +22,7 @@ function StudentShell() {
     toastMessage,
     clearToast,
   } = useStudentParent();
+  const [passwordOpen, setPasswordOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { pathname } = useLocation();
   const pageInfo = getPageInfo(pathname, student, data.taiKhoan);
@@ -82,7 +84,7 @@ function StudentShell() {
             </button>
             <GlobalSearch />
             <NotificationMenu />
-            <AccountMenu />
+            <AccountMenu onChangePassword={() => setPasswordOpen(true)} />
           </div>
         </header>
         <main className="app-main">
@@ -111,6 +113,7 @@ function StudentShell() {
           <Outlet />
         </main>
       </div>
+      {passwordOpen && <PasswordDialog onClose={() => setPasswordOpen(false)} notify={notify} />}
       {toastMessage && <Toast key={toastMessage} message={toastMessage} onDone={clearToast} />}
     </div>
   );

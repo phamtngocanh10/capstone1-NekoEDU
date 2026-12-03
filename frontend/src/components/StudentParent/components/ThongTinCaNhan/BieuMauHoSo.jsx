@@ -11,7 +11,7 @@ import {
   Users,
 } from 'lucide-react';
 import { Btn, Card, CardHead, Chip, TextField, TextAreaField } from '../../../../common/ui';
-import DemoPasswordModal from './DoiMatKhauMau';
+import { PasswordDialog } from '../../../Manager/components/ThongTinCaNhan/ChangePasswordModal';
 
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 const MAX_AVATAR_SIZE = 1024 * 1024;
@@ -241,7 +241,7 @@ export default function ProfileForm({ account, saveProfile, notify }) {
         </Card>
       </div>
       {isPasswordModalOpen && (
-        <DemoPasswordModal onClose={() => setIsPasswordModalOpen(false)} notify={notify} />
+        <PasswordDialog onClose={() => setIsPasswordModalOpen(false)} notify={notify} />
       )}
     </>
   );

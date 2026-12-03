@@ -14,18 +14,6 @@ function toDisplayDateTime(value) {
   return `${date.split("-").reverse().join("/")} · ${time}`;
 }
 
-function openDateTimePicker(event) {
-  const input = event.currentTarget.querySelector("input");
-  if (!input || input.disabled) return;
-  input.focus();
-  // Mở lịch khi bấm vào ô, thay vì chỉ bấm biểu tượng lịch.
-  try {
-    input.showPicker?.();
-  } catch {
-    input.focus();
-  }
-}
-
 export const toShort = (s) =>
   s.replace(/^(\d{2}\/\d{2})\/\d{4} · (\d{2}:\d{2})$/, "$1 $2");
 
@@ -115,7 +103,6 @@ export default function ThietLapModal({ course, courses = [], onSubmit, onClose 
             label="Mở lúc"
             type="datetime-local"
             value={open}
-            onControlClick={openDateTimePicker}
             onChange={(e) => setOpen(e.target.value)}
           />
           <TextField
@@ -123,7 +110,6 @@ export default function ThietLapModal({ course, courses = [], onSubmit, onClose 
             type="datetime-local"
             min={open}
             value={close}
-            onControlClick={openDateTimePicker}
             onChange={(e) => setClose(e.target.value)}
           />
           <RadioChips
@@ -143,7 +129,6 @@ export default function ThietLapModal({ course, courses = [], onSubmit, onClose 
             full
             disabled={mode !== "timed"}
             value={release}
-            onControlClick={openDateTimePicker}
             onChange={(e) => setRelease(e.target.value)}
           />
           <div className="u-field u-field--full" style={{ gap: 10 }}>

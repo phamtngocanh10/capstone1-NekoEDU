@@ -50,6 +50,22 @@ def test_user_changes_password_and_all_old_tokens_are_invalidated(
         assert "password_hash" not in audit.new_data
 
 
+def test_change_password_session_replaces_only_the_callers_token(client, users, auth_header):
+    old_header = auth_header(users["lecturer"])
+    payload = {
+        "current_password": DEFAULT_PASSWORD,
+        "new_password": NEW_PASSWORD,
+        "confirm_password": NEW_PASSWORD,
+    }
+    response = client.patch(CHANGE_URL + "/session", headers=old_header, json=payload)
+    assert response.status_code == 200
+    new_header = {"Authorization": "Bearer " + response.get_json()["access_token"]}
+    assert client.get(ME_URL, headers=old_header).status_code == 401
+    profile = client.get(ME_URL, headers=new_header)
+    assert profile.status_code == 200
+    assert profile.get_json()["username"] == "gv01"
+
+
 def test_change_password_rejects_wrong_current_password(client, users, auth_header):
     res = client.patch(
         CHANGE_URL,

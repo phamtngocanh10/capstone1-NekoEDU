@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { Lock, Eye, EyeOff, CircleCheck, CircleAlert } from 'lucide-react'
 import Modal from '../../../../common/Modal'
 import Button from '../../../../common/Button'
@@ -52,8 +51,11 @@ function PasswordField({ label, value, onChange, placeholder, autoComplete }) {
 }
 
 export default function ChangePasswordModal({ onClose, onChangePassword }) {
-  const navigate = useNavigate()
   const { notify } = useManager()
+  return <PasswordDialog onClose={onClose} onChangePassword={onChangePassword} notify={notify} />
+}
+
+export function PasswordDialog({ onClose, onChangePassword = changePassword, notify }) {
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -75,11 +77,9 @@ export default function ChangePasswordModal({ onClose, onChangePassword }) {
 
     setLoading(true)
     try {
-      const savePassword = onChangePassword ?? changePassword
-      const result = await savePassword({ currentPassword: current, newPassword: next })
+      await onChangePassword({ currentPassword: current, newPassword: next })
       notify('Đã cập nhật mật khẩu thành công')
       onClose()
-      if (result?.requiresLogin) navigate('/login', { replace: true })
     } catch (err) {
       setError(err.response?.data?.message ?? err.message ?? 'Không đổi được mật khẩu, vui lòng thử lại.')
     } finally {

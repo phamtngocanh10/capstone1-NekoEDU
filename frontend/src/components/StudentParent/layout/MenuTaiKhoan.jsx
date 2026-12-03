@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LogOut, User } from 'lucide-react';
+import { KeyRound, LogOut, User } from 'lucide-react';
 import useClickOutside from '../../../common/useClickOutside';
 import { useStudentParent } from './NguCanhHocVien';
 import { logoutStudentParent } from '../data/duLieuDangNhap';
 
-export default function AccountMenu() {
+export default function AccountMenu({ onChangePassword }) {
   const { data, notify } = useStudentParent();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
@@ -58,6 +58,12 @@ export default function AccountMenu() {
           >
             <User size={16} />
             Thông tin cá nhân
+          </button>
+          <button className="menu-item" role="menuitem" onClick={() => {
+            setIsOpen(false);
+            onChangePassword();
+          }}>
+            <KeyRound size={16} /> Đổi mật khẩu
           </button>
           <hr />
           <button className="menu-item menu-item--danger" role="menuitem" onClick={logout}>

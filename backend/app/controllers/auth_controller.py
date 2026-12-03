@@ -28,6 +28,11 @@ def logout():
     return "", 204
 
 
+def change_password_session(payload: dict):
+    change_password(payload)
+    return auth_service.session_response(current_user)
+
+
 def change_password(payload: dict):
     auth_service.change_password(
         current_user,

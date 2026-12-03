@@ -53,6 +53,10 @@ def authenticate(identifier: str, password: str, ip_address: str | None) -> dict
     )
     db.session.commit()
 
+    return session_response(user)
+
+
+def session_response(user: User) -> dict:
     expires = current_app.config["JWT_ACCESS_TOKEN_EXPIRES"]
     access_token = create_access_token(
         identity=user,

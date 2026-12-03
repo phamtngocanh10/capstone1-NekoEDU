@@ -8,7 +8,7 @@ import { MENU_ITEMS, getPageInfo } from './danhMucMenu';
 import NotificationMenu from './MenuThongBao';
 import GlobalSearch from './TimKiemChung';
 import AccountMenu from './MenuTaiKhoan';
-import PasswordModal from '../components/ThongTinCaNhan/DoiMatKhauMau';
+import PasswordModal from '../../Manager/components/ThongTinCaNhan/ChangePasswordModal';
 import { getAssistantAccount } from '../data/duLieuTaiKhoan';
 import '../../../styles/assistant-shell.css';
 import '../../../styles/assistant-workflows.css';
