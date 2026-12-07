@@ -3,11 +3,16 @@ import { Check, ChevronDown, Eye, EyeOff } from 'lucide-react'
 
 const optionOf = (option) => (typeof option === 'string' ? { value: option, label: option } : option)
 
-function Shell({ label, required, full, hint, htmlFor, children }) {
+function Shell({ label, required, full, hint, error, htmlFor, children }) {
   return (
     <div className={full ? 'u-field u-field--full' : 'u-field'}>
       {label && <label className="u-field__label" htmlFor={htmlFor}>{label}{required && <b> *</b>}</label>}
       {children}
+      {typeof error === 'string' && error && (
+        <span role="alert" style={{ color: 'var(--danger, #dc2626)', fontSize: 12, marginTop: 2 }}>
+          {error}
+        </span>
+      )}
       {hint && <span className="u-field__hint">{hint}</span>}
     </div>
   )
@@ -16,7 +21,7 @@ function Shell({ label, required, full, hint, htmlFor, children }) {
 export function TextField({ label, icon: Icon, required, full, hint, error, trailing, small, onControlClick, ...input }) {
   const id = useId()
   return (
-    <Shell label={label} required={required} full={full} hint={hint} htmlFor={id}>
+    <Shell label={label} required={required} full={full} hint={hint} error={error} htmlFor={id}>
       <div
         className={['u-control', error && 'u-control--error', small && 'u-control--sm'].filter(Boolean).join(' ')}
         onClick={onControlClick}
@@ -49,7 +54,7 @@ export function SelectField({ label, icon: Icon, options, required, full, hint, 
   const id = useId()
   const choices = options.map(optionOf)
   return (
-    <Shell label={label} required={required} full={full} hint={hint} htmlFor={id}>
+    <Shell label={label} required={required} full={full} hint={hint} error={error} htmlFor={id}>
       <div className={['u-control', error && 'u-control--error', small && 'u-control--sm'].filter(Boolean).join(' ')}>
         {Icon && <Icon size={16} />}
         <select id={id} {...select}>
@@ -67,7 +72,7 @@ export function SelectField({ label, icon: Icon, options, required, full, hint, 
 export function TextAreaField({ label, required, full = true, error, ...area }) {
   const id = useId()
   return (
-    <Shell label={label} required={required} full={full} htmlFor={id}>
+    <Shell label={label} required={required} full={full} error={error} htmlFor={id}>
       <div className={['u-control u-control--area', error && 'u-control--error'].filter(Boolean).join(' ')}>
         <textarea id={id} rows={2} {...area} />
       </div>
@@ -101,7 +106,7 @@ export function RadioChips({ label, options, value, onChange, cols = options.len
 
 export const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
 
-export function DayToggles({ label, value = [], onChange, full = true, shape = 'circle' }) {
+export function DayToggles({ label, value = [], onChange, full = true, shape = 'circle', error, required }) {
   function toggleDay(day) {
     const nextDays = value.includes(day)
       ? value.filter((selectedDay) => selectedDay !== day)
@@ -109,7 +114,7 @@ export function DayToggles({ label, value = [], onChange, full = true, shape = '
     onChange(nextDays)
   }
   return (
-    <Shell label={label} full={full}>
+    <Shell label={label} full={full} error={error} required={required}>
       <div className="u-days">
         {WEEKDAYS.map((day) => (
           <button

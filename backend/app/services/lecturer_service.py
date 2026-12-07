@@ -219,6 +219,17 @@ def session(actor, session_id):
     return next(s for s in sessions(actor,short(s["session_date"])) if s["id"]==str(session_id))
 
 
+def _map_attendance_status(raw_status, note):
+    note_text = note or ""
+    if raw_status == "PRESENT":
+        if note_text.startswith("[Đi trễ] "):
+            return "late", note_text[len("[Đi trễ] "):]
+        return "present", note_text
+    if raw_status == "EXCUSED_ABSENCE":
+        return "excused", note_text
+    return "absent", note_text
+
+
 def attendance(actor, session_id):
     data = attendance_service.list_session_attendances(ident(session_id),actor=actor)
     saved = [r for r in data["items"] if r["attendance"]]
@@ -227,12 +238,91 @@ def attendance(actor, session_id):
     records = []
     for r in saved:
         a = r["attendance"]
-        note = a["note"] or ""
-        late = a["status"]=="PRESENT" and note.startswith("[Đi trễ] ")
-        records.append({"studentId":str(r["student"]["id"]),"status":"late" if late else "present" if a["status"]=="PRESENT" else "absent",
-                        "note":note[len("[Đi trễ] "):] if late else note})
+        ui_status, clean_note = _map_attendance_status(a["status"], a["note"])
+        records.append({
+            "attendanceId": str(a["id"]),
+            "studentId": str(r["student"]["id"]),
+            "status": ui_status,
+            "note": clean_note,
+        })
     return {"classId":str(data["class_id"]),"date":short(data["session_date"]),"records":records,
             "savedAt":max(short(r["attendance"]["recorded_at"]) for r in saved)}
+
+
+def class_attendance_history(actor, class_id):
+    c = scope(actor, class_id)
+    session_rows = rows(
+        """SELECT TOP 20 cs.id, cs.session_date, cs.start_time, cs.end_time, cs.status,
+                  (SELECT COUNT(*) FROM attendances a WHERE a.session_id = cs.id) AS marked_count
+           FROM class_sessions cs
+           WHERE cs.class_id = :cid
+             AND cs.status <> 'CANCELLED'
+             AND (cs.session_date <= CAST(SYSDATETIMEOFFSET() AS date)
+                  OR EXISTS (SELECT 1 FROM attendances a WHERE a.session_id = cs.id))
+           ORDER BY cs.session_date DESC, cs.start_time DESC""",
+        cid=c["id"],
+    )
+    students = roster(actor, c["id"])
+    session_ids = [s["id"] for s in session_rows]
+    att_by_pair = {}
+    if session_ids:
+        placeholders = ",".join(str(int(sid)) for sid in session_ids)
+        for a in rows(
+            f"""SELECT id, session_id, student_id, status, note
+                FROM attendances
+                WHERE session_id IN ({placeholders})"""
+        ):
+            ui_status, clean_note = _map_attendance_status(a["status"], a["note"])
+            att_by_pair[(str(a["student_id"]), str(a["session_id"]))] = {
+                "attendanceId": str(a["id"]),
+                "status": ui_status,
+                "note": clean_note,
+            }
+    sessions_out = [
+        {
+            "id": str(s["id"]),
+            "date": short(s["session_date"]),
+            "label": s["session_date"].strftime("%d/%m"),
+            "time": f"{s['start_time'].strftime('%H:%M')}-{s['end_time'].strftime('%H:%M')}",
+            "status": s["status"],
+            "markedCount": int(s["marked_count"] or 0),
+        }
+        for s in session_rows
+    ]
+    students_out = []
+    for st in students:
+        rec_map = {}
+        present = late = excused = absent = 0
+        for s in sessions_out:
+            rec = att_by_pair.get((st["id"], s["id"]))
+            if rec:
+                rec_map[s["id"]] = rec
+                if rec["status"] == "present":
+                    present += 1
+                elif rec["status"] == "late":
+                    late += 1
+                elif rec["status"] == "excused":
+                    excused += 1
+                else:
+                    absent += 1
+        marked_total = present + late + excused + absent
+        students_out.append({
+            "id": st["id"],
+            "code": st["code"],
+            "name": st["name"],
+            "present": present,
+            "late": late,
+            "excused": excused,
+            "absent": absent,
+            "rate": round(100 * (present + late) / marked_total) if marked_total else None,
+            "records": rec_map,
+        })
+    return {
+        "classId": str(c["id"]),
+        "className": c["name"],
+        "sessions": sessions_out,
+        "students": students_out,
+    }
 
 
 def save_attendance(actor, session_id, payload):
@@ -256,28 +346,35 @@ def persist_attendance(actor, s, payload, eligible):
     if not isinstance(records,list) or any(not isinstance(r,dict) for r in records) or {str(r.get("studentId")) for r in records} != eligible or len(records)!=len(eligible):
         raise AppError("Cần điểm danh đầy đủ và đúng học viên của buổi học",422)
     validated=[]
+    status_map = {
+        "present": "PRESENT",
+        "late": "PRESENT",
+        "excused": "EXCUSED_ABSENCE",
+        "absent": "UNEXCUSED_ABSENCE",
+    }
+    change_reason = str(payload.get("reason") or "").strip()
+    if len(change_reason) > 500:
+        raise AppError("Lý do chỉnh sửa điểm danh tối đa 500 ký tự", 422)
+    effective_reason = change_reason or "Cập nhật từ màn hình điểm danh"
     for item in records:
-        if item.get("status") not in {"present","late","absent"}:
+        if item.get("status") not in status_map:
             raise AppError("Trạng thái điểm danh không hợp lệ",422)
         note=str(item.get("note") or "").strip()
         if item["status"]=="late": note="[Đi trễ] "+note
         if len(note)>255: raise AppError("Ghi chú điểm danh tối đa 255 ký tự (bao gồm nhãn đi trễ)",422)
-        validated.append((ident(item["studentId"]),"PRESENT" if item["status"] in {"present","late"} else "UNEXCUSED_ABSENCE",note))
+        validated.append((ident(item["studentId"]), status_map[item["status"]], note))
     for student_id,status,note in validated:
         old=one("SELECT * FROM attendances WITH(UPDLOCK,HOLDLOCK) WHERE session_id=:session AND student_id=:student",session=session_id,student=student_id)
         if old:
-            # Preserve excused-absence billing semantics when the existing three-way
-            # UI simply edits the note of an already excused absence.
-            if old['status']=='EXCUSED_ABSENCE' and status=='UNEXCUSED_ABSENCE': status='EXCUSED_ABSENCE'
             if old["status"]==status and (old["note"] or "")==note: continue
             hid=run("""INSERT INTO attendance_histories(attendance_id,old_status,new_status,old_note,new_note,changed_by,changed_at,reason)
-                OUTPUT INSERTED.id VALUES(:id,:old,:new,:oldnote,:note,:actor,SYSDATETIMEOFFSET(),N'Cập nhật từ màn hình điểm danh')""",
-                id=old["id"],old=old["status"],new=status,oldnote=old["note"],note=note,actor=actor.id).scalar_one()
+                OUTPUT INSERTED.id VALUES(:id,:old,:new,:oldnote,:note,:actor,SYSDATETIMEOFFSET(),:reason)""",
+                id=old["id"],old=old["status"],new=status,oldnote=old["note"],note=note,actor=actor.id,reason=effective_reason).scalar_one()
             if old["status"]!=status:
                 run("""INSERT INTO tuition_recalculation_requests(attendance_history_id,attendance_id,session_id,student_id,requested_by,requested_at,status)
                     VALUES(:history,:attendance,:session,:student,:actor,SYSDATETIMEOFFSET(),'PENDING')""",history=hid,attendance=old["id"],session=session_id,student=student_id,actor=actor.id)
             run("UPDATE attendances SET status=:status,note=:note WHERE id=:id",status=status,note=note,id=old["id"])
-            audit(actor,"attendances",old["id"],{"status":status,"note":note})
+            audit(actor,"attendances",old["id"],{"status":status,"note":note,"reason":effective_reason})
         else:
             if s["status"]=="COMPLETED": raise ConflictError("Buổi đã hoàn thành; chỉ được sửa bản ghi đã có")
             aid=run("""INSERT INTO attendances(session_id,student_id,status,note,recorded_by,recorded_at) OUTPUT INSERTED.id
@@ -296,7 +393,7 @@ def assessment(actor,class_id,test,create=False):
     if a or not create: return a
     p=one("SELECT TOP 1 * FROM assessment_grading_periods WHERE course_id=:id ORDER BY opens_at DESC,id DESC",id=c["course_id"])
     aid=run("""INSERT INTO assessments(class_id,level_id,assessment_type,title,test_date,score_min,score_max,status,created_by)
-        OUTPUT INSERTED.id VALUES(:cid,:level,:type,:test,:date,0,9,'DRAFT',:actor)""",cid=c["id"],level=c["level_id"],type="END_OF_LEVEL" if "cuối" in test.lower() else "MONTHLY",test=test,date=datetime.now(TZ).date(),actor=actor.id).scalar_one()
+        OUTPUT INSERTED.id VALUES(:cid,:level,:type,:test,:date,0,10,'DRAFT',:actor)""",cid=c["id"],level=c["level_id"],type="END_OF_LEVEL" if "cuối" in test.lower() else "MONTHLY",test=test,date=datetime.now(TZ).date(),actor=actor.id).scalar_one()
     run("INSERT INTO assessment_workflows(assessment_id,class_id,course_id,period_id,display_label) VALUES(:aid,:cid,:co,:pid,:test)",aid=aid,cid=c["id"],co=c["course_id"],pid=p["id"] if p else None,test=test)
     return assessment(actor,class_id,test)
 
@@ -334,14 +431,18 @@ def grades(actor,class_id,test):
     a=assessment(actor,class_id,test)
     students=roster(actor,class_id,a["test_date"] if a else None)
     scores={str(s["student_id"]):s for s in rows("SELECT * FROM assessment_skill_results WHERE assessment_id=:id",id=a["id"])} if a else {}
-    return {"assessmentId":str(a["id"]) if a else None,"test":test,"status":"published" if a and a["status"]=="PUBLISHED" else "pending" if a and a["review_state"] in {"PENDING","CONFIRMED"} else "draft",
+    score_max=float(a["score_max"]) if a and a.get("score_max") is not None else 10.0
+    return {"assessmentId":str(a["id"]) if a else None,"test":test,"scoreMax":score_max,"status":"published" if a and a["status"]=="PUBLISHED" else "pending" if a and a["review_state"] in {"PENDING","CONFIRMED"} else "draft",
             "rows":[{"studentId":s["id"],"name":s["name"],"code":s["code"],"scores":[float(scores[s["id"]][k]) if s["id"] in scores and scores[s["id"]][k] is not None else "" for k in SKILLS],"note":(scores[s["id"]]["note"] or "") if s["id"] in scores else ""} for s in students],
             "updatedAt":short(a["updated_at"]) if a else None,"confirmedAt":short(a["confirmed_at"]) if a else None,"publishedAt":short(a["published_at"]) if a else None,
             "version":bytes(a["version"]).hex() if a and a["version"] else None,
             "source_results": _source_grade_results(class_id)}
 
 
-def validate_scores(items,eligible,complete=False):
+def validate_scores(items,eligible,complete=False,score_max=10):
+    max_val=Decimal(str(score_max if score_max is not None else 10))
+    if max_val<=0 or max_val>10: max_val=Decimal("10")
+    max_label=int(max_val) if max_val==max_val.to_integral_value() else max_val
     if not isinstance(items,list) or len(items)>1000 or any(not isinstance(item,dict) for item in items): raise AppError("Danh sách điểm không hợp lệ",422)
     seen=set(); result=[]
     for row in items:
@@ -356,7 +457,7 @@ def validate_scores(items,eligible,complete=False):
                 parsed.append(None); continue
             try: number=Decimal(str(value))
             except (InvalidOperation,ValueError): raise AppError("Điểm không hợp lệ",422)
-            if not number.is_finite() or number<0 or number>9 or number*2 != (number*2).to_integral_value(): raise AppError("Điểm phải từ 0 đến 9, bước 0.5",422)
+            if not number.is_finite() or number<0 or number>max_val or number*2 != (number*2).to_integral_value(): raise AppError(f"Điểm phải từ 0 đến {max_label}, bước 0.5",422)
             parsed.append(number)
         note=str(row.get("note") or "")
         if len(note)>500: raise AppError("Ghi chú tối đa 500 ký tự",422)
@@ -376,7 +477,7 @@ def save_grades(actor,class_id,test,payload,*,commit=True):
     now=datetime.now(TZ)
     if actor.role.code!=RoleCode.MANAGER and p and (now<p["opens_at"] or (p["auto_lock"] and now>p["closes_at"])): raise ConflictError("Ngoài thời gian nhập điểm do Manager thiết lập")
     eligible={s["id"] for s in roster(actor,class_id,a["test_date"])}
-    validated=validate_scores(payload.get("rows"),eligible,status!="draft")
+    validated=validate_scores(payload.get("rows"),eligible,status!="draft",score_max=a.get("score_max") or 10)
     for sid,values,note in validated:
         params=dict(zip(SKILLS,values)); params.update(aid=a["id"],sid=sid,cid=ident(class_id),note=note,actor=actor.id)
         run("""UPDATE assessment_skill_results SET listening_score=:listening_score,reading_score=:reading_score,speaking_score=:speaking_score,writing_score=:writing_score,note=:note,recorded_by=:actor,updated_at=SYSDATETIMEOFFSET() WHERE assessment_id=:aid AND student_id=:sid;
@@ -688,17 +789,25 @@ def grade_windows(actor):
             a=one("""SELECT TOP 1 a.*,w.review_state,w.confirmed_at FROM assessments a LEFT JOIN assessment_workflows w ON w.assessment_id=a.id
                 WHERE a.class_id=:id ORDER BY a.updated_at DESC,a.id DESC""",id=ident(c["id"]))
             average=one("SELECT AVG(score) AS value FROM assessment_results WHERE assessment_id=:id",id=a["id"]) if a else None
-            progress.append({"id":c["id"],"name":c["name"],"teacher":c["teacher"],"students":c["size"],"test":a['title'] if a else 'Kiểm tra giữa kỳ',"state":"published" if a and a["status"]=="PUBLISHED" else "pending" if a else "empty", "at":local(a["confirmed_at"]) if a and a["confirmed_at"] else "—","avg":f"{average['value']:.1f}" if average and average["value"] is not None else "—"})
+            confirmed_str = "—"
+            if a and a["confirmed_at"]:
+                cat = a["confirmed_at"]
+                confirmed_str = cat.astimezone(TZ).strftime("%d/%m/%Y %H:%M") if hasattr(cat, "astimezone") else local(cat).replace("T", " ")
+            progress.append({"id":c["id"],"name":c["name"],"teacher":c["teacher"],"students":c["size"],"test":a['title'] if a else 'Kiểm tra giữa kỳ',"state":"published" if a and a["status"]=="PUBLISHED" else "pending" if a else "empty", "at":confirmed_str,"avg":f"{average['value']:.1f}" if average and average["value"] is not None else "—"})
             original=source_averages.get(str(c['id']))
             if original and original['min_scale']==original['max_scale']:
                 progress[-1]['sourceAverage']=f"{original['value']:.1f} / {original['max_scale']:g}"
                 progress[-1]['sourceScoreCount']=original['score_count']
         now=datetime.now(TZ)
-        state="notopen" if not p or now<p["opens_at"] else "closed" if now>p["closes_at"] else "closing" if p["closes_at"]-now<timedelta(days=2) else "open"
+        pub_count=sum(r["state"]=="published" for r in progress)
+        if not p:
+            state="closed" if progress and pub_count==len(progress) else ("open" if pub_count>0 else "notopen")
+        else:
+            state="notopen" if now<p["opens_at"] else "closed" if now>p["closes_at"] else "closing" if p["closes_at"]-now<timedelta(days=2) else "open"
         mean_values=[float(r["avg"]) for r in progress if r["avg"]!="—"]
         result.append({"id":group["code"].lower(),"name":group["name"],"meta":f"{len(group_classes)} lớp · {sum(c['size'] for c in group_classes)} học viên",
-          "state":state,"deadline":p["closes_at"].astimezone(TZ).strftime("%d/%m") if p else "—","published":sum(r["state"]=="published" for r in progress),"total":len(progress),"term":p["term_name"] if p else "Chưa thiết lập",
-          "window":f"{local(p['opens_at']).replace('T',' ')} → {local(p['closes_at']).replace('T',' ')}" if p else " → ","opensAt":local(p["opens_at"]) if p else "","closesAt":local(p["closes_at"]) if p else "",
+          "state":state,"deadline":p["closes_at"].astimezone(TZ).strftime("%d/%m") if p else "—","published":pub_count,"total":len(progress),"term":p["term_name"] if p else "Chưa thiết lập",
+          "window":f"{local(p['opens_at']).replace('T',' ')} → {local(p['closes_at']).replace('T',' ')}" if p else "Chưa thiết lập","opensAt":local(p["opens_at"]) if p else "","closesAt":local(p["closes_at"]) if p else "",
           "publishesAt":local(p["publishes_at"]) if p else "","release":"Hẹn giờ "+local(p["publishes_at"]) if p and p["release_mode"]=="SCHEDULED" else "Ngay khi GV xác nhận",
           "remind":bool(p["remind_before_deadline"]) if p else True,"autoLock":bool(p["auto_lock"]) if p else True,"note":"Đóng lúc "+local(p["closes_at"]).replace("T"," ") if p else "Chưa thiết lập thời gian nhập điểm",
           "avg":f"{sum(mean_values)/len(mean_values):.1f}" if mean_values else "—","left":str(max(0,(p["closes_at"]-now).days))+" ngày" if p else "—","accent":{"KINDY":"#43aeb2","KID":"#267dbe","TEEN":"#8b70be"}.get(group["code"],"#267dbe"),"rows":progress})

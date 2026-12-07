@@ -7,7 +7,7 @@ import { ChonLop, LoiDuLieu, DangTai, HocVien, TimKiem, khopTimKiem, useDuLieu, 
 
 export default function NhanXetHocVien() {
   const classes = useLopGiangDay();
-  const [classId, setClassId] = useState(classes[0].id);
+  const [classId, setClassId] = useState(classes[0]?.id || '');
   const [query, setQuery] = useState('');
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [text, setText] = useState('');
@@ -17,6 +17,7 @@ export default function NhanXetHocVien() {
   const selectedClass = classes.find(classItem => classItem.id === classId);
 
   async function loadComments() {
+    if (!classId) return { roster: [], comments: [] };
     const roster = await apiGiangVien.roster(classId);
     const comments = await apiGiangVien.comments(classId);
     return { roster, comments };
@@ -48,6 +49,16 @@ export default function NhanXetHocVien() {
     }
   }
 
+  if (!classes.length) {
+    return (
+      <div className="u-page lc-page">
+        <Card>
+          <p className="lc-empty">Bạn hiện chưa được phân công lớp học nào để ghi nhận xét học viên.</p>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="u-page lc-page">
       <div className="lc-toolbar">
@@ -57,7 +68,17 @@ export default function NhanXetHocVien() {
       {!remote.data && <DangTai error={remote.error} retry={remote.reload} />}
       {remote.data && students.map(student => {
         const comments = remote.data.comments.filter(comment => comment.studentId === student.id);
-        return (
+        if (!classes.length) {
+    return (
+      <div className="u-page lc-page">
+        <Card>
+          <p className="lc-empty">Bạn hiện chưa được phân công lớp học nào để ghi nhận xét học viên.</p>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
           <Card key={student.id}>
             <div className="lc-toolbar">
               <HocVien student={student} />

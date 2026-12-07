@@ -25,7 +25,7 @@ export function MiniStat({ label, value, tone, accent, delta, deltaTone = 'green
   return (
     <div className={`u-mini ${accent ? 'u-mini--accent' : ''}`} style={style}>
       <span className="u-mini__label">{label}</span>
-      <div className="u-mini__row">
+      <div className="u-mini__row" style={{ flexWrap: 'wrap', rowGap: 6 }}>
         <strong className={`u-mini__value ${lg ? 'u-mini__value--lg' : ''}`} style={color}>{value}</strong>
         {delta && <Chip tone={deltaTone}>{delta}</Chip>}
         {children}

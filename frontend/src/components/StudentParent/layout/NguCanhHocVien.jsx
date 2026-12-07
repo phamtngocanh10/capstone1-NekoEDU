@@ -94,6 +94,10 @@ export function StudentParentProvider({ children }) {
     studentPortalApi.reply(maThongBao, { maHocVien: selected.current, noiDung })), [runMutation]);
   const submitCourseReview = useCallback((payload) => runMutation(() =>
     studentPortalApi.review({ ...payload, maHocVien: selected.current })), [runMutation]);
+  const submitLeaveRequest = useCallback((payload) => runMutation(() =>
+    studentPortalApi.leaveRequest({ ...payload, maHocVien: selected.current })), [runMutation]);
+  const submitFeedback = useCallback((payload) => runMutation(() =>
+    studentPortalApi.feedback({ ...payload, maHocVien: selected.current })), [runMutation]);
   const saveProfile = useCallback((payload) => runMutation(() => studentPortalApi.profile(payload)), [runMutation]);
 
   const student = data?.hocVien.find((item) => item.ma === data.maHocVien);
@@ -109,7 +113,8 @@ export function StudentParentProvider({ children }) {
     invoices: student ? getInvoices(data, student.ma) : [],
     notifications: student ? getNotifications(data, student.ma) : [],
     selectStudent, notify, toastMessage, clearToast, registerCourse, payInvoice,
-    markNotificationRead, markAllNotificationsRead, sendNotificationFeedback, submitCourseReview, saveProfile };
+    markNotificationRead, markAllNotificationsRead, sendNotificationFeedback, submitCourseReview,
+    submitLeaveRequest, submitFeedback, saveProfile };
   return (
     <StudentParentContext.Provider value={context}>
       {!data ? <StudentPortalStatus loading={loading} title="Chưa tải được thông tin học viên" description={error} onRetry={retry} />

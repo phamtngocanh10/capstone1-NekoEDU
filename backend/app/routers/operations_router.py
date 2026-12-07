@@ -27,6 +27,7 @@ for path, name in [
     ("/manager/announcements/options", "announcement_options"),
     ("/manager/announcements/<int:announcement_id>", "announcement_detail"),
     ("/manager/dashboard", "dashboard"),
+    ("/manager/reports/summary", "reports_summary"),
     ("/manager/admissions/forecast/<string:scope>", "forecast"),
     ("/manager/admissions/retention", "retention"),
     ("/manager/admissions/dropout", "dropout"),

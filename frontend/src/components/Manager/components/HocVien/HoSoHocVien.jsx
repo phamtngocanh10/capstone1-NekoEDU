@@ -1,22 +1,59 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useParams, useNavigate } from 'react-router-dom'
 import { Avatar, BackLink, Btn, Card, CardHead, Chip, InfoGrid, MiniStat } from '../../../../common/ui'
 import { usePageHeader, useManager } from '../../layout/ManagerContext'
 import { getManagedStudent } from '../../../../api/students'
+import { getStudentAiEvaluation } from '../../../../api/ai'
 import { apiError } from '../KhoaHoc/data'
+import StudentAiEvaluationCard from './StudentAiEvaluationCard'
 
 export default function HoSoHocVien() {
   const { studentId } = useParams()
   const { state } = useLocation()
   const navigate = useNavigate()
-  usePageHeader('Hồ sơ học viên', 'Thông tin cá nhân, liên hệ và tiến độ học tập')
+  usePageHeader('Hồ sơ học viên', 'Thông tin cá nhân, liên hệ, tiến độ học tập và đánh giá duy trì')
   const { notify } = useManager()
   const [student, setStudent] = useState(null)
+  const [aiState, setAiState] = useState({ loading: true, data: null, error: '' })
+
+  const loadAll = useCallback((signal) => {
+    setAiState((prev) => ({ ...prev, loading: true, error: '' }))
+    getManagedStudent(studentId)
+      .then((item) => {
+        if (!signal?.aborted) setStudent(item)
+      })
+      .catch((error) => {
+        if (!signal?.aborted) notify(apiError(error))
+      })
+
+    getStudentAiEvaluation(studentId, signal)
+      .then((evalData) => {
+        if (!signal?.aborted) setAiState({ loading: false, data: evalData, error: '' })
+      })
+      .catch((error) => {
+        if (!signal?.aborted) setAiState((prev) => ({ loading: false, data: prev.data, error: apiError(error) }))
+      })
+  }, [studentId, notify])
+
   useEffect(() => {
-    let active = true
-    getManagedStudent(studentId).then((item) => { if (active) setStudent(item) }).catch((error) => notify(apiError(error)))
-    return () => { active = false }
-  }, [studentId])
+    const controller = new AbortController()
+    loadAll(controller.signal)
+
+    // Tự động làm mới điểm đánh giá khi quay lại trang sau khi cập nhật điểm danh hoặc thu học phí
+    const handleFocus = () => {
+      if (document.visibilityState === 'visible') {
+        loadAll(controller.signal)
+      }
+    }
+    window.addEventListener('focus', handleFocus)
+    document.addEventListener('visibilitychange', handleFocus)
+    return () => {
+      controller.abort()
+      window.removeEventListener('focus', handleFocus)
+      document.removeEventListener('visibilitychange', handleFocus)
+    }
+  }, [loadAll])
+
   const backTo = state?.backTo ?? '/hocvien'
 
   if (!student) return null
@@ -60,19 +97,58 @@ export default function HoSoHocVien() {
         </MiniStat>
       </div>
 
+      <StudentAiEvaluationCard
+        evaluation={aiState.data}
+        loading={aiState.loading}
+        error={aiState.error}
+        onRefresh={() => loadAll()}
+      />
+
       <Card>
         <CardHead title="Lịch sử điểm danh gần đây">
           <div className="att-legend">
             <span><i className="u-dot u-dot--green" />Có mặt</span>
-            <span><i className="u-dot u-dot--red" />Vắng</span>
+            <span><i className="u-dot u-dot--red" />Vắng / Đi trễ</span>
           </div>
         </CardHead>
         <div className="att-grid">
-          {student.attendance.map(([date, label, late]) => (
-            <div key={date} className={late ? 'att-tile is-late' : 'att-tile'}><b>{date}</b><span>{label}</span></div>
+          {student.attendance.map(([date, label, late], idx) => (
+            <div key={`${date}-${idx}`} className={late ? 'att-tile is-late' : 'att-tile'}><b>{date}</b><span>{label}</span></div>
           ))}
         </div>
         <p className="u-faint" style={{ marginTop: 18, fontSize: 11.5 }}>{student.attendance.length} buổi gần nhất · Lớp {student.className}</p>
+      </Card>
+
+      <Card>
+        <CardHead
+          title="Nhận xét của giảng viên"
+          sub="Ghi nhận quá trình học tập, thái độ trên lớp và tiến bộ của học viên"
+        />
+        {Array.isArray(student.comments) && student.comments.length > 0 ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {student.comments.map((item) => (
+              <div
+                key={item.id}
+                style={{
+                  padding: '12px 14px',
+                  borderRadius: 10,
+                  border: '1px solid var(--border)',
+                  background: 'var(--surface-raised)',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
+                  <strong>{item.author}</strong>
+                  <span className="u-faint" style={{ fontSize: 12 }}>
+                    Lớp {item.className} · {item.date}
+                  </span>
+                </div>
+                <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{item.content}</p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="u-faint" style={{ margin: 0 }}>Chưa có nhận xét nào từ giảng viên cho học viên này.</p>
+        )}
       </Card>
     </div>
   )

@@ -27,8 +27,8 @@ function getInvoiceDetails(data, student, invoice) {
       ['Giảm trừ học phí', formatCurrency(amounts.discount)],
     ] : []),
     ['Học phí phải đóng', formatCurrency(amounts.total)],
-    ['Đã đóng', formatCurrency(amounts.paid)],
-    ['Còn phải đóng', formatCurrency(amounts.remaining)],
+    ['Đã đóng', `${formatCurrency(amounts.paid)}${Number(invoice.soDotDaDong || 0) > 0 ? ` (${invoice.soDotDaDong} đợt)` : ''}`],
+    ['Số dư còn phải đóng', formatCurrency(amounts.remaining)],
     ['Hạn thanh toán', formatDate(invoice.hanThanhToan)],
     [
       'Ngày thanh toán',
@@ -96,7 +96,7 @@ export default function InvoiceDetails() {
             </div>
           ))}
         </dl>
-        <p className="sp-muted">Khoản đã thu được cập nhật sau khi trung tâm xác nhận thanh toán.</p>
+        <p className="sp-muted">Khoản đã thu được cập nhật sau khi trung tâm xác nhận thanh toán. Cổng trực tuyến áp dụng thanh toán 1 lần toàn bộ số dư còn lại; trường hợp cần chia nhiều đợt, vui lòng liên hệ quầy giáo vụ trung tâm.</p>
         {error && (
           <p className="sp-error" role="alert">
             {error}

@@ -51,7 +51,7 @@ export default function FormModal({
       }
       return nextValues
     })
-    setErrors((currentErrors) => ({ ...currentErrors, [name]: false }))
+    setErrors((currentErrors) => ({ ...currentErrors, [name]: '' }))
   }
 
   async function handleSubmit(event) {
@@ -59,7 +59,12 @@ export default function FormModal({
     if (inFlight.current) return
     const requiredErrors = {}
     for (const field of visibleFields) {
-      if (field.required && isEmpty(values[field.name])) requiredErrors[field.name] = true
+      if (field.required && isEmpty(values[field.name])) {
+        const label = (field.label || 'thông tin này').toLowerCase()
+        requiredErrors[field.name] = field.type === 'select' || field.type === 'days'
+          ? `Vui lòng chọn ${label}`
+          : `Vui lòng nhập ${label}`
+      }
     }
     setErrors(requiredErrors)
     if (Object.keys(requiredErrors).length !== 0) return
@@ -80,7 +85,7 @@ export default function FormModal({
       case 'textarea':
         return <TextAreaField {...common} full={field.full ?? true} placeholder={field.placeholder} {...bind} />
       case 'days':
-        return <DayToggles key={field.name} label={field.label} full={field.full ?? true} value={values[field.name]} onChange={(value) => updateField(field.name, value)} />
+        return <DayToggles key={field.name} label={field.label} required={field.required} error={errors[field.name]} full={field.full ?? true} value={values[field.name]} onChange={(value) => updateField(field.name, value)} />
       case 'file':
         return (
           <div key={field.name} className="u-field u-field--full">

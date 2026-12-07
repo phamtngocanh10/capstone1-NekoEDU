@@ -54,7 +54,7 @@ export function HocVien({ student }) {
   return (
     <span className="lc-person">
       <span className="lc-avatar">{initial}</span>
-      <span><strong>{student.name}</strong><small>{student.id}</small></span>
+      <span><strong>{student.name}</strong><small>{student.code || student.id}</small></span>
     </span>
   );
 }
@@ -72,14 +72,14 @@ export function TimKiem({ value, onChange }) {
   return <SearchBox value={value} onChange={onChange} placeholder="Tìm theo tên, mã học viên…" />;
 }
 export function khopTimKiem(student, query) {
-  const studentText = `${student.name} ${student.id}`.toLocaleLowerCase('vi');
+  const studentText = `${student.name} ${student.code || ''} ${student.id}`.toLocaleLowerCase('vi');
   return studentText.includes(query.toLocaleLowerCase('vi'));
 }
 export function diemTrungBinh(scores) {
   const valid = scores.length === 4 && scores.every(value => {
     const score = Number(value);
     return value !== '' && value !== null && Number.isFinite(score)
-      && score >= 0 && score <= 9 && (score * 2) % 1 === 0;
+      && score >= 0 && score <= 10 && (score * 2) % 1 === 0;
   });
   if (!valid) return null;
   const total = scores.reduce((sum, value) => sum + Number(value), 0);

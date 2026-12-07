@@ -3,6 +3,7 @@ from flask import jsonify, request
 from flask_jwt_extended import current_user
 from flask_smorest import Blueprint
 
+from app.common.errors import ForbiddenError
 from app.middlewares.auth import auth_required
 from app.models import RoleCode
 from app.routers.lecturer_router import payload, transactional
@@ -46,22 +47,25 @@ def attendance(sid):
     return jsonify(service.save_attendance(current_user, sid, payload()) if request.method == "PUT" else service.attendance(current_user, sid))
 
 
+TA_GRADING_FORBIDDEN_MSG = "Trợ giảng không có quyền chấm bài, nhập điểm hoặc tải file điểm theo phân quyền hệ thống."
+
+
 @router.route("/grading-requests", methods=["POST"])
 @auth_required(RoleCode.TEACHING_ASSISTANT)
 @transactional
 def create_request():
-    return jsonify(service.create_request(current_user, payload())), 201
+    raise ForbiddenError(TA_GRADING_FORBIDDEN_MSG)
 
 
 @router.route("/grants/<int:gid>/draft", methods=["GET", "PUT"])
 @auth_required(RoleCode.TEACHING_ASSISTANT)
 @transactional
 def draft(gid):
-    return jsonify(service.save_draft(current_user, gid, payload()) if request.method == "PUT" else service.grade_draft(current_user, gid))
+    raise ForbiddenError(TA_GRADING_FORBIDDEN_MSG)
 
 
 @router.route("/grants/<int:gid>/submissions", methods=["POST"])
 @auth_required(RoleCode.TEACHING_ASSISTANT)
 @transactional
 def submit(gid):
-    return jsonify(service.submit_grades(current_user, gid, payload())), 201
+    raise ForbiddenError(TA_GRADING_FORBIDDEN_MSG)

@@ -27,8 +27,9 @@ export function HBars({ items, max = 100, target, unit = '%', emptyMessage }) {
 export function VBars({ items, max, height = 190, emptyMessage }) {
   if (!items.length) return <ChartEmpty message={emptyMessage} />
   const scale = Math.max(1, max ?? 0, ...items.map((item) => item.value))
-  return (
-    <div className="ts-vbars" style={{ height }}>
+  const wide = items.length > 14
+  const bars = (
+    <div className="ts-vbars" style={wide ? { height, minWidth: items.length * 46 } : { height }}>
       {items.map((item) => (
         <div key={item.label} className="ts-vbar">
           <b>{item.value}</b>
@@ -38,6 +39,7 @@ export function VBars({ items, max, height = 190, emptyMessage }) {
       ))}
     </div>
   )
+  return wide ? <div style={{ overflowX: 'auto', paddingBottom: 6 }}>{bars}</div> : bars
 }
 
 // Đường xu hướng. points: [{ label, value }]
@@ -89,13 +91,13 @@ export function Donut({ segments, size = 150, thickness = 20, center, emptyMessa
     <div className="ts-donut" style={{ width: size, height: size }}>
       <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Biểu đồ vành khuyên">
         <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="var(--divider)" strokeWidth={thickness} />
-        {segments.map((segment) => {
+        {segments.map((segment, idx) => {
           const length = total > 0 ? (segment.value / total) * circumference : 0
           const startOffset = offset
           offset += length
           return (
             <circle
-              key={segment.color}
+              key={`${segment.label || segment.color}-${idx}`}
               cx={size / 2}
               cy={size / 2}
               r={radius}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Check, Minus } from 'lucide-react'
-import { Btn, Card, Pills } from '../../../../common/ui'
+import { Btn, Card, Notice, Pills } from '../../../../common/ui'
 import { useManager } from '../../layout/ManagerContext'
 import { getRolePermissions, saveRolePermissions } from '../../../../api/accounts'
 import { apiError } from '../KhoaHoc/data'
@@ -28,15 +28,34 @@ export default function MaTranQuyen() {
   const accounts = accountStore.use()
   const [role, setRole] = useState('Lecturer')
   const [matrix, setMatrix] = useState(null)
+  const [loadError, setLoadError] = useState('')
   const rows = matrix?.[role] ?? []
+
+  function fetchMatrix() {
+    setLoadError('')
+    return Promise.all(ROLES.map(async (name) => [name, (await getRolePermissions(name)).rows]))
+      .then((entries) => { setMatrix(Object.fromEntries(entries)) })
+      .catch((error) => { const msg = apiError(error); setLoadError(msg); notify(msg) })
+  }
+
   useEffect(() => {
     let active = true
-    Promise.all(ROLES.map(async (name) => [name, (await getRolePermissions(name)).rows])).then((entries) => { if (active) setMatrix(Object.fromEntries(entries)) }).catch((error) => notify(apiError(error)))
+    Promise.all(ROLES.map(async (name) => [name, (await getRolePermissions(name)).rows]))
+      .then((entries) => { if (active) setMatrix(Object.fromEntries(entries)) })
+      .catch((error) => { if (active) { const msg = apiError(error); setLoadError(msg); notify(msg) } })
     loadAccounts().catch((error) => notify(apiError(error)))
     return () => { active = false }
   }, [])
 
-  if (!matrix) return null
+  if (loadError && !matrix) {
+    return (
+      <Notice tone="red" title="Chưa tải được ma trận phân quyền">
+        <p role="alert">{loadError}</p>
+        <Btn size="sm" onClick={fetchMatrix}>Thử lại</Btn>
+      </Notice>
+    )
+  }
+  if (!matrix) return <p className="u-faint" role="status">Đang tải ma trận phân quyền…</p>
 
   function togglePermission(rowIndex, columnIndex) {
     setMatrix((currentMatrix) => {

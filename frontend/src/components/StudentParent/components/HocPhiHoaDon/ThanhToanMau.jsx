@@ -65,6 +65,7 @@ export default function PaymentRequestModal({ invoice, onClose }) {
   const fileId = useId();
   const pending = Boolean(invoice.yeuCauThanhToan);
   const amounts = getInvoiceAmounts(invoice);
+  const paidInstallments = Number(invoice.soDotDaDong ?? (amounts.paid > 0 ? 1 : 0));
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
   const close = () => { if (!submitting && !reading) onClose(); };
@@ -107,19 +108,46 @@ export default function PaymentRequestModal({ invoice, onClose }) {
     <Dialog title="Xác nhận thanh toán học phí" subtitle={`${getInvoiceTitle(invoice)} · ${invoice.tieuDe} · ${getCourseName(data, invoice.maKhoa)}`} onClose={close} size="md">
       <form onSubmit={confirmPayment}>
         <div className="sp-dialog-body sp-stack">
-          <div className="sp-payment-total"><div><span>Còn phải đóng</span><strong>{formatCurrency(amounts.remaining)}</strong><span>Học phí: {formatCurrency(amounts.total)} · Đã đóng: {formatCurrency(amounts.paid)}</span></div><Chip tone="amber">Hạn: {formatDate(invoice.hanThanhToan)}</Chip></div>
+          <div className="sp-payment-total">
+            <div>
+              <span>Số dư còn phải đóng (thanh toán 1 lần)</span>
+              <strong>{formatCurrency(amounts.remaining)}</strong>
+              <span>
+                Học phí: {formatCurrency(amounts.total)} · Đã đóng: {formatCurrency(amounts.paid)}
+                {paidInstallments > 0 ? ` (${paidInstallments} đợt)` : ' (chưa có đợt đóng)'}
+              </span>
+            </div>
+            <Chip tone="amber">Hạn: {formatDate(invoice.hanThanhToan)}</Chip>
+          </div>
+          <p className="sp-note">
+            <strong>Quy định thanh toán:</strong> Cổng trực tuyến ghi nhận thanh toán <strong>1 lần toàn bộ số dư còn lại</strong>. Nếu phụ huynh có nhu cầu chia nhiều đợt thanh toán, vui lòng liên hệ trực tiếp quầy giáo vụ trung tâm để được hỗ trợ.
+          </p>
           <SelectField label="Phương thức thanh toán" disabled={submitting || reading || pending} value={paymentMethod} onChange={(event) => { setPaymentMethod(event.target.value); setError(''); }} options={[{ value: 'chuyenKhoan', label: 'Chuyển khoản' }, { value: 'tienMat', label: 'Thanh toán tiền mặt tại quầy' }]} />
           {paymentMethod === 'chuyenKhoan' && <>
             <PaymentAccount account={data.paymentAccount} note={transferNote(invoice, student)} notify={notify} />
             <div className="sp-payment-proof">
-              <label htmlFor={fileId}>Ảnh chuyển khoản <span aria-hidden="true">*</span></label>
-              <p id={`${fileId}-hint`}>Tải ảnh giao dịch thành công để trung tâm đối chiếu. JPG, PNG hoặc WebP, tối đa 5 MB.</p>
+              <label htmlFor={fileId}>Chứng từ chuyển khoản (Ảnh / PDF) <span aria-hidden="true">*</span></label>
+              <p id={`${fileId}-hint`}>Tải ảnh chụp hoặc biên lai PDF giao dịch thành công để trung tâm đối chiếu. JPG, PNG, WebP hoặc PDF, tối đa 10 MB.</p>
               <input ref={fileInput} id={fileId} type="file" accept={PROOF_ACCEPT} aria-required="true" aria-describedby={`${fileId}-hint`} onChange={selectProof} disabled={submitting || reading || pending} />
-              {reading && <p role="status">Đang chuẩn bị ảnh…</p>}
-              {previewUrl && <div className="sp-payment-proof-preview"><img src={previewUrl} alt="Ảnh chuyển khoản đã chọn" /><div><Btn variant="soft" size="sm" icon={ImagePlus} disabled={submitting || reading || pending} onClick={() => fileInput.current?.click()}>Đổi ảnh</Btn><Btn variant="ghost" size="sm" icon={X} disabled={submitting || reading || pending} onClick={removeProof}>Xóa ảnh</Btn></div></div>}
+              {reading && <p role="status">Đang chuẩn bị tệp chứng từ…</p>}
+              {proof && (
+                <div className="sp-payment-proof-preview">
+                  {proof.mime === 'application/pdf' ? (
+                    <div style={{ padding: '10px 12px', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: 8, fontSize: 13 }}>
+                      <strong>Tệp PDF:</strong> {proof.name}
+                    </div>
+                  ) : (
+                    previewUrl && <img src={previewUrl} alt="Chứng từ chuyển khoản đã chọn" />
+                  )}
+                  <div>
+                    <Btn variant="soft" size="sm" icon={ImagePlus} disabled={submitting || reading || pending} onClick={() => fileInput.current?.click()}>Đổi tệp</Btn>
+                    <Btn variant="ghost" size="sm" icon={X} disabled={submitting || reading || pending} onClick={removeProof}>Xóa tệp</Btn>
+                  </div>
+                </div>
+              )}
             </div>
             <TextField label="Mã giao dịch / thông tin đối chiếu (nếu có)" value={reference} maxLength={150} disabled={submitting || reading || pending} onChange={(event) => setReference(event.target.value)} />
-            <p className="sp-note">Sau khi chuyển khoản, gửi ảnh để trung tâm kiểm tra và xác nhận thanh toán.</p>
+            <p className="sp-note">Sau khi chuyển khoản, tải lên ảnh chụp hoặc biên lai PDF để trung tâm kiểm tra và xác nhận thanh toán.</p>
           </>}
           {paymentMethod === 'tienMat' && <p className="sp-note">Thanh toán tại quầy. Trung tâm sẽ xác nhận sau khi nhận tiền.</p>}
           {pending && <p role="status">Hóa đơn đang có yêu cầu chờ xác nhận.</p>}

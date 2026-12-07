@@ -5,15 +5,17 @@ import { normalizeAdmissionsData } from '../../../../api/dataProvenance'
 import { useManager } from '../../layout/ManagerContext'
 
 export const TABS = [
-  { value: '', label: 'Tổng quan', title: 'Tuyển sinh' },
-  { value: 'van-hanh', label: 'Dự báo vận hành', title: 'Dự báo vận hành' },
-  { value: 'khoa', label: 'Khóa tiếp theo', title: 'Dự báo khóa tiếp theo' },
-  { value: 'thang', label: 'Tháng tiếp theo', title: 'Dự báo tháng tiếp theo' },
-  { value: 'nam', label: 'Năm tiếp theo', title: 'Dự báo năm tiếp theo' },
-  { value: 'tai-dang-ky', label: 'Tái đăng ký', title: 'Tỉ lệ tái đăng ký' },
-  { value: 'nghi-hoc', label: 'Nghỉ học', title: 'Tỉ lệ nghỉ học' },
+  { value: '', label: 'Tổng quan', title: 'Dự báo Tuyển sinh & Nhu cầu mở lớp' },
+  { value: 'khach-tu-van', label: 'Hồ sơ khách tư vấn', title: 'Hồ sơ khách tư vấn & Chuyển đổi học viên' },
+  { value: 'van-hanh', label: 'Dự báo vận hành', title: 'Dự báo Quy mô & Vận hành ngắn hạn' },
+  { value: 'khoa', label: 'Khóa tiếp theo', title: 'Dự báo Tuyển sinh & Nhu cầu mở lớp' },
+  { value: 'thang', label: 'Tháng tiếp theo', title: 'Kế hoạch Tuyển sinh tháng tới' },
+  { value: 'nam', label: 'Năm tiếp theo', title: 'Kế hoạch Tuyển sinh & Nhân sự 12 tháng' },
+  { value: 'tai-dang-ky', label: 'Tái đăng ký', title: 'Theo dõi Tái đăng ký & Giữ chân học viên' },
+  { value: 'nghi-hoc', label: 'Nghỉ học', title: 'Theo dõi Tái đăng ký & Giữ chân học viên' },
+  { value: 'giam-sat', label: 'Giám sát hệ thống', title: 'Giám sát độ ổn định & Chất lượng dữ liệu' },
 ]
-export const SUBTITLE = 'Dự báo đã lưu và dữ liệu hoạt động của trung tâm'
+export const SUBTITLE = 'Hỗ trợ lập kế hoạch tuyển sinh, mở lớp, giữ chân học viên và theo dõi tài chính trung tâm'
 
 export const G = 'var(--success-fill)', A = 'var(--warning-fill)', R = 'var(--danger)', B = 'var(--primary)', D = '#1a6fc9'
 
@@ -26,7 +28,9 @@ const EMPTY = {
   ],
   FORECASTS: [], PROPOSALS: [], COURSE_FORECAST: [], BASIS: [], NEXT_COURSE_ACTIONS: [],
   MONTHS: [], BY_COURSE_T10: [], WEEKS: [], YEAR: [], QUARTERS: [], STRATEGY: [],
+  SOURCES_CONVERSION: [], LEVELS_DEMAND: [],
   AT_RISK_ENROLL: [], REASONS: [], DROPOUT_BY_COURSE: [], DROPOUT_RISK: [], summary: {},
+  COURSE_SUMMARY: {}, MONTH_SUMMARY: {}, YEAR_SUMMARY: {},
   ENROLLMENT_HISTORY: [], DATA_STATUS: null,
 }
 export function useAdmissions() {

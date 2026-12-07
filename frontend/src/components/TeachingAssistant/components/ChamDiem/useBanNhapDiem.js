@@ -168,7 +168,7 @@ export default function useGradeDraft(grantId) {
   async function saveDraft() {
     if (!canEnterGrades || submittingRef.current || reloadingRef.current) return false;
     if (hasInvalidScores) {
-      setError('Điểm phải từ 0 đến 9, theo bước 0,5.');
+      setError('Điểm phải từ 0 đến 10, bước 0.5');
       return false;
     }
     return saveInSequence(currentRowsRef.current);

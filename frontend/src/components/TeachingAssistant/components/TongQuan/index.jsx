@@ -111,10 +111,8 @@ function AccessPermissions({ gradeGrantCount }) {
     { content: 'Xem danh sách học viên theo phân công' },
     { content: 'Hỗ trợ điểm danh khi được cấp quyền' },
     {
-      content: gradeGrantCount
-        ? `${gradeGrantCount} quyền nhập điểm đang mở`
-        : 'Nhập điểm khi giảng viên mở quyền',
-      limited: !gradeGrantCount,
+      content: 'Không có quyền chấm bài, nhập điểm hoặc tải file điểm',
+      limited: true,
     },
   ];
 
@@ -133,9 +131,6 @@ function AccessPermissions({ gradeGrantCount }) {
           </li>
         ))}
       </ul>
-      <Link className="ta-card-link" to="/assistant/chamdiem">
-        Xem quyền nhập điểm <ArrowRight size={13} />
-      </Link>
     </Card>
   );
 }

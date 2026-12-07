@@ -1,4 +1,5 @@
-import { useLocation } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Search } from 'lucide-react'
 import { MENU, EXTRA_PAGES } from './menu'
 import { useManager } from './ManagerContext'
@@ -6,12 +7,29 @@ import NotificationMenu from './NotificationMenu'
 import AvatarMenu from './AvatarMenu'
 
 export default function Header() {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
+  const navigate = useNavigate()
   const { header } = useManager()
+  const [query, setQuery] = useState('')
   const currentPage = [...MENU, ...EXTRA_PAGES].find((page) => pathname.startsWith(page.path))
   // Trang con đặt tiêu đề riêng bằng usePageHeader(); trang chính lấy từ menu.js
   const title = header?.title ?? currentPage?.label ?? 'NEKO EDU'
   const subtitle = header ? header.subtitle : currentPage?.subtitle
+
+  useEffect(() => {
+    const params = new URLSearchParams(search)
+    setQuery(pathname.startsWith('/hocvien') ? (params.get('q') ?? '') : '')
+  }, [pathname, search])
+
+  function handleSearchSubmit(event) {
+    event.preventDefault()
+    const trimmed = query.trim()
+    if (!trimmed) {
+      navigate('/hocvien')
+      return
+    }
+    navigate(`/hocvien?q=${encodeURIComponent(trimmed)}`)
+  }
 
   return (
     <header className="header">
@@ -21,10 +39,17 @@ export default function Header() {
       </div>
 
       <div className="header__right">
-        <label className="search">
+        <form className="search" role="search" onSubmit={handleSearchSubmit}>
           <Search size={15} />
-          <input placeholder="Tìm học viên, lớp học..." />
-        </label>
+          <input
+            id="manager-global-search"
+            name="q"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Tìm học viên, lớp học..."
+            aria-label="Tìm học viên, lớp học"
+          />
+        </form>
         <NotificationMenu />
         <AvatarMenu />
       </div>

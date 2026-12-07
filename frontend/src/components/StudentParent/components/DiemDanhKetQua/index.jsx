@@ -121,7 +121,7 @@ export default function LearningResults() {
         ...results.flatMap((result) => [
           `${formatDate(result.ngay)} | ${result.tieuDe} | ${getCourseName(data, result.maKhoa)}`,
           `Điểm đạt: ${Number(result.diemTong).toFixed(1)}/${result.thangDiem}`,
-          ...result.kyNang.map((skill) => `${skill.ten}: ${Number(skill.diem).toFixed(1)}/9`),
+          ...result.kyNang.map((skill) => `${skill.ten}: ${Number(skill.diem).toFixed(1)}/${result.thangDiem || 10}`),
           `Nhận xét: ${result.nhanXet}`,
           '',
         ]),
@@ -210,7 +210,7 @@ export default function LearningResults() {
                   <div className="sp-skill-column__track">
                     <span
                       style={{
-                        height: `${Math.max(0, Math.min(9, skill.diem)) / 9 * 100}%`,
+                        height: `${Math.max(0, Math.min(Number(latestResult.thangDiem) || 10, skill.diem)) / (Number(latestResult.thangDiem) || 10) * 100}%`,
                         '--sp-skill-color': `var(--glass-${['ice', 'turquoise', 'peach', 'lavender'][index % 4]})`,
                       }}
                     />
@@ -232,7 +232,7 @@ export default function LearningResults() {
           )}
           {Boolean(latestResult?.kyNang.length) && <p className="sp-study-meta">
             <Award size={14} />
-            Thang điểm kỹ năng 0–9 · Kết quả đã công bố
+            Thang điểm kỹ năng 0–{Number(latestResult?.thangDiem) || 10} · Kết quả đã công bố
           </p>}
         </Card>
       </div>

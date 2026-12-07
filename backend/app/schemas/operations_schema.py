@@ -46,7 +46,7 @@ class AnnouncementCreateSchema(Schema):
 
 
 class AlertReviewSchema(Schema):
-    decision = fields.String(required=True, validate=validate.OneOf(["accepted", "skip", "resolved"]))
+    decision = fields.String(required=True, validate=validate.OneOf(["accepted", "skip", "resolved", "recheck"]))
     note = fields.String(load_default="", validate=validate.Length(max=500))
 
 

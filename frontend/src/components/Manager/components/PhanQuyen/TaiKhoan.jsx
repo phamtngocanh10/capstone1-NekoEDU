@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Plus } from 'lucide-react'
-import { Avatar, Btn, Card, Chip, DataTable, MiniStat, Pills } from '../../../../common/ui'
+import { Avatar, Btn, Card, Chip, DataTable, MiniStat, Pager, Pills } from '../../../../common/ui'
 import { useManager } from '../../layout/ManagerContext'
 import { ROLES, ROLE_TONE, accountStore, loadAccounts } from './data'
 import { createAccount, updateAccount, unlockAccount as persistUnlock, lockAccount as persistLock, deleteAccount as persistDelete } from '../../../../api/accounts'
@@ -13,8 +13,14 @@ export default function TaiKhoan() {
   const accounts = accountStore.use()
   useEffect(() => { loadAccounts().catch((error) => notify(apiError(error))) }, [])
   const [role, setRole] = useState('all')
+  const [page, setPage] = useState(1)
+  const PAGE_SIZE = 30
   const [modal, setModal] = useState(null) // { type: 'add' | 'edit' | 'lock' | 'delete', account? }
   const rows = accounts.filter((account) => role === 'all' || account.role === role)
+  useEffect(() => { setPage(1) }, [role])
+  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const pagedRows = rows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
   const filters = [
     { value: 'all', label: `Tất cả (${accounts.length})` },
     ...ROLES.map((roleName) => ({
@@ -93,7 +99,17 @@ export default function TaiKhoan() {
         <span className="u-grow" />
         <Btn icon={Plus} onClick={() => setModal({ type: 'add' })}>Thêm tài khoản</Btn>
       </div>
-      <Card><DataTable columns={columns} rows={rows} chevron={false} /></Card>
+      <Card>
+        <DataTable columns={columns} rows={pagedRows} chevron={false} />
+        <Pager
+          text={rows.length
+            ? `Hiển thị ${(safePage - 1) * PAGE_SIZE + 1}–${Math.min(safePage * PAGE_SIZE, rows.length)} / ${rows.length} tài khoản`
+            : 'Không có tài khoản phù hợp'}
+          pages={totalPages}
+          page={safePage}
+          onPage={setPage}
+        />
+      </Card>
 
       {(modal?.type === 'add' || modal?.type === 'edit') && <AccountFormModal account={modal.account} onSubmit={saveAccount} onClose={close} />}
       {modal?.type === 'lock' && <LockModal account={modal.account} onClose={close} onConfirm={lockAccount} />}

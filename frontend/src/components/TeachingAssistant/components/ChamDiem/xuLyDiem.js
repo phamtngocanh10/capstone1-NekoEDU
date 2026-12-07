@@ -4,7 +4,7 @@ export function isValidScore(value, allowEmpty = true) {
   if (value === '' || value === null || value === undefined) return allowEmpty;
   if (typeof value === 'boolean' || (typeof value === 'string' && !value.trim())) return false;
   const score = Number(value);
-  return Number.isFinite(score) && score >= 0 && score <= 9 && Number.isInteger(score * 2);
+  return Number.isFinite(score) && score >= 0 && score <= 10 && Number.isInteger(score * 2);
 }
 
 export function hasCompleteScores(gradeRow) {

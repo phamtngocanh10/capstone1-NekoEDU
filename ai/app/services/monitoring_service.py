@@ -616,6 +616,54 @@ def build_monitoring_report(service_code: str | None = None) -> dict[str, Any]:
                 "drift_status": drift_status,
             })
 
+    # Ensure all 6 canonical AI services are always represented in services_monitoring
+    # (including classification models that have not yet logged live reconciled outcomes)
+    if not service_code:
+        existing_codes = {s["service_code"] for s in services_summary}
+        canonical_defaults = [
+            ("AI01_TUITION", "CLASSIFICATION", "tuition_risk_model.pkl", "Stacking_Ensemble_GB_XGB_RF", "2.4.0"),
+            ("AI02_ENROLLMENT", "FORECAST", "enrollment_metadata.json", "ml:ridge_alpha_1_0", "1.0.0"),
+            ("AI02_COURSES", "FORECAST", "course_forecast_model.pkl", "Hierarchical_TopDown_TwoStream", "3.0.0"),
+            ("AI02_RETENTION", "CLASSIFICATION", "retention_model.pkl", "Logistic_Regression", "2.0.0"),
+            ("AI02_DROPOUT", "CLASSIFICATION", "dropout_model.pkl", "Logistic_Regression", "2.0.0"),
+            ("AI03_FINANCIAL", "FORECAST", "financial_forecast.pkl", "voting_ridge_poisson_histgb_3_1_1", "3.0.0"),
+        ]
+        models_dir = PROJECT_ROOT / "models"
+        for code, pred_type, art_file, default_name, default_ver in canonical_defaults:
+            if code in existing_codes:
+                continue
+            m_name, m_ver = default_name, default_ver
+            art_path = models_dir / art_file
+            if art_path.exists():
+                try:
+                    if art_file.endswith(".json"):
+                        meta = json.loads(art_path.read_text(encoding="utf-8"))
+                        m_name = str(meta.get("production_strategy") or default_name)
+                        m_ver = str(meta.get("artifact_version") or default_ver)
+                    else:
+                        art = joblib.load(art_path)
+                        if isinstance(art, dict):
+                            m_name = str(art.get("selected_model_name") or default_name)
+                            m_ver = str(art.get("artifact_version") or default_ver)
+                except Exception:
+                    pass
+            services_summary.append({
+                "service_code": code,
+                "prediction_type": pred_type,
+                "model_name": m_name,
+                "model_version": m_ver,
+                "total_logged": 0,
+                "reconciled_count": 0,
+                "pending_count": 0,
+                "live_wape_pct": None,
+                "live_mae": None,
+                "live_f1": None,
+                "live_precision": None,
+                "drift_status": "INSUFFICIENT_ACTUALS",
+            })
+        order_idx = {code: i for i, (code, *_rest) in enumerate(canonical_defaults)}
+        services_summary.sort(key=lambda s: order_idx.get(s["service_code"], 99))
+
     monthly_history.sort(key=lambda x: (x["period"], x["service_code"]))
     has_high = any(a["severity"] == "HIGH" for a in drift_alerts)
     overall = "DEGRADED" if has_high else ("WARNING" if drift_alerts else "HEALTHY")

@@ -16,9 +16,8 @@ export function avg(list) {
 export function grade(score) {
   if (score === null) return null
   if (score >= 9) return ['Xuất sắc', 'green']
-  if (score >= 8) return ['Giỏi', 'blue']
-  if (score >= 7) return ['Giỏi', 'green']
-  if (score >= 6) return ['Khá', 'blue']
+  if (score >= 8) return ['Giỏi', 'green']
+  if (score >= 6.5) return ['Khá', 'blue']
   if (score >= 5) return ['TB', 'amber']
   return ['Yếu', 'red']
 }

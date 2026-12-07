@@ -30,8 +30,23 @@ class ReviewSchema(Schema):
 
 class PaymentProofSchema(Schema):
     name = fields.String(required=True, validate=[validate.Length(min=1, max=255), NONBLANK])
-    mime = fields.String(required=True, validate=validate.OneOf(['image/png', 'image/jpeg', 'image/webp']))
-    content = fields.String(required=True, validate=validate.Length(min=1, max=6990508))
+    mime = fields.String(required=True, validate=validate.OneOf(['image/png', 'image/jpeg', 'image/webp', 'application/pdf']))
+    content = fields.String(required=True, validate=validate.Length(min=1, max=13981016))
+
+
+class LeaveRequestSchema(Schema):
+    maHocVien = fields.Integer(required=True, validate=validate.Range(min=1))
+    loaiDon = fields.String(required=True, validate=validate.OneOf(['LEAVE', 'HOLD']))
+    tuNgay = fields.Date(required=True)
+    denNgay = fields.Date(required=True)
+    lyDo = fields.String(required=True, validate=[validate.Length(min=3, max=500), NONBLANK])
+
+
+class FeedbackCreateSchema(Schema):
+    maHocVien = fields.Integer(required=True, validate=validate.Range(min=1))
+    phanLoai = fields.String(required=True, validate=validate.OneOf(['Lớp học', 'Giảng viên', 'Học phí', 'Cơ sở vật chất', 'Dịch vụ', 'Khác']))
+    tieuDe = fields.String(required=True, validate=[validate.Length(min=2, max=150), NONBLANK])
+    noiDung = fields.String(required=True, validate=[validate.Length(min=5, max=2000), NONBLANK])
 
 
 class PaymentRequestSchema(Schema):
@@ -84,6 +99,20 @@ def register(payload):
 @router.arguments(ReviewSchema)
 def review(payload):
     return jsonify(service.review(payload,actor=current_user,ip_address=request.remote_addr)),201
+
+
+@router.route('/leave-requests',methods=['POST'])
+@auth_required(RoleCode.STUDENT_PARENT)
+@router.arguments(LeaveRequestSchema)
+def create_leave_request(payload):
+    return jsonify(service.create_leave_request(payload,actor=current_user,ip_address=request.remote_addr)),201
+
+
+@router.route('/feedback',methods=['POST'])
+@auth_required(RoleCode.STUDENT_PARENT)
+@router.arguments(FeedbackCreateSchema)
+def create_feedback(payload):
+    return jsonify(service.create_feedback(payload,actor=current_user,ip_address=request.remote_addr)),201
 
 
 @router.route('/invoices/<int:invoice_id>/payment-requests',methods=['POST'])
@@ -185,6 +214,13 @@ def manager_download_payment_proof(request_id):
 @manager_router.arguments(DecisionSchema)
 def decide_leave(payload,request_id):
     return jsonify(service.decide_leave(request_id,payload,actor=current_user,ip_address=request.remote_addr))
+
+
+@manager_router.route('/feedback/<int:feedback_id>/resolve',methods=['POST'])
+@auth_required(RoleCode.MANAGER)
+@manager_router.arguments(DecisionSchema)
+def resolve_feedback(payload,feedback_id):
+    return jsonify(service.resolve_feedback(feedback_id,payload,actor=current_user,ip_address=request.remote_addr))
 
 
 class PortalTemplateSchema(Schema):

@@ -34,7 +34,7 @@ export default function TaiLieuHocTap() {
     <div className="u-page lc-page">
       <div className="lc-toolbar">
         <input className="lc-input u-grow" aria-label="Tìm tài liệu" placeholder="Tìm tài liệu theo tên, lớp học…" value={query} onChange={event => setQuery(event.target.value)} />
-        <Btn icon={Plus} onClick={() => setUploadOpen(true)}>Tải tài liệu mới</Btn>
+        <Btn icon={Plus} disabled={!classes.length} onClick={() => setUploadOpen(true)}>Tải tài liệu mới</Btn>
       </div>
       {!remote.data && <DangTai error={remote.error} retry={remote.reload} />}
       {remote.data && (
@@ -60,7 +60,7 @@ export default function TaiLieuHocTap() {
 
 function TaiTaiLieu({ onClose, onDone }) {
   const classes = useLopGiangDay();
-  const [classId, setClassId] = useState(classes[0].id);
+  const [classId, setClassId] = useState(classes[0]?.id || '');
   const [name, setName] = useState('');
   const [file, setFile] = useState(null);
   const [error, setError] = useState('');
@@ -89,6 +89,7 @@ function TaiTaiLieu({ onClose, onDone }) {
     setError('');
     setIsUploading(true);
     try {
+      if (!classId) throw new Error('Bạn hiện chưa có lớp phụ trách để chia sẻ tài liệu.');
       if (!file || !name.trim()) throw new Error('Chọn tệp và nhập tên tài liệu.');
       const extension = file.name.split('.').at(-1).toLowerCase();
       let displayName = name.trim();

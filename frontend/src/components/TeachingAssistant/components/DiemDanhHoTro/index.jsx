@@ -5,6 +5,7 @@ import {
   Check,
   ClipboardCheck,
   Clock3,
+  FileCheck2,
   Info,
   MapPin,
   Save,
@@ -39,9 +40,10 @@ import useUnsavedChanges from '../shared/useBaoVeThayDoi';
 const ATTENDANCE_OPTIONS = [
   { value: 'present', label: 'Có mặt', icon: Check },
   { value: 'late', label: 'Đi trễ', icon: Clock3 },
-  { value: 'absent', label: 'Vắng', icon: Users },
+  { value: 'excused', label: 'Vắng có phép', icon: FileCheck2 },
+  { value: 'absent', label: 'Vắng không phép', icon: Users },
 ];
-const ATTENDANCE_STAT_GROUPS = { present: 'present', late: 'late', absent: 'absent' };
+const ATTENDANCE_STAT_GROUPS = { present: 'present', late: 'late', excused: 'excused', absent: 'absent' };
 
 function countAttendance(items) {
   return items.reduce(
@@ -50,7 +52,7 @@ function countAttendance(items) {
       stats[group] += 1;
       return stats;
     },
-    { present: 0, late: 0, absent: 0, unmarked: 0 }
+    { present: 0, late: 0, excused: 0, absent: 0, unmarked: 0 }
   );
 }
 
@@ -301,8 +303,8 @@ export default function Attendance() {
             <div className="ta-attendance-stats">
               <MiniStat label="Có mặt" value={stats.present} />
               <MiniStat label="Đi trễ" value={stats.late} />
-              <MiniStat label="Vắng" value={stats.absent} />
-              <MiniStat label="Chưa điểm danh" value={stats.unmarked} />
+              <MiniStat label="Vắng có phép" value={stats.excused} />
+              <MiniStat label="Vắng không phép" value={stats.absent} />
             </div>
             <div className="ta-workflow-filters">
               <SearchBox
@@ -376,8 +378,8 @@ export default function Attendance() {
           <div className="ta-workflow-note">
             <Info size={16} />
             <p>
-              Điểm danh được lưu theo từng buổi học. Quyền chấm điểm được giảng viên cấp riêng tại
-              mục <strong>Chấm điểm</strong>.
+              Điểm danh được lưu theo từng buổi học để giảng viên và quản lý theo dõi chuyên cần.
+              Trợ giảng không có quyền chấm điểm hay tải file điểm.
             </p>
           </div>
         </>

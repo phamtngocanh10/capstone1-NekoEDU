@@ -8,6 +8,6 @@ export const DANH_SACH_MENU = [
   { path: 'bangdiem', label: 'Bảng điểm', icon: FileSpreadsheet, subtitle: 'Nhập điểm trực tiếp hoặc tải file Excel, rồi xác nhận để công bố' },
   { path: 'tailieu', label: 'Tài liệu học tập', icon: FolderOpen, subtitle: 'Tài liệu đã tải lên cho các lớp đang phụ trách' },
   { path: 'nhanxet', label: 'Nhận xét học viên', icon: MessageSquare, subtitle: 'Ghi nhận xét để học viên và phụ huynh theo dõi tiến bộ' },
-  { path: 'trogiang', label: 'Trợ giảng', icon: Users, subtitle: 'Quản lý trợ giảng, quyền nhập điểm và yêu cầu chờ duyệt' },
+  { path: 'trogiang', label: 'Trợ giảng', icon: Users, subtitle: 'Quản lý trợ giảng hỗ trợ điểm danh và theo dõi lớp học' },
   { path: 'bangcong', label: 'Bảng công & lương', icon: Wallet, subtitle: 'Theo dõi giờ dạy đã được xác nhận và lương của bạn' },
 ];

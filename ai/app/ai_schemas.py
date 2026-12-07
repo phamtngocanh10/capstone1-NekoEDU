@@ -79,10 +79,33 @@ class TuitionRiskResponse(BaseModel):
     is_overdue_predicted: bool = Field(description="Dự đoán có nợ quá hạn hay không")
     recommended_action: str = Field(description="Khuyến nghị xử lý dành cho Manager")
     model_version: str = Field(default="2.0.0", description="Phiên bản artifact mô hình AI01 đang sử dụng")
+    shap_reasons: list[str] = Field(
+        default_factory=list,
+        description="Danh sách các yếu tố tác động chính giải thích kết quả dự báo (SHAP / Rule)",
+    )
     recommended_interventions: list[InterventionItem] = Field(
         default_factory=list,
         description="Danh sách giải pháp mô phỏng What-If Counterfactual và mức % rủi ro giảm được nếu áp dụng",
     )
+
+
+class TuitionRiskBatchRequest(BaseModel):
+    """Input payload to evaluate late-payment risk for a batch of students in a single internal call."""
+
+    items: list[TuitionRiskRequest] = Field(
+        ...,
+        min_length=1,
+        max_length=500,
+        description="Danh sách hồ sơ học viên cần chấm điểm rủi ro trễ hạn hàng loạt",
+    )
+
+
+class TuitionRiskBatchResponse(BaseModel):
+    """Batch output predictions of student tuition late-payment risk."""
+
+    status: str = Field(default="success", description="Trạng thái phản hồi API (success)")
+    total: int = Field(description="Tổng số học viên đã chấm điểm trong lô")
+    results: list[TuitionRiskResponse] = Field(description="Kết quả dự báo rủi ro, SHAP và What-If cho từng học viên")
 
 
 class TuitionOverviewResponse(BaseModel):

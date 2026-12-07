@@ -125,10 +125,17 @@ def attendance(actor, session_id):
     result = []
     for student in roster_rows(s["class_id"], s["session_date"]):
         r = saved.get(student["id"])
-        note = (r["note"] or "") if r else ""
-        late = bool(r and r["status"] == "PRESENT" and note.startswith("[Đi trễ] "))
-        result.append({"studentId": str(student["id"]), "name": student["full_name"], "code": student["student_code"],
-            "status": ("late" if late else "present" if r["status"] == "PRESENT" else "absent") if r else "", "note": note[len("[Đi trễ] "):] if late else note})
+        if r:
+            ui_status, clean_note = shared._map_attendance_status(r["status"], r["note"])
+        else:
+            ui_status, clean_note = "", ""
+        result.append({
+            "studentId": str(student["id"]),
+            "name": student["full_name"],
+            "code": student["student_code"],
+            "status": ui_status,
+            "note": clean_note,
+        })
     editable = s["status"] != "CANCELLED" and datetime.now(TZ).replace(tzinfo=None) >= datetime.combine(s["session_date"], s["start_time"])
     if s["status"] == "COMPLETED" and any(int(r["studentId"]) not in saved for r in result):
         editable = False
@@ -207,7 +214,7 @@ def validated_rows(g, body, *, complete=False):
     eligible = {str(r["id"]) for r in roster_rows(g["class_id"], g["test_date"])}
     if complete and not eligible:
         raise AppError("Kỳ kiểm tra chưa có học viên để gửi điểm", 422)
-    values = shared.validate_scores(body.get("rows"), eligible, complete)
+    values = shared.validate_scores(body.get("rows"), eligible, complete, score_max=g.get("score_max") or 10)
     if len(values) != len(eligible):
         raise AppError("Danh sách điểm cần có đầy đủ học viên của kỳ kiểm tra", 422)
     return values

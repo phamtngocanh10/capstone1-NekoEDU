@@ -43,22 +43,22 @@ def _method(value):
     return METHODS[value]
 
 
-MAX_PAYMENT_PROOF_BYTES = 5 * 1024 * 1024
+MAX_PAYMENT_PROOF_BYTES = 10 * 1024 * 1024
 
 
 def _validated_payment_proof(proof):
-    """Validate decoded bytes before persisting any transfer request or file."""
+    """Validate decoded bytes before persisting any transfer request or file (image or PDF up to 10 MB)."""
     if not proof:
-        raise AppError('Vui lòng tải ảnh chuyển khoản trước khi gửi yêu cầu.')
+        raise AppError('Vui lòng tải chứng từ chuyển khoản (ảnh hoặc PDF) trước khi gửi yêu cầu.')
     try:
         encoded = proof['content']
         if len(encoded) > 4 * ((MAX_PAYMENT_PROOF_BYTES + 2) // 3):
-            raise AppError('Ảnh chuyển khoản không được vượt quá 5 MB.')
+            raise AppError('Tệp chứng từ không được vượt quá 10 MB.')
         content = base64.b64decode(encoded, validate=True)
     except (binascii.Error, ValueError, TypeError, KeyError) as exc:
-        raise AppError('Nội dung ảnh chuyển khoản không hợp lệ.') from exc
+        raise AppError('Nội dung tệp chứng từ không hợp lệ.') from exc
     if not 1 <= len(content) <= MAX_PAYMENT_PROOF_BYTES:
-        raise AppError('Ảnh chuyển khoản phải có nội dung và không vượt quá 5 MB.')
+        raise AppError('Tệp chứng từ phải có nội dung và không vượt quá 10 MB.')
     detected = None
     if (len(content) >= 45 and content.startswith(b'\x89PNG\r\n\x1a\n')
             and content[8:16] == b'\x00\x00\x00\rIHDR'
@@ -70,12 +70,14 @@ def _validated_payment_proof(proof):
             and content[12:16] in (b'VP8 ', b'VP8L', b'VP8X')
             and int.from_bytes(content[4:8], 'little') == len(content) - 8):
         detected = 'image/webp'
+    elif len(content) >= 8 and content.startswith(b'%PDF-'):
+        detected = 'application/pdf'
     if detected is None or proof.get('mime') != detected:
-        raise AppError('Chỉ nhận ảnh PNG, JPEG hoặc WebP đúng định dạng.')
+        raise AppError('Chỉ nhận tệp ảnh JPG, PNG, WebP hoặc tài liệu PDF đúng định dạng (tối đa 10 MB).')
     # Never retain paths, control characters or misleading HTML in download names.
     name = str(proof.get('name', '')).replace('\\', '/').rsplit('/', 1)[-1].strip()
     if not name or len(name) > 255 or any(ord(char) < 32 or char in '<>' for char in name):
-        raise AppError('Tên ảnh chuyển khoản không hợp lệ.')
+        raise AppError('Tên tệp chứng từ không hợp lệ.')
     return {'name': name, 'mime': detected, 'content': encoded}, hashlib.sha256(content).hexdigest()
 
 
@@ -205,6 +207,7 @@ def bootstrap(*, actor):
         (SELECT MAX(p.paid_at) FROM payments p WHERE p.invoice_id=i.id) AS paid_at,
         (SELECT TOP 1 p.method FROM payments p WHERE p.invoice_id=i.id ORDER BY p.paid_at DESC,p.id DESC) AS method,
         (SELECT TOP 1 p.payment_code FROM payments p WHERE p.invoice_id=i.id ORDER BY p.paid_at DESC,p.id DESC) AS payment_code,
+        (SELECT COUNT(*) FROM payments p WHERE p.invoice_id=i.id) AS payment_count,
         (SELECT TOP 1 p.id FROM portal_payment_requests p WHERE p.invoice_id=i.id AND p.status='PENDING') AS pending_request
         FROM tuition_invoices i JOIN students s ON s.id=i.student_id
         WHERE {SCOPE} AND i.status<>'CANCELLED' ORDER BY i.billing_month DESC,i.id DESC''', params)
@@ -250,8 +253,13 @@ def bootstrap(*, actor):
             'ketThuc': str(l['end_time'])[:5],'phong': l['room'],'giangVien': l['lecturer'],'noiDung': session_note(l['note']),
             'trangThai': {'COMPLETED':'daHoc','CANCELLED':'daHuy'}.get(l['status'],'sapHoc')} for l in lessons],
         'diemDanh': [{'ma': _id(a['id']),'maHocVien': _id(a['student_id']),'maKhoa': _id(a['class_id']),
-            'ngay': a['session_date'],'trangThai': {'PRESENT':'coMat','LATE':'diTre','ABSENT':'vangKhongPhep',
-                'UNEXCUSED_ABSENCE':'vangKhongPhep','EXCUSED':'vangCoPhep','EXCUSED_ABSENCE':'vangCoPhep'}[a['status']]} for a in attendance],
+            'ngay': a['session_date'],
+            'trangThai': (
+                'diTre'
+                if a['status'] == 'PRESENT' and (a.get('note') or '').startswith('[Đi trễ] ')
+                else {'PRESENT':'coMat','LATE':'diTre','ABSENT':'vangKhongPhep',
+                      'UNEXCUSED_ABSENCE':'vangKhongPhep','EXCUSED':'vangCoPhep','EXCUSED_ABSENCE':'vangCoPhep'}.get(a['status'], 'vangKhongPhep')
+            )} for a in attendance],
         'taiLieu': [{'ma': str(d['id'])+'-'+str(d['class_id']),'documentId': d['id'],'maKhoa': _id(d['class_id']),
             'ten': d['display_name'],'loai': d['file_extension'].upper(),'dungLuong': f"{d['byte_size']/1024:.1f} KB",
             'ngayDang': d['created_at'],'noiDung': '', 'downloadPath': f"/student-portal/documents/{d['id']}/download"} for d in documents],
@@ -271,6 +279,7 @@ def bootstrap(*, actor):
             'trangThai': 'daThanhToan' if i['paid_amount']>=i['final_amount'] else 'chuaThanhToan',
             'ngayThanhToan': i['paid_at'].date() if i['paid_at'] else '',
             'phuongThuc': METHOD_NAMES.get(i['method'],''),'maGiaoDich': i['payment_code'] or '',
+            'soDotDaDong': int(i['payment_count'] or 0),
             'yeuCauThanhToan': _id(i['pending_request'])} for i in invoices],
         'thongBao': [{'ma': _id(n['id']),'maHocVien': _id(allowed_invoices.get(n['related_invoice_id'])),
             'maHocVienDuocNhan': target_ids.get(n['announcement_id']) if n['audience_type'] in ('CLASSES','STUDENTS') else None,
@@ -286,7 +295,19 @@ def bootstrap(*, actor):
             'noiDung': p['content'],'ngayGui': p['created_at'],'trangThai': 'daGui'} for p in replies],
         'danhGia': [{'ma': _id(r['id']),'maHocVien': _id(r['student_id']),'maKhoa': _id(r['class_id']),
             'chatLuongGiangDay': r['teaching_quality'],'coSoVatChat': r['facilities'],
-            'hoTroTrungTam': r['center_support'],'nhanXet': r['comment'],'ngayGui': r['created_at']} for r in reviews]})
+            'hoTroTrungTam': r['center_support'],'nhanXet': r['comment'],'ngayGui': r['created_at']} for r in reviews],
+        'donNghiBaoLuu': [{'ma': _id(q['id']),'maDon': q['request_code'],'maHocVien': _id(q['student_id']),
+            'loaiDon': q['request_type'],'tuNgay': q['from_date'],'denNgay': q['to_date'],'lyDo': q['reason'],
+            'trangThai': q['status'],'phanHoiQuanLy': q['review_note'] or '','ngayGui': q['created_at']}
+            for q in _rows(f'''SELECT q.* FROM student_requests q JOIN students s ON s.id=q.student_id
+                WHERE {SCOPE} ORDER BY q.id DESC''', params)],
+        'khieuNaiGopY': [{'ma': _id(f['id']),
+            'phanLoai': f['title'].split('·', 1)[1].split(']', 1)[0].strip() if '·' in f['title'] and ']' in f['title'] else 'Khác',
+            'tieuDe': f['title'].split(']', 1)[1].strip() if ']' in f['title'] else f['title'],
+            'noiDung': f['content'],'trangThai': 'RESOLVED' if f['is_read'] else 'PENDING','ngayGui': f['created_at']}
+            for f in _rows('''SELECT MIN(id) AS id,title,content,MAX(CAST(is_read AS int)) AS is_read,MIN(created_at) AS created_at
+                FROM notifications WHERE created_by=:actor AND notification_type='REQUEST'
+                AND title LIKE N'[[]Phản hồi · %' GROUP BY title,content ORDER BY MIN(id) DESC''', params)]})
     denied = {r['code'] for r in _rows('''SELECT pr.code FROM role_permissions rp
         JOIN permission_resources pr ON pr.id=rp.resource_id WHERE rp.role_id=:role
         AND rp.action_code='VIEW' AND rp.effect='DENY' ''', {'role':actor.role_id})}
@@ -497,10 +518,14 @@ def manager_inbox(*,actor):
     feedback=_rows('''SELECT p.*,s.full_name AS student,n.title,u.full_name AS author
         FROM portal_notification_replies p JOIN students s ON s.id=p.student_id
         JOIN notifications n ON n.id=p.notification_id JOIN users u ON u.id=p.author_user_id ORDER BY p.id DESC''')
+    standalone_feedback=_rows('''SELECT n.id,n.title,n.content,n.is_read,n.created_at,n.created_by,u.full_name AS author
+        FROM notifications n LEFT JOIN users u ON u.id=n.created_by
+        WHERE n.recipient_user_id=:actor AND n.notification_type='REQUEST' AND n.title LIKE N'[[]Phản hồi · %'
+        ORDER BY n.id DESC''', {'actor': actor.id})
     reviews=_rows('''SELECT p.*,s.full_name AS student,c.name AS class_name,u.full_name AS author
         FROM portal_course_reviews p JOIN students s ON s.id=p.student_id
         JOIN classes c ON c.id=p.class_id JOIN users u ON u.id=p.author_user_id ORDER BY p.id DESC''')
-    leaves=_rows('''SELECT p.*,s.full_name AS student,u.full_name AS author FROM student_requests p
+    leaves=_rows('''SELECT p.*,s.full_name AS student,s.student_code,u.full_name AS author FROM student_requests p
         JOIN students s ON s.id=p.student_id JOIN users u ON u.id=p.submitted_by ORDER BY p.id DESC''')
     items=[]
     for kind,rows in [('registration',registrations),('payment',payments),('feedback',feedback),('review',reviews),('leave',leaves)]:
@@ -509,18 +534,34 @@ def manager_inbox(*,actor):
                    'payment':'Xác nhận học phí: '+row.get('invoice_code',''),
                    'feedback':row.get('title','Phản hồi thông báo'),
                    'review':'Đánh giá lớp: '+row.get('class_name',''),
-                   'leave':'Đơn nghỉ học / bảo lưu'}.get(kind)
+                   'leave':('Đơn bảo lưu' if row.get('request_type')=='HOLD' else 'Đơn xin nghỉ học') + f" ({row.get('request_code','')})"}.get(kind)
             details=row.get('comment',row.get('content',row.get('reason','')))
             if kind=='payment':
                 method_name = {'BANK_TRANSFER':'Chuyển khoản','CASH':'Tiền mặt'}.get(row['method'],row['method'])
                 details=f"{int(row['amount']):,} đ · {method_name}" + (f" · {row['reference']}" if row['reference'] else '')
             if kind=='review':
                 details=f"{row['teaching_quality']}/5 giảng dạy · {row['facilities']}/5 cơ sở · {row['center_support']}/5 hỗ trợ. {details}"
+            if kind=='leave':
+                details=f"Từ {row['from_date']} đến {row['to_date']} · Lý do: {details}"
             items.append({'type':kind,'id':row['id'],'title':title,'student':row['student'],'author':row['author'],
                 'details':details,'createdAt':row['created_at'],'status':row.get('status','RECEIVED'),
+                'requestType':row.get('request_type') if kind=='leave' else None,
+                'category':'Phản hồi thông báo' if kind=='feedback' else None,
+                'feedbackKind':'reply' if kind=='feedback' else None,
                 'proof': _proof_metadata(row, manager=True) if kind=='payment' else None,
                 'reviewNote':row.get('review_note') or '',
                 'canReview':kind in ('registration','payment','leave') and row.get('status')=='PENDING'})
+    for sf in standalone_feedback:
+        cat = sf['title'].split('·', 1)[1].split(']', 1)[0].strip() if '·' in sf['title'] and ']' in sf['title'] else 'Khác'
+        subj = sf['title'].split(']', 1)[1].strip() if ']' in sf['title'] else sf['title']
+        items.append({
+            'type': 'feedback', 'id': sf['id'], 'title': f"[{cat}] {subj}",
+            'student': sf['author'] or 'Học viên / Phụ huynh', 'author': sf['author'] or 'Học viên / Phụ huynh',
+            'details': sf['content'], 'createdAt': sf['created_at'],
+            'status': 'RESOLVED' if sf['is_read'] else 'PENDING',
+            'category': cat, 'feedbackKind': 'standalone', 'proof': None, 'reviewNote': '',
+            'canReview': not bool(sf['is_read']),
+        })
     return _json({'items':sorted(items,key=lambda x:x['createdAt'],reverse=True)})
 
 
@@ -601,6 +642,69 @@ def decide_payment(request_id,payload,*,actor,ip_address):
 
 
 @_transaction
+def create_leave_request(payload,*,actor,ip_address):
+    student = _student(payload['maHocVien'], actor)
+    if payload['denNgay'] < payload['tuNgay']:
+        raise AppError('Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.')
+    pending = _one("SELECT id FROM student_requests WHERE student_id=:sid AND status='PENDING'", {'sid': student['id']})
+    if pending:
+        raise ConflictError('Học viên đã có đơn xin nghỉ/bảo lưu đang chờ trung tâm xét duyệt.')
+    req_code = _code('REQ')
+    record_id = _scalar('''INSERT INTO student_requests(request_code,student_id,request_type,from_date,to_date,reason,status,submitted_by)
+        OUTPUT INSERTED.id VALUES(:code,:sid,:rtype,:fdate,:tdate,:reason,'PENDING',:actor)''', {
+        'code': req_code, 'sid': student['id'], 'rtype': payload['loaiDon'],
+        'fdate': payload['tuNgay'], 'tdate': payload['denNgay'], 'reason': payload['lyDo'].strip(), 'actor': actor.id,
+    })
+    s_info = _one('SELECT full_name,student_code FROM students WHERE id=:id', {'id': student['id']})
+    label = 'Đơn bảo lưu' if payload['loaiDon'] == 'HOLD' else 'Đơn xin nghỉ học'
+    managers = _rows("SELECT u.id FROM users u JOIN roles r ON r.id=u.role_id WHERE r.code='MANAGER' AND u.status='ACTIVE'")
+    for m in managers:
+        db.session.execute(text('''INSERT INTO notifications(recipient_user_id,notification_type,title,content,created_by)
+            VALUES(:uid,'REQUEST',:title,:content,:actor)'''), {
+            'uid': m['id'], 'title': f"{label} mới — {s_info['full_name']} ({s_info['student_code']})",
+            'content': f"Từ {payload['tuNgay']} đến {payload['denNgay']}. Lý do: {payload['lyDo'].strip()}", 'actor': actor.id,
+        })
+    _audit('student_requests', record_id, {'student_id': student['id'], 'request_type': payload['loaiDon']}, actor, ip_address)
+    return _json({'id': record_id, 'requestCode': req_code, 'status': 'PENDING'})
+
+
+@_transaction
+def create_feedback(payload,*,actor,ip_address):
+    student = _student(payload['maHocVien'], actor)
+    s_info = _one('SELECT full_name,student_code FROM students WHERE id=:id', {'id': student['id']})
+    title = f"[Phản hồi · {payload['phanLoai']}] {payload['tieuDe'].strip()}"
+    content = f"Học viên {s_info['full_name']} ({s_info['student_code']}): {payload['noiDung'].strip()}"
+    managers = _rows("SELECT u.id FROM users u JOIN roles r ON r.id=u.role_id WHERE r.code='MANAGER' AND u.status='ACTIVE'")
+    first_id = None
+    for m in managers:
+        nid = _scalar('''INSERT INTO notifications(recipient_user_id,notification_type,title,content,created_by)
+            OUTPUT INSERTED.id VALUES(:uid,'REQUEST',:title,:content,:actor)''', {
+            'uid': m['id'], 'title': title[:200], 'content': content[:2000], 'actor': actor.id,
+        })
+        if first_id is None:
+            first_id = nid
+    _audit('notifications', first_id or 0, {'student_id': student['id'], 'category': payload['phanLoai']}, actor, ip_address)
+    return _json({'id': first_id, 'status': 'PENDING'})
+
+
+@_transaction
+def resolve_feedback(feedback_id,payload,*,actor,ip_address):
+    row = _one("SELECT * FROM notifications WITH(UPDLOCK,HOLDLOCK) WHERE id=:id AND recipient_user_id=:actor AND notification_type='REQUEST'",
+               {'id': feedback_id, 'actor': actor.id})
+    if row is None:
+        raise NotFoundError('Không tìm thấy phản hồi/khiếu nại.')
+    db.session.execute(text('''UPDATE notifications SET is_read=1,read_at=SYSDATETIMEOFFSET()
+        WHERE notification_type='REQUEST' AND title=:title AND content=:content AND is_read=0'''),
+        {'title': row['title'], 'content': row['content']})
+    note = (payload.get('note') or '').strip()
+    if row.get('created_by'):
+        _decision_notice(row['created_by'], None, 'Trung tâm đã tiếp nhận & xử lý góp ý/khiếu nại',
+            f"Về mục {row['title']}: " + (note or 'Trung tâm đã ghi nhận và xử lý yêu cầu của gia đình.'), actor)
+    _audit('notifications', feedback_id, {'status': 'RESOLVED', 'note': note}, actor, ip_address, update=True)
+    return {'id': feedback_id, 'status': 'RESOLVED'}
+
+
+@_transaction
 def decide_leave(request_id,payload,*,actor,ip_address):
     row,status=_decision('student_requests',request_id,payload)
     if row['status']!='PENDING':
@@ -610,9 +714,19 @@ def decide_leave(request_id,payload,*,actor,ip_address):
     db.session.execute(text('''UPDATE student_requests SET status=:status,reviewed_by=:actor,
         reviewed_at=SYSDATETIMEOFFSET(),review_note=:note WHERE id=:id'''),
         {'status':status,'actor':actor.id,'note':payload['note'].strip(),'id':request_id})
+    if payload['approve']:
+        new_student_status = 'ON_HOLD' if row['request_type'] == 'HOLD' else 'DROPPED'
+        db.session.execute(text('''UPDATE students SET status=:st,updated_at=SYSDATETIMEOFFSET() WHERE id=:sid'''),
+            {'st': new_student_status, 'sid': row['student_id']})
+        if row['request_type'] == 'LEAVE':
+            db.session.execute(text('''UPDATE class_enrollments
+                SET status='DROPPED',left_date=CASE WHEN enrolled_date>:fdate THEN enrolled_date ELSE :fdate END
+                WHERE student_id=:sid AND status='ACTIVE' '''),
+                {'sid': row['student_id'], 'fdate': row['from_date']})
+        _audit('students', row['student_id'], {'status': new_student_status, 'leave_request_id': request_id}, actor, ip_address, update=True)
     _audit('student_requests',request_id,{'status':status},actor,ip_address,update=True)
-    _decision_notice(row['submitted_by'],row['student_id'],'Kết quả xử lý đơn',
-        ('Đơn đã được duyệt.' if payload['approve'] else 'Đơn chưa được chấp thuận.')+' '+payload['note'],actor)
+    _decision_notice(row['submitted_by'],row['student_id'],'Kết quả xử lý đơn nghỉ/bảo lưu',
+        ('Đơn đã được duyệt và trạng thái học của học viên đã được cập nhật.' if payload['approve'] else 'Đơn chưa được chấp thuận.')+' '+payload['note'],actor)
     return {'id':request_id,'status':status}
 
 

@@ -15,11 +15,14 @@ import { formatDate, downloadPdfReport, getCourseName } from '../shared/tienIch'
 import { presentResult } from '../shared/ketQuaHienThi';
 import '../../styles/hoc-tap.css';
 
-function getScoreRatio(score) {
-  return Math.max(0, Math.min(9, score)) / 9;
+function getScoreRatio(score, maxScore = 10) {
+  const cap = Number(maxScore) > 0 ? Number(maxScore) : 10;
+  return Math.max(0, Math.min(cap, score)) / cap;
 }
 
-function SkillsChart({ skills }) {
+function SkillsChart({ skills, maxScore = 10 }) {
+  const cap = Number(maxScore) > 0 ? Number(maxScore) : 10;
+  const ticks = cap === 9 ? [0, 3, 6, 9] : [0, 2.5, 5, 7.5, cap];
   return (
     <>
       <SectionHeader title="Điểm theo kỹ năng">
@@ -47,22 +50,22 @@ function SkillsChart({ skills }) {
             <div
               className="sp-result-skill__track"
               role="img"
-              aria-label={`${skill.ten}: ${skill.diem}/9, trung bình lớp ${skill.trungBinhLop}/9`}
+              aria-label={`${skill.ten}: ${skill.diem}/${cap}, trung bình lớp ${skill.trungBinhLop}/${cap}`}
             >
               <span
                 className="sp-result-skill__average"
-                style={{ width: `${getScoreRatio(skill.trungBinhLop) * 100}%` }}
+                style={{ width: `${getScoreRatio(skill.trungBinhLop, cap) * 100}%` }}
               />
               <span
                 className="sp-result-skill__personal"
-                style={{ width: `${getScoreRatio(skill.diem) * 100}%` }}
+                style={{ width: `${getScoreRatio(skill.diem, cap) * 100}%` }}
               />
             </div>
           </div>
         ))}
       </div>
       <div className="sp-skill-scale" aria-hidden="true">
-        {[0, 3, 6, 9].map((tick) => (
+        {ticks.map((tick) => (
           <span key={tick}>{tick}</span>
         ))}
       </div>
@@ -186,7 +189,7 @@ export default function ResultDetails() {
         `Điểm đạt: ${Number(result.diemTong).toFixed(1)}/${result.thangDiem}`,
         ...result.kyNang.map(
           (skill) =>
-            `${skill.ten}: ${Number(skill.diem).toFixed(1)}/9 | Trung bình lớp ${Number(skill.trungBinhLop).toFixed(1)}`
+            `${skill.ten}: ${Number(skill.diem).toFixed(1)}/${result.thangDiem || 10} | Trung bình lớp ${Number(skill.trungBinhLop).toFixed(1)}`
         ),
         `Nhận xét của giảng viên: ${result.nhanXet}`,
         ...result.goiY.map((suggestion) => `Gợi ý: ${suggestion}`),
@@ -233,7 +236,7 @@ export default function ResultDetails() {
 
       <div className="sp-result-detail-grid">
         <Card className="sp-stack">
-          {result.kyNang.length > 0 && <SkillsChart skills={result.kyNang} />}
+          {result.kyNang.length > 0 && <SkillsChart skills={result.kyNang} maxScore={result.thangDiem} />}
           <SectionHeader title="Nhận xét" />
           <div className="sp-teacher-comment">
             <MessageSquareQuote size={23} />

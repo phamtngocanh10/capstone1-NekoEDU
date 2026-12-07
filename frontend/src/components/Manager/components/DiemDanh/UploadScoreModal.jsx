@@ -7,7 +7,7 @@ import {
   Download,
   Check,
 } from "lucide-react";
-import { Btn, CheckRow, DataTable, Dialog } from "../../../../common/ui";
+import { Btn, CheckRow, DataTable, Dialog, Notice } from "../../../../common/ui";
 import { importGrades, confirmGradesImport } from '../../../../api/grades';
 import { xuatExcel } from '../../../Lecturer/components/lophoc/taidanhsach';
 
@@ -26,6 +26,7 @@ export default function UploadScoreModal({ onSubmit, onClose, classId, test }) {
   const [sheet, setSheet] = useState(0);
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
+  const [errorMsg, setErrorMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [overwrite, setOverwrite] = useState(true);
   const [skip, setSkip] = useState(true);
@@ -40,26 +41,27 @@ export default function UploadScoreModal({ onSubmit, onClose, classId, test }) {
     const extension = selectedFile.name.split(".").pop().toUpperCase();
     const sizeInKb = Math.max(1, Math.round(selectedFile.size / 1024));
     setFile({ name: selectedFile.name, meta: `${extension} · ${sizeInKb} KB` });
-    setPreview(null); setBusy(true); setSheet(0);
+    setPreview(null); setErrorMsg(""); setBusy(true); setSheet(0);
     try { setPreview(await importGrades(selectedFile, { classId, test })); }
-    catch (error) { window.alert(error.message); }
+    catch (error) { setErrorMsg(error.message || "Không thể đọc tệp điểm đã chọn."); }
     finally { setBusy(false); }
   }
 
   async function importScores() {
-    setBusy(true);
+    setBusy(true); setErrorMsg("");
     try {
       const result = await confirmGradesImport({ overwrite,
         sheets: sheets.map(item => ({ classId: item.classId, test: item.test,
           rows: item.rows.filter(row => row.res !== 'err').map(row => ({ studentId: row.studentId, scores: row.scores, note: row.note || '' })) })) });
       onSubmit(result.imported);
-    } catch (error) { window.alert(error.message); }
+    } catch (error) { setErrorMsg(error.message || "Không thể nhập bảng điểm vào hệ thống."); }
     finally { setBusy(false); }
   }
 
   async function downloadErrors() {
+    setErrorMsg("");
     try { await xuatExcel('Loi-nhap-diem', ['Sheet', 'Dòng', 'Mã HV', 'Lỗi'], sheets.flatMap(item => item.rows.filter(row => row.res === 'err').map(row => [item.name, row.line, row.id, row.msg]))); }
-    catch (error) { window.alert(error.message); }
+    catch (error) { setErrorMsg(error.message || "Không thể xuất tệp danh sách lỗi."); }
   }
 
   const scoreCell = (row, index) =>
@@ -105,15 +107,23 @@ export default function UploadScoreModal({ onSubmit, onClose, classId, test }) {
           </b>
           Chọn file
         </span>
-        <index />
+        <i />
         <span className="is-now">
           <b>2</b>Kiểm tra dữ liệu
         </span>
-        <index />
+        <i />
         <span>
           <b>3</b>Nhập vào hệ thống
         </span>
       </div>
+
+      {errorMsg && (
+        <div style={{ marginTop: 12 }}>
+          <Notice tone="red" title="Không thể xử lý tệp điểm">
+            <p role="alert" style={{ margin: 0 }}>{errorMsg}</p>
+          </Notice>
+        </div>
+      )}
 
       <div className="up-file">
         <span className="exp-file__icon">

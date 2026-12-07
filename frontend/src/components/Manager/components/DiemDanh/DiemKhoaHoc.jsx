@@ -78,7 +78,7 @@ export default function DiemKhoaHoc() {
       </div>
       <Card>
         <DataTable columns={columns} rows={rows} onRowClick={(classItem) => navigate(`/diemdanh/lop/${classItem.id}?test=${encodeURIComponent(classItem.test)}`)} />
-        <Pager text={`Hiển thị ${rows.length} / ${course.total} lớp · Nhấn vào lớp để xem bảng điểm`} pages={Math.ceil(course.total / rows.length)} />
+        <Pager text={`Hiển thị ${rows.length} / ${course.total} lớp · Nhấn vào lớp để xem bảng điểm`} pages={rows.length ? Math.ceil(course.total / rows.length) : 0} />
       </Card>
       {setupOpen && (
         <ThietLapModal course={course} courses={remote.data} onClose={() => setSetupOpen(false)} onSubmit={saveSettings} />

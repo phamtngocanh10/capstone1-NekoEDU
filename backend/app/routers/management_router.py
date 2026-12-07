@@ -13,7 +13,7 @@ from app.middlewares.auth import auth_required
 from app.models import RoleCode
 from app.schemas.management_schema import (
     AccountFormSchema, AssignmentFormSchema, CatalogCourseSchema, ClassFormSchema,
-    EnrollmentSchema, LockFormSchema, PermissionFormSchema, RoomFormSchema,
+    DiscountPolicySchema, EnrollmentSchema, LockFormSchema, PermissionFormSchema, RoomFormSchema,
     StaffFormSchema, StopStaffSchema, StudentFormSchema,
 )
 from app.services import management_service as service
@@ -120,6 +120,32 @@ def update_room(payload,item_id):
 @auth_required(RoleCode.MANAGER)
 def delete_room(item_id):
     return result(service.deactivate_catalog("rooms",item_id,current_user))
+
+
+@router.route("/discounts", methods=["GET"])
+@auth_required(RoleCode.MANAGER)
+def discounts():
+    return result(service.list_discounts())
+
+
+@router.route("/discounts", methods=["POST"])
+@auth_required(RoleCode.MANAGER)
+@router.arguments(DiscountPolicySchema)
+def create_discount(payload):
+    return result(service.save_discount(payload, current_user), 201)
+
+
+@router.route("/discounts/<int:item_id>", methods=["PUT"])
+@auth_required(RoleCode.MANAGER)
+@router.arguments(DiscountPolicySchema)
+def update_discount(payload, item_id):
+    return result(service.save_discount(payload, current_user, item_id))
+
+
+@router.route("/discounts/<int:item_id>", methods=["DELETE"])
+@auth_required(RoleCode.MANAGER)
+def delete_discount(item_id):
+    return result(service.deactivate_discount(item_id, current_user))
 
 
 @router.route("/students", methods=["GET"])
@@ -274,13 +300,13 @@ def delete_account(user_id):
     return result(service.account_state(user_id,"INACTIVE",current_user))
 
 
-@router.route("/roles/<string:role>/permissions", methods=["GET"])
+@router.route("/roles/<path:role>/permissions", methods=["GET"])
 @auth_required(RoleCode.MANAGER)
 def permissions(role):
     return result(service.role_permissions(role,request.args.get("defaults")=="true"))
 
 
-@router.route("/roles/<string:role>/permissions", methods=["PUT"])
+@router.route("/roles/<path:role>/permissions", methods=["PUT"])
 @auth_required(RoleCode.MANAGER)
 @router.arguments(PermissionFormSchema)
 def save_permissions(payload,role):

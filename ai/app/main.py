@@ -23,6 +23,7 @@ from app.security import (
     ApiKeyConfigurationError,
     configure_logging,
     configured_api_keys,
+    key_matches,
     require_api_key,
 )
 from app.schemas import (
@@ -188,8 +189,18 @@ async def operational_and_security_middleware(request: Request, call_next):
     limit = int(override_limit if override_limit is not None else cur_settings.rate_limit_per_minute)
     remaining = max(0, limit)
 
-    # Exempt public liveness check from rate limiting so container orchestrators never trip 429
-    if limit > 0 and request.url.path != "/api/v1/health":
+    # Exempt public liveness check and authenticated internal Flask backend calls from rate limiting
+    is_trusted_internal = False
+    if request.headers.get("X-Internal-Caller") == "neko-backend":
+        host = request.client.host if request.client else ""
+        supplied_key = request.headers.get("X-API-Key", "").strip()
+        if host in ("127.0.0.1", "::1", "localhost") and supplied_key:
+            try:
+                is_trusted_internal = key_matches(supplied_key, configured_api_keys())
+            except ApiKeyConfigurationError:
+                is_trusted_internal = False
+
+    if limit > 0 and request.url.path != "/api/v1/health" and not is_trusted_internal:
         now_mono = time.monotonic()
         ident = _resolve_client_identity(request, cur_settings)
         with _RATE_LIMIT_LOCK:

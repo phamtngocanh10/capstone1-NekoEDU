@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays, ClipboardCheck, FilePenLine, LayoutDashboard, Wallet } from 'lucide-react';
+import { BookOpen, CalendarDays, ClipboardCheck, LayoutDashboard, Wallet } from 'lucide-react';
 
 export const MENU_ITEMS = [
   {
@@ -26,12 +26,6 @@ export const MENU_ITEMS = [
     description: 'Hỗ trợ điểm danh thủ công cho từng buổi học',
   },
   {
-    path: 'chamdiem',
-    label: 'Chấm điểm',
-    icon: FilePenLine,
-    description: 'Nhập điểm trong thời gian được giảng viên cấp quyền',
-  },
-  {
     path: 'bangcong',
     label: 'Bảng công & lương',
     icon: Wallet,
@@ -47,10 +41,6 @@ const ADDITIONAL_PAGES = {
   '/assistant/thongbao': {
     title: 'Thông báo',
     description: 'Thông báo dành cho bạn từ trung tâm và giảng viên',
-  },
-  '/assistant/chamdiem/yeucau': {
-    title: 'Yêu cầu của tôi',
-    description: 'Yêu cầu nhập điểm và điểm đã gửi giảng viên duyệt',
   },
 };
 

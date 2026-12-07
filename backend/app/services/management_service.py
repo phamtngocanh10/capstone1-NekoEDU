@@ -85,9 +85,32 @@ def atomic(function):
 
 def catalog():
     return {
-        "courses": [{"id": row["id"], "name": row["name"], "groupId": row["group_code"].lower() if row["group_code"] else "", "levelId": row["level_id"], "fee": int(row["monthly_fee"])} for row in rows("""
-            SELECT c.*, g.code group_code FROM courses c
-            LEFT JOIN course_groups g ON g.id=c.group_id WHERE c.status='ACTIVE' ORDER BY c.id""")],
+        "courses": [
+            {
+                "id": row["id"],
+                "courseCode": row["course_code"],
+                "name": row["name"],
+                "groupId": row["group_code"].lower() if row["group_code"] else "",
+                "groupNumericId": row["group_id"],
+                "groupName": row["group_name"] or "",
+                "levelId": row["level_id"],
+                "levelName": row["level_name"] or "",
+                "curriculumLevel": row["curriculum_level"] or 1,
+                "description": course_description(row["description"]),
+                "sessionsPerWeek": int(row["sessions_per_week"] or 2),
+                "sessionMinutes": int(row["session_minutes"] or 90),
+                "fee": int(row["monthly_fee"]),
+                "status": row["status"],
+            }
+            for row in rows("""
+            SELECT c.*, g.code group_code, g.name group_name, l.name level_name
+            FROM courses c
+            LEFT JOIN course_groups g ON g.id=c.group_id
+            LEFT JOIN levels l ON l.id=c.level_id
+            WHERE c.status='ACTIVE' ORDER BY c.id""")
+        ],
+        "groups": [{"id": row["id"], "code": row["code"], "name": row["name"]} for row in rows("SELECT id, code, name FROM course_groups ORDER BY sort_order, id")],
+        "levels": [{"id": row["id"], "code": row["code"], "name": row["name"]} for row in rows("SELECT id, code, name FROM levels ORDER BY sort_order, id")],
         "rooms": [{"id": row["id"], "name": row["name"], "code": row["code"], "capacity": row["capacity"]} for row in rows("SELECT * FROM rooms WHERE status='AVAILABLE' ORDER BY code")],
         "staff": [{"id": row["id"], "name": row["full_name"], "position": row["position"]} for row in rows("""
             SELECT sp.id,u.full_name,sp.position FROM staff_profiles sp JOIN users u ON u.id=sp.user_id
@@ -330,7 +353,7 @@ def list_students(class_id=None,identifier=None):
     fee_options=catalog()["fees"]
     current_fee=str(fee_options[0]["value"]) if fee_options else ""
     for row in rows("""SELECT s.*,g.full_name parent_name,g.phone parent_phone,g.relationship parent_relationship,
-        g.email parent_email,l.code level_code,ce.class_id,c.name class_name,co.name course_name,cg.name group_name,
+        g.email parent_email,l.code level_code,ce.class_id,c.name class_name,c.course_id class_course_id,co.name course_name,cg.name group_name,
         (SELECT COALESCE(SUM(final_amount-paid_amount),0) FROM tuition_invoices i WHERE i.student_id=s.id AND i.status<>'CANCELLED') balance,
         (SELECT COUNT(*) FROM tuition_invoices i WHERE i.student_id=s.id AND i.status<>'CANCELLED' AND i.final_amount>i.paid_amount AND i.due_date<CAST(SYSDATETIMEOFFSET() AS date)) overdue,
         (SELECT COUNT(*) FROM tuition_invoices i WHERE i.student_id=s.id AND i.status<>'CANCELLED') invoice_count,
@@ -339,12 +362,11 @@ def list_students(class_id=None,identifier=None):
         OUTER APPLY (SELECT TOP 1 e.class_id FROM class_enrollments e WHERE e.student_id=s.id AND e.status='ACTIVE' ORDER BY e.enrolled_date DESC,e.id DESC) ce
         LEFT JOIN classes c ON c.id=ce.class_id LEFT JOIN courses co ON co.id=c.course_id LEFT JOIN course_groups cg ON cg.id=co.group_id
         WHERE (:identifier IS NULL OR s.student_code=:identifier OR s.id=TRY_CONVERT(bigint,:identifier))
-        ORDER BY s.student_code""",{"identifier":str(identifier) if identifier is not None else None}):
-        if class_id is not None and not scalar("SELECT COUNT(*) FROM class_enrollments WHERE student_id=:student AND class_id=:class AND status='ACTIVE'", {"student":row["id"],"class":class_id}):
-            continue
+          AND (:class_id IS NULL OR EXISTS (SELECT 1 FROM class_enrollments ce_f WHERE ce_f.student_id=s.id AND ce_f.class_id=:class_id AND ce_f.status='ACTIVE'))
+        ORDER BY s.student_code""",{"identifier":str(identifier) if identifier is not None else None,"class_id":class_id}):
         result.append({"id":row["student_code"],"backendId":row["id"],"studentCode":row["student_code"],"name":row["full_name"],
             "className":row["class_name"] or "Chưa xếp lớp","classId":str(row["class_id"]) if row["class_id"] else None,"course":row["group_name"] or row["course_name"] or "",
-            "sqlCourseId":scalar("SELECT course_id FROM classes WHERE id=:id",{"id":row["class_id"]}) if row["class_id"] else None,"levelId":row["current_level_id"],"enrollmentState":"active" if row["class_id"] else "pending",
+            "sqlCourseId":row["class_course_id"],"levelId":row["current_level_id"],"enrollmentState":"active" if row["class_id"] else "pending",
             "joined":display_date(row["enrolled_at"]),"enrolledAt":iso(row["enrolled_at"]),"birth":display_date(row["date_of_birth"]),"dateOfBirth":iso(row["date_of_birth"]),
             "gender":{value:key for key,value in GENDERS.items()}.get(row["gender"],""),"address":row["address"] or "",
             "parent":row["parent_name"],"parentName":row["parent_name"],"parentPhone":row["parent_phone"],"parentRelationship":row["parent_relationship"],
@@ -359,15 +381,110 @@ def get_student(identifier):
     student=next(iter(list_students(identifier=identifier)),None)
     if not student:
         raise NotFoundError("Không tìm thấy học viên")
-    attendance=rows("""SELECT TOP 11 s.session_date,a.status FROM attendances a JOIN class_sessions s ON s.id=a.session_id
+    attendance=rows("""SELECT TOP 11 s.session_date,a.status,a.note FROM attendances a JOIN class_sessions s ON s.id=a.session_id
         WHERE a.student_id=:id ORDER BY s.session_date DESC,s.start_time DESC""",{"id":student["backendId"]})
-    student["attendance"]=[[item["session_date"].strftime("%d/%m"),{"PRESENT":"Có mặt","LATE":"Đi muộn","ABSENT":"Vắng","EXCUSED":"Vắng có phép"}.get(item["status"],item["status"]),item["status"]=="LATE"] for item in attendance]
+    att_items = []
+    for item in attendance:
+        note = item["note"] or ""
+        is_late = item["status"] == "PRESENT" and note.startswith("[Đi trễ] ")
+        label = (
+            "Đi trễ" if is_late else
+            {"PRESENT": "Có mặt", "LATE": "Đi trễ", "EXCUSED_ABSENCE": "Vắng có phép", "UNEXCUSED_ABSENCE": "Vắng không phép", "ABSENT": "Vắng", "EXCUSED": "Vắng có phép"}.get(item["status"], item["status"])
+        )
+        att_items.append([item["session_date"].strftime("%d/%m"), label, is_late or item["status"] in ("EXCUSED_ABSENCE", "UNEXCUSED_ABSENCE")])
+    student["attendance"] = att_items
     counts=one("SELECT COUNT(*) total,COALESCE(SUM(CASE WHEN status IN ('PRESENT','LATE') THEN 1 ELSE 0 END),0) present FROM attendances WHERE student_id=:id",{"id":student["backendId"]})
     student["attendanceRate"]=f'{round(100*counts["present"]/counts["total"])}%' if counts["total"] else "—"
     scores=rows("""SELECT TOP 1 r.score,a.score_max FROM assessment_results r JOIN assessments a ON a.id=r.assessment_id
         WHERE r.student_id=:id AND a.status='PUBLISHED' ORDER BY a.test_date DESC,a.id DESC""",{"id":student["backendId"]})
     student["latestScore"]=f'{scores[0]["score"]} / {scores[0]["score_max"]}' if scores else "—"
+    comment_rows = rows("""
+        SELECT TOP 20 sc.id, sc.content, sc.created_at, c.name AS class_name, u.full_name AS author_name
+        FROM student_comments sc
+        JOIN classes c ON c.id = sc.class_id
+        JOIN users u ON u.id = sc.author_user_id
+        WHERE sc.student_id = :id
+        ORDER BY sc.created_at DESC, sc.id DESC
+    """, {"id": student["backendId"]})
+    student["comments"] = [
+        {
+            "id": str(r["id"]),
+            "className": r["class_name"],
+            "author": r["author_name"],
+            "content": r["content"],
+            "date": display_date(r["created_at"]),
+        }
+        for r in comment_rows
+    ]
     return student
+
+
+def list_discounts():
+    return [
+        {
+            "id": int(r["id"]),
+            "code": r["code"],
+            "name": r["name"],
+            "discount_type": r["discount_type"],
+            "discount_value": float(r["discount_value"]),
+            "is_active": bool(r["is_active"]),
+            "created_at": iso(r["created_at"]),
+        }
+        for r in rows("SELECT * FROM discount_policies ORDER BY is_active DESC, id DESC")
+    ]
+
+
+@atomic
+def save_discount(payload, actor, discount_id=None):
+    code = payload["code"].strip().upper()
+    if payload["discount_type"] == "PERCENT" and payload["discount_value"] > 100:
+        raise AppError("Mức giảm theo phần trăm không được vượt quá 100%", 422)
+    dup_sql = "SELECT COUNT(*) FROM discount_policies WHERE UPPER(code)=:code" + (" AND id<>:id" if discount_id else "")
+    if scalar(dup_sql, {"code": code, "id": discount_id}):
+        raise ConflictError("Mã ưu đãi / voucher đã tồn tại")
+    params = {
+        "code": code,
+        "name": payload["name"].strip(),
+        "discount_type": payload["discount_type"],
+        "discount_value": payload["discount_value"],
+        "is_active": 1 if payload.get("is_active", True) else 0,
+    }
+    if discount_id is not None:
+        one("SELECT id FROM discount_policies WHERE id=:id", {"id": discount_id}, "Không tìm thấy chương trình ưu đãi")
+        db.session.execute(
+            text("""UPDATE discount_policies
+                    SET code=:code, name=:name, discount_type=:discount_type,
+                        discount_value=:discount_value, is_active=:is_active
+                    WHERE id=:id"""),
+            {**params, "id": discount_id},
+        )
+        audit(actor, "discount_policies", discount_id, params, AuditAction.UPDATE)
+    else:
+        discount_id = scalar(
+            """INSERT INTO discount_policies(code, name, discount_type, discount_value, is_active)
+               OUTPUT INSERTED.id
+               VALUES(:code, :name, :discount_type, :discount_value, :is_active)""",
+            params,
+        )
+        audit(actor, "discount_policies", discount_id, params, AuditAction.CREATE)
+    row = one("SELECT * FROM discount_policies WHERE id=:id", {"id": discount_id})
+    return {
+        "id": int(row["id"]),
+        "code": row["code"],
+        "name": row["name"],
+        "discount_type": row["discount_type"],
+        "discount_value": float(row["discount_value"]),
+        "is_active": bool(row["is_active"]),
+        "created_at": iso(row["created_at"]),
+    }
+
+
+@atomic
+def deactivate_discount(discount_id, actor):
+    one("SELECT id FROM discount_policies WHERE id=:id", {"id": discount_id}, "Không tìm thấy chương trình ưu đãi")
+    db.session.execute(text("UPDATE discount_policies SET is_active=0 WHERE id=:id"), {"id": discount_id})
+    audit(actor, "discount_policies", discount_id, {"is_active": False}, AuditAction.UPDATE)
+    return {"id": discount_id, "is_active": False}
 
 
 def _validate_email(email):
@@ -710,13 +827,13 @@ def account_state(user_id,state,actor,payload=None):
 DEFAULT_PERMISSIONS={
     "MANAGER":[[2,2,2,2],[2,2,2,2],[2,2,2,2],[2,2,2,2],[2,0,2,0],[2,2,2,2],[2,2,2,2],[2,2,2,2],[2,2,2,2]],
     "LECTURER":[[2,0,0,0],[2,0,0,0],[2,0,0,0],[2,2,2,0],[2,2,2,0],[2,2,2,2],[2,2,2,2],[2,2,2,0],[0,0,0,0]],
-    "TEACHING_ASSISTANT":[[2,0,0,0],[2,0,0,0],[2,0,0,0],[2,2,2,0],[1,1,1,0],[0,0,0,0],[2,2,0,0],[2,0,0,0],[0,0,0,0]],
+    "TEACHING_ASSISTANT":[[2,0,0,0],[2,0,0,0],[2,0,0,0],[2,2,2,0],[0,0,0,0],[0,0,0,0],[2,2,0,0],[2,0,0,0],[0,0,0,0]],
     "STUDENT_PARENT":[[2,0,0,0],[2,0,0,0],[2,0,0,0],[2,0,0,0],[2,0,0,0],[0,0,0,0],[2,0,0,0],[2,0,0,0],[0,0,0,0]],
 }
 DEFAULT_PERMISSION_NOTES={
     "MANAGER":["Toàn trung tâm","Toàn trung tâm","Xếp lịch & phân công","Mọi lớp","Đặt thời gian · không sửa điểm của giảng viên","","","","Học phí, thu chi, tuyển sinh, giảng viên, phân quyền"],
-    "LECTURER":["Chỉ học viên trong lớp mình dạy","Chỉ lớp mình phụ trách","Xem lịch giảng dạy của mình","Lớp mình dạy","Trong thời gian Manager đặt · xác nhận để công bố","Mở quyền nhập điểm · duyệt điểm trợ giảng nhập","Tài liệu của mình","","Học phí, thu chi, tuyển sinh, giảng viên, phân quyền"],
-    "TEACHING_ASSISTANT":["Chỉ lớp được phân công","Chỉ lớp được phân công","Xem lịch hỗ trợ của mình","Điểm danh hỗ trợ","Chỉ khi giảng viên mở quyền · điểm cần giảng viên duyệt","Chỉ giảng viên quản lý trợ giảng","Tải lên khi được giao","","Học phí, thu chi, tuyển sinh, giảng viên, phân quyền"],
+    "LECTURER":["Chỉ học viên trong lớp mình dạy","Chỉ lớp mình phụ trách","Xem lịch giảng dạy của mình","Lớp mình dạy","Trong thời gian Manager đặt · xác nhận để công bố","Quản lý trợ giảng hỗ trợ điểm danh và lớp học (không mở quyền nhập điểm)","Tài liệu của mình","","Học phí, thu chi, tuyển sinh, giảng viên, phân quyền"],
+    "TEACHING_ASSISTANT":["Chỉ lớp được phân công","Chỉ lớp được phân công","Xem lịch hỗ trợ của mình","Điểm danh hỗ trợ","Khóa cứng theo quy chuẩn hệ thống — Trợ giảng không có quyền chấm bài, nhập điểm hoặc tải file điểm","Chỉ giảng viên quản lý trợ giảng","Tải lên khi được giao","","Học phí, thu chi, tuyển sinh, giảng viên, phân quyền"],
     "STUDENT_PARENT":["Chỉ hồ sơ của mình / con","Lớp đang theo học","Lịch học của mình","Xem điểm danh của mình","Chỉ khi điểm đã công bố","","Tải về tài liệu lớp mình","Nhận xét dành cho mình","Học phí, thu chi, tuyển sinh, giảng viên, phân quyền"],
 }
 
@@ -728,6 +845,9 @@ def role_permissions(role_name,defaults=False):
     role=one("SELECT * FROM roles WHERE code=:code",{"code":code})
     result=[]
     for index,resource in enumerate(rows("SELECT * FROM permission_resources ORDER BY sort_order,id")):
+        if code=="TEACHING_ASSISTANT" and resource["code"]=="GRADES":
+            result.append({"resource":resource["code"],"perms":[0,0,0,0],"note":DEFAULT_PERMISSION_NOTES[code][index]})
+            continue
         persisted=rows("SELECT * FROM role_permissions WHERE role_id=:role AND resource_id=:resource",{"role":role["id"],"resource":resource["id"]}) if not defaults else []
         by_action={item["action_code"]:item for item in persisted}
         result.append({"resource":resource["code"],"perms":[{"DENY":0,"CONDITIONAL":1,"ALLOW":2}[by_action[action]["effect"]] if action in by_action else DEFAULT_PERMISSIONS[code][index][column] for column,action in enumerate(ACTIONS)],"note":next((item["note"] for item in persisted if item["note"]),DEFAULT_PERMISSION_NOTES[code][index])})
@@ -743,6 +863,10 @@ def save_permissions(role_name,payload,actor):
         raise AppError("Số dòng quyền không khớp danh mục chức năng")
     if code=="MANAGER" and any(value!=2 for value in payload["rows"][-1]["perms"]):
         raise ConflictError("Vai trò Manager phải giữ quyền quản trị để tránh khóa quản trị hệ thống")
+    if code=="TEACHING_ASSISTANT":
+        for resource,row in zip(resources,payload["rows"]):
+            if resource["code"]=="GRADES" and any(value!=0 for value in row["perms"]):
+                raise ConflictError("Trợ giảng không được cấp quyền chấm bài, nhập điểm hoặc tải file điểm theo phân quyền hệ thống")
     for resource,row in zip(resources,payload["rows"]):
         for action,value in zip(ACTIONS,row["perms"]):
             params={"role":role["id"],"resource":resource["id"],"action":action,"effect":{0:"DENY",1:"CONDITIONAL",2:"ALLOW"}[value],"condition":"EXISTING_SCOPE" if value==1 else None,"note":row["note"] or None,"actor":actor.id}

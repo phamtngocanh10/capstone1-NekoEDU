@@ -15,13 +15,13 @@ const RECENT_ICONS = { fee: CreditCard, upload: Upload, student: UserCheck, chat
 const CLASS_COLUMNS = [
   { key: 'name', label: 'Lớp học', width: '24%', render: (r) => <strong>{r.name}</strong> },
   { key: 'teacher', label: 'Giảng viên', width: '19%' },
-  { key: 'room', label: 'Phòng', width: '8%' },
+  { key: 'room', label: 'Phòng', width: '10%' },
   { key: 'time', label: 'Giờ', width: '17%' },
   { key: 'size', label: 'Sĩ số', width: '8%' },
   {
     key: 'done',
     label: 'Điểm danh',
-    width: '24%',
+    width: '22%',
     render: (r) => <Chip tone={r.done ? 'green' : 'amber'}>{r.done ? 'Đã điểm danh' : 'Chưa điểm danh'}</Chip>,
   },
 ]
@@ -73,21 +73,37 @@ export default function TongQuan() {
 
         <div className="dash-side">
           <Card>
-            <CardHead title="Đơn từ chờ duyệt" action="Xem tất cả" onAction={() => notify('Màn hình Đơn từ chưa có trong thiết kế Figma')} />
+            <CardHead
+              title="Đơn từ chờ duyệt"
+              action={REQUESTS.length > 0 && REQUESTS.every((r) => String(r.id).startsWith('payment-')) ? 'Xác nhận học phí' : 'Xem tất cả'}
+              to={REQUESTS.length > 0 && REQUESTS.every((r) => String(r.id).startsWith('payment-')) ? '/hocphi/xac-nhan-thanh-toan' : '/dontu'}
+            />
             <ul className="u-list u-scroll-y" style={{ maxHeight: 220 }}>
-              {REQUESTS.map((r) => (
-                <li key={r.id}>
-                  <Avatar name={r.name} tone="soft" />
-                  <strong className="u-grow">{r.name}</strong>
-                  <Chip tone="green">{r.status}</Chip>
-                </li>
-              ))}
+              {!REQUESTS.length && <li className="u-faint">Chưa có đơn từ chờ duyệt.</li>}
+              {REQUESTS.map((r) => {
+                const targetPath = String(r.id).startsWith('payment-') ? '/hocphi/xac-nhan-thanh-toan' : '/dontu'
+                return (
+                  <li
+                    key={r.id}
+                    role="button"
+                    tabIndex={0}
+                    style={{ cursor: 'pointer' }}
+                    onClick={() => navigate(targetPath)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(targetPath) } }}
+                  >
+                    <Avatar name={r.name} tone="soft" />
+                    <strong className="u-grow">{r.name}</strong>
+                    <Chip tone={String(r.id).startsWith('payment-') ? 'amber' : 'green'}>{r.status}</Chip>
+                  </li>
+                )
+              })}
             </ul>
           </Card>
 
           <Card>
             <CardHead title="Thông báo gần đây" />
             <ul className="u-list u-scroll-y" style={{ maxHeight: 260 }}>
+              {!RECENT.length && <li className="u-faint">Chưa có thông báo gần đây.</li>}
               {RECENT.map((n) => {
                 const Icon = RECENT_ICONS[n.icon]
                 return (

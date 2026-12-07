@@ -48,6 +48,8 @@ from app.ai_schemas import (
     TuitionCalculateResponse,
     TuitionDebtAlertsResponse,
     TuitionOverviewResponse,
+    TuitionRiskBatchRequest,
+    TuitionRiskBatchResponse,
     TuitionRiskRequest,
     TuitionRiskResponse,
 )
@@ -72,7 +74,6 @@ from training.retention_model import RETENTION_FEATURES, enrich_retention_frame,
 from training.tuition_features import (
     TUITION_ENRICHED_FEATURES,
     TUITION_FEATURE_LABELS_VI,
-    TUITION_FEATURES,
     build_enriched_feature_row,
 )
 
@@ -321,49 +322,13 @@ def _load_student_directory() -> dict[str, dict[str, Any]]:
 student_directory_lookup: dict[str, dict[str, Any]] = _load_student_directory()
 
 
-def _explain_tuition_risk_shap(
-    X_df: pd.DataFrame,
+def _format_shap_contrib(
+    contrib: np.ndarray,
     feature_names: list[str],
-    artifact: dict[str, Any],
     *,
     is_overdue: bool = True,
 ) -> list[str]:
-    """Tính toán mức đóng góp đặc trưng cục bộ (SHAP): tách bạch rõ hồ sơ rủi ro vs hồ sơ an toàn."""
-    contrib: np.ndarray | None = None
-
-    if tuition_shap_explainer is not None:
-        try:
-            sv = tuition_shap_explainer.shap_values(X_df)
-            if isinstance(sv, list):
-                contrib = np.asarray(sv[-1][0], dtype=float)
-            else:
-                arr = np.asarray(sv, dtype=float)
-                if arr.ndim == 3:
-                    contrib = arr[0, :, 1]
-                elif arr.ndim == 2:
-                    contrib = arr[0]
-                else:
-                    contrib = arr.ravel()
-        except Exception as exc:
-            logger.debug("[AI01] SHAP runtime fallback: %s", exc)
-
-    # Fallback toán học chính xác (exact local linear contribution w_j * (x_j - mu_j))
-    if contrib is None:
-        lin_w = artifact.get("linear_shap_weights")
-        exp_model = artifact.get("explainer_model") or artifact.get("classifier")
-        bg = artifact.get("explainer_background")
-        x_vec = X_df.iloc[0].to_numpy(dtype=float)
-        mu = np.mean(bg, axis=0) if bg is not None else np.zeros_like(x_vec)
-        if lin_w is not None and len(lin_w) == len(x_vec):
-            contrib = np.asarray(lin_w, dtype=float) * (x_vec - mu)
-        elif exp_model is not None and hasattr(exp_model, "coef_"):
-            coef = np.asarray(exp_model.coef_[0], dtype=float)
-            contrib = coef * (x_vec - mu)
-        else:
-            feat_imp = artifact.get("feature_importances", {})
-            weights = np.array([abs(float(feat_imp.get(f, 0.0))) for f in feature_names], dtype=float)
-            contrib = weights * (x_vec - mu)
-
+    """Convert a 1D local contribution vector into concise Vietnamese explanation tags."""
     pairs = list(zip(feature_names, contrib.tolist()))
 
     # Với hồ sơ an toàn (is_overdue == False), tuyệt đối không in "+100% tác động" gây hiểu nhầm;
@@ -392,6 +357,64 @@ def _explain_tuition_risk_shap(
         f"{TUITION_FEATURE_LABELS_VI.get(feat, feat)} (cần theo dõi)"
         for feat, _ in top_abs
     ]
+
+
+def _explain_tuition_risk_shap_batch(
+    X_df: pd.DataFrame,
+    feature_names: list[str],
+    artifact: dict[str, Any],
+    is_overdue_flags: list[bool],
+) -> list[list[str]]:
+    """Vectorized SHAP / linear contribution attribution for a batch of students."""
+    n_rows = len(X_df)
+    if n_rows == 0:
+        return []
+    contrib_mat: np.ndarray | None = None
+    if tuition_shap_explainer is not None:
+        try:
+            sv = tuition_shap_explainer.shap_values(X_df)
+            if isinstance(sv, list):
+                contrib_mat = np.asarray(sv[-1], dtype=float)
+            else:
+                arr = np.asarray(sv, dtype=float)
+                if arr.ndim == 3:
+                    contrib_mat = arr[:, :, 1]
+                elif arr.ndim == 2:
+                    contrib_mat = arr
+        except Exception as exc:
+            logger.debug("[AI01] Vectorized SHAP fallback: %s", exc)
+
+    if contrib_mat is None or contrib_mat.shape != (n_rows, len(feature_names)):
+        lin_w = artifact.get("linear_shap_weights")
+        exp_model = artifact.get("explainer_model") or artifact.get("classifier")
+        bg = artifact.get("explainer_background")
+        X_mat = X_df.to_numpy(dtype=float)
+        mu = np.mean(bg, axis=0) if bg is not None else np.zeros(X_mat.shape[1], dtype=float)
+        if lin_w is not None and len(lin_w) == X_mat.shape[1]:
+            contrib_mat = (X_mat - mu) * np.asarray(lin_w, dtype=float)
+        elif exp_model is not None and hasattr(exp_model, "coef_"):
+            coef = np.asarray(exp_model.coef_[0], dtype=float)
+            contrib_mat = (X_mat - mu) * coef
+        else:
+            feat_imp = artifact.get("feature_importances", {})
+            weights = np.array([abs(float(feat_imp.get(f, 0.0))) for f in feature_names], dtype=float)
+            contrib_mat = (X_mat - mu) * weights
+
+    return [
+        _format_shap_contrib(contrib_mat[i], feature_names, is_overdue=is_overdue_flags[i])
+        for i in range(n_rows)
+    ]
+
+
+def _explain_tuition_risk_shap(
+    X_df: pd.DataFrame,
+    feature_names: list[str],
+    artifact: dict[str, Any],
+    *,
+    is_overdue: bool = True,
+) -> list[str]:
+    """Tính toán mức đóng góp đặc trưng cục bộ (SHAP): tách bạch rõ hồ sơ rủi ro vs hồ sơ an toàn."""
+    return _explain_tuition_risk_shap_batch(X_df, feature_names, artifact, [is_overdue])[0]
 
 
 def _simulate_tuition_counterfactuals(
@@ -487,114 +510,85 @@ def _simulate_tuition_counterfactuals(
 # BLOCK 1: AI01 - TUITION ANALYTICS & FORECAST (tags=["Tuition Analytics & Forecast"])
 # ==============================================================================
 
-@router.post(
-    "/tuition/predict-risk",
-    response_model=TuitionRiskResponse,
-    tags=["Tuition Analytics & Forecast"],
-    summary="Dự báo rủi ro trễ hạn học phí (AI01)",
-    description="Nhận các đặc trưng của học sinh và dự báo xác suất nợ quá hạn (>4 buổi) trong chu kỳ tiếp theo bằng mô hình Stacking Ensemble (GB + XGB + RF) hiệu chỉnh xác suất kèm giải thích SHAP & mô phỏng What-If.",
-    responses={
-        400: {"description": "Bad Request - Dữ liệu logic không hợp lệ"},
-        401: {"description": "Unauthorized - Thiếu hoặc sai API Key"},
-        404: {"description": "Not Found - Không tìm thấy dữ liệu học sinh"},
-        500: {"description": "Internal Server Error - Lỗi suy luận mô hình AI01"},
-        503: {"description": "Service Unavailable - Mô hình dự báo rủi ro học phí chưa sẵn sàng hoặc mất kết nối Database"},
-    },
-)
-async def predict_tuition_risk(payload: TuitionRiskRequest) -> TuitionRiskResponse:
-    """Predict tuition overdue risk probability for a student using trained ML pipeline."""
-    if tuition_artifact is None or "classifier" not in tuition_artifact:
-        raise HTTPException(
-            status_code=503,
-            detail="Mô hình dự báo rủi ro học phí (AI01) chưa sẵn sàng hoặc chưa được nạp",
+def _tier1_reasons(payload: TuitionRiskRequest) -> list[str]:
+    reasons: list[str] = []
+    if payload.prev_cycle_status_2 == "OVERDUE":
+        reasons.append("Kỳ gần nhất đang có công nợ quá hạn thực tế")
+    if payload.prev_cycle_status_1 == "OVERDUE":
+        reasons.append("Đã trễ hạn từ chu kỳ trước đó")
+    if payload.absent_sessions_prev >= 4:
+        reasons.append(f"Vắng {payload.absent_sessions_prev}/8 buổi trong chu kỳ gần nhất (>= 4 buổi)")
+    elif payload.absent_sessions_prev > 0:
+        reasons.append(f"Vắng {payload.absent_sessions_prev}/8 buổi học gần đây")
+    if not payload.has_sibling and not payload.has_deduction:
+        reasons.append("Chưa có ưu đãi anh/chị/em hoặc khoản giảm trừ hỗ trợ")
+    return reasons
+
+
+def _score_single_tuition_risk(payload: TuitionRiskRequest, *, log_event: bool = True) -> TuitionRiskResponse:
+    """Core AI01 scoring engine shared by single-student and batched endpoints."""
+    clf = tuition_artifact["classifier"]
+    artifact_features = list(tuition_artifact.get("feature_names") or TUITION_ENRICHED_FEATURES)
+    lookup = tuition_artifact.get("student_risk_lookup", {}).get(str(payload.student_id).strip(), {})
+
+    # TẦNG 1: RULE-BASED (nghiệp vụ xác định 100%)
+    if payload.prev_cycle_status_2 == "OVERDUE" or payload.absent_sessions_prev >= 4:
+        rule_interventions = _simulate_tuition_counterfactuals(payload, 1.0, clf, artifact_features, lookup)
+        return TuitionRiskResponse(
+            status="success",
+            student_id=payload.student_id,
+            overdue_probability=1.0,
+            risk_level="HIGH",
+            is_overdue_predicted=True,
+            recommended_action="QUA_HAN_THUC_TE: Học viên đã quá hạn đóng học phí/có nợ tồn đọng thực tế (100% chắc chắn). Manager cần gọi điện liên hệ ngay phụ huynh thu hồi công nợ.",
+            model_version=str(tuition_artifact.get("artifact_version", "2.1.0")),
+            shap_reasons=_tier1_reasons(payload),
+            recommended_interventions=rule_interventions,
         )
 
-    try:
-        # ======================================================================
-        # TẦNG 1: RULE-BASED (CHÍNH XÁC 100% CHO NGHIỆP VỤ XÁC ĐỊNH)
-        # ======================================================================
-        clf = tuition_artifact["classifier"]
-        artifact_features = list(tuition_artifact.get("feature_names") or TUITION_ENRICHED_FEATURES)
-        lookup = tuition_artifact.get("student_risk_lookup", {}).get(str(payload.student_id).strip(), {})
+    # TẦNG 2: MACHINE LEARNING (calibrated + SHAP)
+    optimal_th = float(tuition_artifact.get("optimal_threshold", 0.15))
+    enriched_row = build_enriched_feature_row(
+        has_sibling=payload.has_sibling,
+        prev_cycle_status_1=payload.prev_cycle_status_1,
+        prev_cycle_status_2=payload.prev_cycle_status_2,
+        absent_sessions_prev=payload.absent_sessions_prev,
+        days_since_enrollment=payload.days_since_enrollment,
+        enrollment_month=payload.enrollment_month,
+        level_group=payload.level_group,
+        has_deduction=payload.has_deduction,
+        is_centre_cancel_deduction=lookup.get("is_centre_cancel_deduction"),
+        is_student_absent_deduction=lookup.get("is_student_absent_deduction"),
+        sibling_payment_risk_flag=int(lookup.get("sibling_payment_risk_flag", 0)),
+    )
+    enriched_row["has_t9_deduction"] = 1.0 if payload.has_deduction else 0.0
+    X_df = pd.DataFrame([{col: enriched_row.get(col, 0.0) for col in artifact_features}])[artifact_features]
 
-        if payload.prev_cycle_status_2 == "OVERDUE" or payload.absent_sessions_prev >= 4:
-            rule_interventions = _simulate_tuition_counterfactuals(
-                payload, 1.0, clf, artifact_features, lookup
-            )
-            return TuitionRiskResponse(
-                status="success",
-                student_id=payload.student_id,
-                overdue_probability=1.0,
-                risk_level="HIGH",
-                is_overdue_predicted=True,
-                recommended_action="QUA_HAN_THUC_TE: Học viên đã quá hạn đóng học phí/có nợ tồn đọng thực tế (100% chắc chắn). Manager cần gọi điện liên hệ ngay phụ huynh thu hồi công nợ.",
-                model_version=tuition_artifact.get("artifact_version", "2.1.0"),
-                recommended_interventions=rule_interventions,
-            )
+    if hasattr(clf, "predict_proba"):
+        proba = float(clf.predict_proba(X_df)[0][1])
+    else:
+        proba = float(clf.predict(X_df)[0])
+    proba = max(0.0, min(1.0, proba))
+    # Cold-Start Grace cho học viên mới nhập học <= 14 ngày
+    if payload.days_since_enrollment <= 14 and payload.absent_sessions_prev <= 1 and payload.prev_cycle_status_2 != "OVERDUE":
+        proba = min(proba, optimal_th * 0.65)
+    is_overdue = proba >= optimal_th
 
-        # ======================================================================
-        # TẦNG 2: MACHINE LEARNING (CALIBRATED + DYNAMIC SHAP EXPLANATION)
-        # ======================================================================
-        optimal_th = float(tuition_artifact.get("optimal_threshold", 0.15))
-        enriched_row = build_enriched_feature_row(
-            has_sibling=payload.has_sibling,
-            prev_cycle_status_1=payload.prev_cycle_status_1,
-            prev_cycle_status_2=payload.prev_cycle_status_2,
-            absent_sessions_prev=payload.absent_sessions_prev,
-            days_since_enrollment=payload.days_since_enrollment,
-            enrollment_month=payload.enrollment_month,
-            level_group=payload.level_group,
-            has_deduction=payload.has_deduction,
-            is_centre_cancel_deduction=lookup.get("is_centre_cancel_deduction"),
-            is_student_absent_deduction=lookup.get("is_student_absent_deduction"),
-            sibling_payment_risk_flag=int(lookup.get("sibling_payment_risk_flag", 0)),
-        )
-        # Tương thích ngược nếu artifact cũ có cột has_t9_deduction
-        enriched_row["has_t9_deduction"] = 1.0 if payload.has_deduction else 0.0
+    shap_reasons = _explain_tuition_risk_shap(X_df, artifact_features, tuition_artifact, is_overdue=is_overdue)
+    reason_str = "; ".join(shap_reasons)
+    if is_overdue:
+        risk_level = "HIGH" if proba >= max(0.35, optimal_th * 2.0) else "MEDIUM"
+        action = f"Danh sách ưu tiên nhắc học phí (SHAP: {reason_str}): Manager cần gửi thông báo học phí sớm qua Zalo/Email trước buổi số 4."
+    else:
+        risk_level = "LOW"
+        action = f"Bình thường (SHAP: {reason_str}): Áp dụng quy trình gửi thông báo định kỳ chuẩn của trung tâm."
 
-        # Ensure exact column ordering matching trained artifact
-        X_df = pd.DataFrame([{col: enriched_row.get(col, 0.0) for col in artifact_features}])[artifact_features]
-
-        # Predict calibrated probability
-        if hasattr(clf, "predict_proba"):
-            proba = float(clf.predict_proba(X_df)[0][1])
-        else:
-            proba = float(clf.predict(X_df)[0])
-
-        proba = max(0.0, min(1.0, proba))
-        # Cold-Start Grace: bảo vệ học viên mới nhập học trong 14 ngày đầu đang chờ kế toán xác nhận chuyển khoản kỳ 1
-        if (
-            payload.days_since_enrollment <= 14
-            and payload.absent_sessions_prev <= 1
-            and payload.prev_cycle_status_2 != "OVERDUE"
-        ):
-            proba = min(proba, optimal_th * 0.65)
-        is_overdue = proba >= optimal_th
-
-        # Giải thích động (Explainable AI) bằng SHAP cục bộ từ chính mô hình
-        shap_reasons = _explain_tuition_risk_shap(X_df, artifact_features, tuition_artifact, is_overdue=is_overdue)
-        reason_str = "; ".join(shap_reasons)
-
-        if is_overdue:
-            risk_level = "HIGH" if proba >= max(0.35, optimal_th * 2.0) else "MEDIUM"
-            action = (
-                f"Danh sách ưu tiên nhắc học phí (SHAP: {reason_str}): "
-                "Manager cần gửi thông báo học phí sớm qua Zalo/Email trước buổi số 4."
-            )
-        else:
-            risk_level = "LOW"
-            action = (
-                f"Bình thường (SHAP: {reason_str}): "
-                "Áp dụng quy trình gửi thông báo định kỳ chuẩn của trung tâm."
-            )
-
-        interventions = (
-            _simulate_tuition_counterfactuals(payload, proba, clf, artifact_features, lookup)
-            if risk_level in ("MEDIUM", "HIGH")
-            else []
-        )
-
-        m_ver = str(tuition_artifact.get("artifact_version", "2.4.0"))
+    interventions = (
+        _simulate_tuition_counterfactuals(payload, proba, clf, artifact_features, lookup)
+        if risk_level in ("MEDIUM", "HIGH") else []
+    )
+    m_ver = str(tuition_artifact.get("artifact_version", "2.4.0"))
+    if log_event:
         log_prediction(
             service_code="AI01_TUITION",
             endpoint="/api/v1/tuition/predict-risk",
@@ -606,25 +600,155 @@ async def predict_tuition_risk(payload: TuitionRiskRequest) -> TuitionRiskRespon
             model_name=str(tuition_artifact.get("selected_model_name", "Stacking_Ensemble")),
             model_version=m_ver,
         )
+    return TuitionRiskResponse(
+        status="success",
+        student_id=payload.student_id,
+        overdue_probability=round(proba, 4),
+        risk_level=risk_level,
+        is_overdue_predicted=is_overdue,
+        recommended_action=action,
+        model_version=m_ver,
+        shap_reasons=shap_reasons,
+        recommended_interventions=interventions,
+    )
 
-        return TuitionRiskResponse(
-            status="success",
-            student_id=payload.student_id,
-            overdue_probability=round(proba, 4),
-            risk_level=risk_level,
-            is_overdue_predicted=is_overdue,
-            recommended_action=action,
-            model_version=m_ver,
-            recommended_interventions=interventions,
-        )
+
+def _require_tuition_model() -> None:
+    if tuition_artifact is None or "classifier" not in tuition_artifact:
+        raise HTTPException(status_code=503, detail="Mô hình dự báo rủi ro học phí (AI01) chưa sẵn sàng hoặc chưa được nạp")
+
+
+@router.post(
+    "/tuition/predict-risk",
+    response_model=TuitionRiskResponse,
+    tags=["Tuition Analytics & Forecast"],
+    summary="Dự báo rủi ro trễ hạn học phí (AI01)",
+    description="Dự báo xác suất nợ quá hạn chu kỳ tiếp theo bằng Stacking Ensemble hiệu chỉnh xác suất kèm giải thích SHAP & mô phỏng What-If.",
+    responses={
+        401: {"description": "Unauthorized - Thiếu hoặc sai API Key"},
+        500: {"description": "Internal Server Error - Lỗi suy luận mô hình AI01"},
+        503: {"description": "Service Unavailable - Mô hình AI01 chưa sẵn sàng"},
+    },
+)
+async def predict_tuition_risk(payload: TuitionRiskRequest) -> TuitionRiskResponse:
+    _require_tuition_model()
+    try:
+        return _score_single_tuition_risk(payload, log_event=True)
     except HTTPException:
         raise
     except Exception as exc:
         logger.exception("Error during tuition risk prediction: %s", exc)
-        raise HTTPException(
-            status_code=500,
-            detail=f"Internal prediction error in AI01: {exc}",
-        ) from exc
+        raise HTTPException(status_code=500, detail=f"Internal prediction error in AI01: {exc}") from exc
+
+
+@router.post(
+    "/tuition/predict-risk/batch",
+    response_model=TuitionRiskBatchResponse,
+    tags=["Tuition Analytics & Forecast"],
+    summary="Chấm điểm rủi ro trễ hạn hàng loạt (AI01 Batch)",
+    description="Chấm điểm xác suất trễ hạn, lý do SHAP và What-If cho tối đa 500 học viên trong một lần gọi nội bộ.",
+)
+async def predict_tuition_risk_batch(payload: TuitionRiskBatchRequest) -> TuitionRiskBatchResponse:
+    """Vectorized batch scoring: runs single predict_proba + SHAP pass and skips counterfactual What-If
+    (What-If counterfactuals are computed on-demand via POST /tuition/predict-risk when opened)."""
+    _require_tuition_model()
+    try:
+        items = list(payload.items)
+        if not items:
+            return TuitionRiskBatchResponse(status="success", total=0, results=[])
+
+        clf = tuition_artifact["classifier"]
+        artifact_features = list(tuition_artifact.get("feature_names") or TUITION_ENRICHED_FEATURES)
+        risk_lookup = tuition_artifact.get("student_risk_lookup", {})
+        optimal_th = float(tuition_artifact.get("optimal_threshold", 0.15))
+        m_ver = str(tuition_artifact.get("artifact_version", "2.4.0"))
+
+        results: list[TuitionRiskResponse | None] = [None] * len(items)
+        ml_indices: list[int] = []
+        ml_rows: list[dict[str, Any]] = []
+
+        for idx, item in enumerate(items):
+            # TẦNG 1: RULE-BASED (xác định 100% — không chạy counterfactual vòng lặp trong batch)
+            if item.prev_cycle_status_2 == "OVERDUE" or item.absent_sessions_prev >= 4:
+                results[idx] = TuitionRiskResponse(
+                    status="success",
+                    student_id=item.student_id,
+                    overdue_probability=1.0,
+                    risk_level="HIGH",
+                    is_overdue_predicted=True,
+                    recommended_action="Học viên đã quá hạn đóng học phí hoặc vắng từ 4 buổi trở lên — cần liên hệ phụ huynh hỗ trợ đóng phí sớm.",
+                    model_version=m_ver,
+                    shap_reasons=_tier1_reasons(item),
+                    recommended_interventions=[],
+                )
+            else:
+                lookup = risk_lookup.get(str(item.student_id).strip(), {})
+                enriched_row = build_enriched_feature_row(
+                    has_sibling=item.has_sibling,
+                    prev_cycle_status_1=item.prev_cycle_status_1,
+                    prev_cycle_status_2=item.prev_cycle_status_2,
+                    absent_sessions_prev=item.absent_sessions_prev,
+                    days_since_enrollment=item.days_since_enrollment,
+                    enrollment_month=item.enrollment_month,
+                    level_group=item.level_group,
+                    has_deduction=item.has_deduction,
+                    is_centre_cancel_deduction=lookup.get("is_centre_cancel_deduction"),
+                    is_student_absent_deduction=lookup.get("is_student_absent_deduction"),
+                    sibling_payment_risk_flag=int(lookup.get("sibling_payment_risk_flag", 0)),
+                )
+                enriched_row["has_t9_deduction"] = 1.0 if item.has_deduction else 0.0
+                ml_indices.append(idx)
+                ml_rows.append({col: enriched_row.get(col, 0.0) for col in artifact_features})
+
+        if ml_rows:
+            X_batch = pd.DataFrame(ml_rows)[artifact_features]
+            if hasattr(clf, "predict_proba"):
+                raw_probas = clf.predict_proba(X_batch)[:, 1]
+            else:
+                raw_probas = clf.predict(X_batch)
+
+            probas: list[float] = []
+            overdue_flags: list[bool] = []
+            for local_i, orig_idx in enumerate(ml_indices):
+                item = items[orig_idx]
+                proba = max(0.0, min(1.0, float(raw_probas[local_i])))
+                if item.days_since_enrollment <= 14 and item.absent_sessions_prev <= 1 and item.prev_cycle_status_2 != "OVERDUE":
+                    proba = min(proba, optimal_th * 0.65)
+                probas.append(proba)
+                overdue_flags.append(proba >= optimal_th)
+
+            shap_batch = _explain_tuition_risk_shap_batch(X_batch, artifact_features, tuition_artifact, overdue_flags)
+            for local_i, orig_idx in enumerate(ml_indices):
+                item = items[orig_idx]
+                proba = probas[local_i]
+                is_overdue = overdue_flags[local_i]
+                shap_reasons = shap_batch[local_i]
+                reason_str = "; ".join(shap_reasons)
+                if is_overdue:
+                    risk_level = "HIGH" if proba >= max(0.35, optimal_th * 2.0) else "MEDIUM"
+                    action = f"Ưu tiên nhắc học phí sớm ({reason_str}): nên gửi thông báo trước buổi học thứ 4."
+                else:
+                    risk_level = "LOW"
+                    action = f"Tình hình ổn định ({reason_str}): áp dụng lịch nhắc định kỳ chuẩn của trung tâm."
+                results[orig_idx] = TuitionRiskResponse(
+                    status="success",
+                    student_id=item.student_id,
+                    overdue_probability=round(proba, 4),
+                    risk_level=risk_level,
+                    is_overdue_predicted=is_overdue,
+                    recommended_action=action,
+                    model_version=m_ver,
+                    shap_reasons=shap_reasons,
+                    recommended_interventions=[],
+                )
+
+        final_results = [r for r in results if r is not None]
+        return TuitionRiskBatchResponse(status="success", total=len(final_results), results=final_results)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("Error during batch tuition risk prediction: %s", exc)
+        raise HTTPException(status_code=500, detail=f"Internal batch prediction error in AI01: {exc}") from exc
 
 
 @router.get(

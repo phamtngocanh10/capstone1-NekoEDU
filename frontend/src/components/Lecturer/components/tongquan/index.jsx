@@ -52,13 +52,19 @@ export default function TongQuan() {
               <h3 className="u-grow">Nhận xét gần đây</h3>
               {classes.some(classItem => classItem.canEdit !== false) && <Link to="/lecturer/nhanxet">Thêm mới</Link>}
             </div>
-            {comments.slice(0, 3).map(comment => (
-              <div className="lc-comment-preview" key={comment.id}>
-                <strong>{comment.studentName}</strong>
-                <p>{comment.text}</p>
-              </div>
-            ))}
-            <Btn variant="soft" to="/lecturer/nhanxet">Xem nhận xét học viên</Btn>
+            {comments.length === 0 ? (
+              <p className="u-faint" style={{ margin: '4px 0 12px', fontSize: 13 }}>
+                {classes.length > 0 ? 'Chưa có nhận xét nào gần đây.' : 'Chưa có lớp phụ trách chính để ghi nhận xét.'}
+              </p>
+            ) : (
+              comments.slice(0, 3).map(comment => (
+                <div className="lc-comment-preview" key={comment.id}>
+                  <strong>{comment.studentName}</strong>
+                  <p>{comment.text}</p>
+                </div>
+              ))
+            )}
+            {classes.length > 0 && <Btn variant="soft" to="/lecturer/nhanxet">Xem nhận xét học viên</Btn>}
           </Card>
         </div>
       </div>

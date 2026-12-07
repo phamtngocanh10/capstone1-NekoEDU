@@ -1,38 +1,59 @@
 import { useEffect, useRef, useState } from 'react'
-import { Banknote, CircleCheck, Download, Plus, TrendingUp, TriangleAlert, Users, Wallet } from 'lucide-react'
-import { Avatar, Btn, Card, CardHead, FormModal, StatCard } from '../../../../common/ui'
+import { Banknote, CircleCheck, Download, Plus, ShieldAlert, ShieldCheck, TrendingUp, TriangleAlert, Users, Wallet } from 'lucide-react'
+import { Avatar, Btn, Card, CardHead, Chip, FormModal, Pager, StatCard } from '../../../../common/ui'
 import { todayText, vnd } from '../../../../common/format'
 import { useManager } from '../../layout/ManagerContext'
 import { getLedger, getPayroll, addLedgerEntry, encodeFiles, sqlDate, operationError } from '../../../../api/finance'
 import PayrollDetail from './PayrollDetail'
+import FinancialAiPanel from './FinancialAiPanel'
 import { ROLE_LABEL, exportPayrollCsv, hoursText, minutesText, payrollStatus } from './payrollFormat'
 import './payroll.css'
 
+const LEDGER_PAGE_SIZE = 15
 const formatMillions = (amount) => `${Number(amount || 0).toFixed(1)}tr`
 const currentMonth = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).slice(0, 7)
+function ledgerMonthToIso(value) {
+  const m = String(value || '').trim().match(/^(\d{2})\/(\d{4})$/)
+  return m ? `${m[2]}-${m[1]}` : (/^\d{4}-\d{2}$/.test(String(value || '').trim()) ? String(value).trim() : null)
+}
 
 export default function ThuChi() {
   const { notify } = useManager()
   const [ledger, setLedger] = useState([])
   const [totals, setTotals] = useState({ income: 0, expense: 0 })
+  const [totalsVnd, setTotalsVnd] = useState({ income: 0, expense: 0 })
+  const [cashflowAlert, setCashflowAlert] = useState(null)
   const [ledgerMonth, setLedgerMonth] = useState('')
   const [payroll, setPayroll] = useState([])
   const [categories, setCategories] = useState([])
-  const [month, setMonth] = useState(currentMonth)
+  const [month, setMonth] = useState('')
   const [adding, setAdding] = useState(false)
+  const [ledgerPage, setLedgerPage] = useState(1)
   const [selectedStaff, setSelectedStaff] = useState(null)
   const [payrollLoading, setPayrollLoading] = useState(true)
   const [payrollError, setPayrollError] = useState('')
   const ledgerRequest = useRef('')
   const submitting = useRef(false)
   const payrollRequest = useRef(0)
+  const monthSynced = useRef(false)
 
   async function refreshLedger() {
     const data = await getLedger()
     setLedger(data.items || []); setTotals(data.totals || { income: 0, expense: 0 })
+    setTotalsVnd(data.totalsVnd || {
+      income: Math.round(Number(data.totals?.income || 0) * 1e6),
+      expense: Math.round(Number(data.totals?.expense || 0) * 1e6),
+    })
+    setCashflowAlert(data.cashflowAlert || null)
     setCategories(data.categories || []); setLedgerMonth(data.month)
+    const iso = ledgerMonthToIso(data.month) || currentMonth()
+    if (!monthSynced.current) {
+      monthSynced.current = true
+      setMonth(iso)
+    }
   }
   async function refreshPayroll(selectedMonth = month) {
+    if (!selectedMonth) return
     const request = ++payrollRequest.current
     setPayrollLoading(true); setPayrollError('')
     try {
@@ -42,8 +63,20 @@ export default function ThuChi() {
       if (request === payrollRequest.current) { setPayroll([]); setPayrollError(operationError(error)) }
     } finally { if (request === payrollRequest.current) setPayrollLoading(false) }
   }
-  useEffect(() => { refreshLedger().catch((error) => notify(operationError(error))) }, [])
-  useEffect(() => { refreshPayroll(month); return () => { payrollRequest.current += 1 } }, [month])
+  useEffect(() => {
+    refreshLedger().catch((error) => {
+      if (!monthSynced.current) {
+        monthSynced.current = true
+        setMonth(currentMonth())
+      }
+      notify(operationError(error))
+    })
+  }, [])
+  useEffect(() => {
+    if (!month) return undefined
+    refreshPayroll(month)
+    return () => { payrollRequest.current += 1 }
+  }, [month])
   const payTotal = payroll.reduce((total, staff) => total + Number(staff.pay || 0), 0)
   const missingRates = payroll.filter((staff) => staff.basis !== 'SESSION' && staff.payModel !== 'BASE_PLUS_EXTRA' && staff.rate == null).length
   const pendingPolicies = payroll.filter((staff) => staff.payModel === 'BASE_PLUS_EXTRA' && !staff.policyConfirmed && staff.status === 'DRAFT').length
@@ -56,10 +89,16 @@ export default function ThuChi() {
     const amount = Number(String(form.amount).replace(/[^\d-]/g, '')) || 0
     const isIncome = form.type === 'income'
     try {
-      await addLedgerEntry({ type: form.type, date: sqlDate(form.date), amount,
+      const saved = await addLedgerEntry({ type: form.type, date: sqlDate(form.date), amount,
         request_id: ledgerRequest.current, category: form.category, note: form.note, files: await encodeFiles([form.proof]) })
-      await refreshLedger(); setAdding(false)
-      notify(`Đã ghi nhận ${isIncome ? 'khoản thu' : 'khoản chi'} ${vnd(amount)}`)
+      await refreshLedger(); setLedgerPage(1); setAdding(false)
+      if (!isIncome && saved?.cashflowAlert?.level === 'RED') {
+        notify(`${saved.cashflowAlert.title} (bội chi ${vnd(saved.cashflowAlert.deficitVnd)}). Đã ghi nhận vào mục Thông báo quản trị!`)
+      } else if (!isIncome && saved?.cashflowAlert?.level === 'YELLOW') {
+        notify(`Đã ghi nhận khoản chi ${vnd(amount)} · ${saved.cashflowAlert.title} (${saved.cashflowAlert.ratioPct}%)`)
+      } else {
+        notify(`Đã ghi nhận ${isIncome ? 'khoản thu' : 'khoản chi'} ${vnd(amount)}`)
+      }
     } catch (error) { notify(operationError(error)) }
     finally { submitting.current = false }
   }
@@ -72,14 +111,142 @@ export default function ThuChi() {
     ])
   }
 
+  const computedAlert = (() => {
+    if (cashflowAlert) return cashflowAlert
+    const inc = Number(totalsVnd.income || 0)
+    const exp = Number(totalsVnd.expense || 0)
+    const ratioPct = inc > 0 ? Math.round((exp / inc) * 1000) / 10 : (exp > 0 ? 100 : 0)
+    const deficitVnd = Math.max(0, exp - inc)
+    const periodLabel = ledgerMonth || 'hiện hành'
+    if (exp > inc) {
+      return {
+        level: 'RED',
+        title: 'Cảnh báo: Chi thực tế đã vượt quá Thu thực tế',
+        message: `Kỳ ${periodLabel} ghi nhận tổng chi ${vnd(exp)} vượt tổng thu ${vnd(inc)} — số tiền bội chi ${vnd(deficitVnd)} (tỷ lệ Chi/Thu ${ratioPct}%).`,
+        deficitVnd,
+        ratioPct,
+        netVnd: inc - exp,
+      }
+    }
+    if (ratioPct >= 80) {
+      return {
+        level: 'YELLOW',
+        title: 'Cảnh báo: Chi phí đang tiệm cận ngưỡng thu',
+        message: `Kỳ ${periodLabel} có tỷ lệ Chi/Thu thực tế đạt ${ratioPct}% (${vnd(exp)} / ${vnd(inc)}), phần dư còn lại ${vnd(inc - exp)}.`,
+        deficitVnd: 0,
+        ratioPct,
+        netVnd: inc - exp,
+      }
+    }
+    return {
+      level: 'GREEN',
+      title: 'Thu – Chi thực tế đang trong ngưỡng an toàn',
+      message: `Kỳ ${periodLabel} có tỷ lệ Chi/Thu thực tế đạt ${ratioPct}% (dưới ngưỡng 80%), chênh lệch dương ${vnd(inc - exp)}.`,
+      deficitVnd: 0,
+      ratioPct,
+      netVnd: inc - exp,
+    }
+  })()
+  const isOverBudget = computedAlert.level === 'RED'
+  const isNearLimit = computedAlert.level === 'YELLOW'
+  const ledgerTotalPages = Math.max(1, Math.ceil(ledger.length / LEDGER_PAGE_SIZE))
+  const safeLedgerPage = Math.min(ledgerPage, ledgerTotalPages)
+  const ledgerStart = (safeLedgerPage - 1) * LEDGER_PAGE_SIZE
+  const pagedLedger = ledger.slice(ledgerStart, ledgerStart + LEDGER_PAGE_SIZE)
+  const ledgerPagerText = ledger.length > 0
+    ? `Hiển thị ${ledgerStart + 1}–${Math.min(ledger.length, ledgerStart + LEDGER_PAGE_SIZE)} / ${ledger.length} giao dịch`
+    : 'Chưa có giao dịch thu chi'
+
   return (
     <div className="u-page">
+      {isOverBudget && (
+        <div
+          role="alert"
+          style={{
+            background: '#fef2f2',
+            border: '1.5px solid #f87171',
+            color: '#991b1b',
+            borderRadius: 12,
+            padding: '14px 16px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            flexWrap: 'wrap',
+          }}
+        >
+          <div className="u-row" style={{ gap: 10, alignItems: 'flex-start' }}>
+            <ShieldAlert size={22} style={{ flexShrink: 0, marginTop: 1 }} />
+            <div>
+              <strong style={{ display: 'block', fontSize: 14.5 }}>{computedAlert.title}</strong>
+              <span style={{ fontSize: 13 }}>{computedAlert.message}</span>
+            </div>
+          </div>
+          <Chip tone="red">Bội chi: {vnd(computedAlert.deficitVnd)} ({computedAlert.ratioPct}%)</Chip>
+        </div>
+      )}
+
+      {isNearLimit && (
+        <div
+          role="status"
+          style={{
+            background: '#fffbeb',
+            border: '1.5px solid #fbbf24',
+            color: '#92400e',
+            borderRadius: 12,
+            padding: '12px 16px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            flexWrap: 'wrap',
+          }}
+        >
+          <div className="u-row" style={{ gap: 10, alignItems: 'flex-start' }}>
+            <TriangleAlert size={20} style={{ flexShrink: 0, marginTop: 1 }} />
+            <div>
+              <strong style={{ display: 'block', fontSize: 14 }}>{computedAlert.title}</strong>
+              <span style={{ fontSize: 13 }}>{computedAlert.message}</span>
+            </div>
+          </div>
+          <Chip tone="amber">Chi/Thu: {computedAlert.ratioPct}%</Chip>
+        </div>
+      )}
+
+      {!isOverBudget && !isNearLimit && ledgerMonth && (
+        <div
+          style={{
+            background: '#f0fdf4',
+            border: '1px solid #bbf7d0',
+            color: '#166534',
+            borderRadius: 10,
+            padding: '9px 14px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+            flexWrap: 'wrap',
+            fontSize: 12.5,
+          }}
+        >
+          <span className="u-row" style={{ gap: 8 }}>
+            <ShieldCheck size={16} />
+            <span>
+              <strong>Giám sát Thu – Chi thực tế ({ledgerMonth}):</strong> {computedAlert.message}
+            </span>
+          </span>
+          <Chip tone="green">An toàn · Chi/Thu {computedAlert.ratioPct}%</Chip>
+        </div>
+      )}
+
       <div className="u-grid u-grid--4">
         <StatCard icon={Banknote} tone="green" accent="green" label={`Thu tháng ${ledgerMonth || '—'}`} value={formatMillions(totals.income)} deltaIcon={TrendingUp} />
-        <StatCard icon={TriangleAlert} tone="red" accent="red" label={`Chi tháng ${ledgerMonth || '—'}`} value={formatMillions(totals.expense)} />
-        <StatCard icon={Users} tone="blue" accent="blue" label={`Lương ${provisional ? 'tạm tính ' : ''}GV/TA tháng ${month}`} value={payrollLoading ? '…' : knownPay ? formatMillions(payTotal / 1e6) : 'Chưa xác định'} />
-        <StatCard icon={Wallet} tone="amber" accent="amber" label={`Chênh lệch thu chi tháng ${ledgerMonth || '—'}`} value={formatMillions(totals.income - totals.expense)} />
+        <StatCard icon={TriangleAlert} tone="red" accent="red" label={`Chi tháng ${ledgerMonth || '—'}`} value={formatMillions(totals.expense)} delta={ledgerMonth ? `Chi/Thu ${computedAlert.ratioPct}%` : undefined} deltaTone={isOverBudget ? 'red' : isNearLimit ? 'amber' : 'green'} />
+        <StatCard icon={Users} tone="blue" accent="blue" label={`Lương ${provisional ? 'tạm tính ' : ''}GV/TA tháng ${month || '…'}`} value={payrollLoading ? '…' : knownPay ? formatMillions(payTotal / 1e6) : 'Chưa xác định'} />
+        <StatCard icon={Wallet} tone={isOverBudget ? 'red' : 'amber'} accent={isOverBudget ? 'red' : 'amber'} label={`Chênh lệch thu chi tháng ${ledgerMonth || '—'}`} value={formatMillions(totals.income - totals.expense)} delta={isOverBudget ? `Bội chi ${formatMillions(computedAlert.deficitVnd / 1e6)}` : undefined} deltaTone={isOverBudget ? 'red' : 'green'} />
       </div>
+
+      <FinancialAiPanel />
 
       <Card>
         <CardHead title="Bảng công & đối soát lương">
@@ -102,7 +269,17 @@ export default function ThuChi() {
                     <td>{hoursText(staff.plannedHours)}</td>
                     <td>{staff.basis === 'SESSION' ? hoursText(staff.monthHours) : minutesText(staff.approvedMinutes)}</td>
                     <td>{staff.basis === 'SESSION' ? 'Theo buổi' : staff.payModel === 'BASE_PLUS_EXTRA' ? <><strong>{staff.baseSalary == null ? 'Chưa cấu hình' : `${vnd(staff.baseSalary)}/tháng`}</strong><small className="payroll-cell-note">Lớp vượt: {staff.extraRate == null ? 'Chưa cấu hình' : `${vnd(staff.extraRate)}/giờ`}</small></> : staff.rate == null ? 'Chưa cấu hình' : vnd(staff.rate)}</td>
-                    <td><strong>{staff.pay == null ? '—' : vnd(staff.pay)}</strong></td>
+                    <td>
+                      <strong>{staff.pay == null ? '—' : vnd(staff.pay)}</strong>
+                      {Number(staff.bonus || 0) > 0 && (
+                        <small className="payroll-cell-note">
+                          Gồm thưởng +{vnd(staff.bonus)}{staff.adjustmentReason ? ` (${staff.adjustmentReason})` : ''}
+                        </small>
+                      )}
+                      {Number(staff.deduction || 0) > 0 && (
+                        <small className="payroll-cell-note">Khấu trừ −{vnd(staff.deduction)}</small>
+                      )}
+                    </td>
                     <td><Btn size="sm" variant="soft" onClick={() => setSelectedStaff(staff)}>Đối soát</Btn></td>
                   </tr>
                 ))}
@@ -111,12 +288,14 @@ export default function ThuChi() {
             </table>
           </div>
         )}
-        <div className="tc-total"><span>Tổng lương {provisional ? 'tạm tính ' : ''}tháng {month}</span><b>{payrollLoading ? '…' : knownPay ? vnd(payTotal) : 'Chưa xác định'}</b></div>
+        <div className="tc-total"><span>Tổng lương {provisional ? 'tạm tính ' : ''}tháng {month || '…'}</span><b>{payrollLoading ? '…' : knownPay ? vnd(payTotal) : 'Chưa xác định'}</b></div>
       </Card>
 
       <Card>
-        <CardHead title="Sổ thu chi gần đây"><Btn size="sm" icon={Plus} onClick={() => { ledgerRequest.current = crypto.randomUUID(); setAdding(true) }}>Thêm</Btn></CardHead>
-        {ledger.map((entry) => <div key={entry.id} className="tc-entry"><time>{entry.date}</time><strong>{entry.title}</strong><b className={entry.amount > 0 ? 'u-good' : 'u-bad'}>{entry.amount > 0 ? '+' : '−'}{vnd(Math.abs(entry.amount))}</b></div>)}
+        <CardHead title={`Sổ thu chi gần đây (${ledger.length})`}><Btn size="sm" icon={Plus} onClick={() => { ledgerRequest.current = crypto.randomUUID(); setAdding(true) }}>Thêm</Btn></CardHead>
+        {pagedLedger.map((entry) => <div key={entry.id} className="tc-entry"><time>{entry.date}</time><strong>{entry.title}</strong><b className={entry.amount > 0 ? 'u-good' : 'u-bad'}>{entry.amount > 0 ? '+' : '−'}{vnd(Math.abs(entry.amount))}</b></div>)}
+        {!ledger.length && <p className="u-faint" style={{ margin: '8px 0 0' }}>Chưa có giao dịch nào được ghi nhận.</p>}
+        {ledger.length > 0 && <Pager text={ledgerPagerText} pages={ledgerTotalPages} page={safeLedgerPage} onPage={setLedgerPage} />}
       </Card>
 
       {selectedStaff && <PayrollDetail key={`${month}-${selectedStaff.id}`} month={month} staff={selectedStaff} onClose={() => setSelectedStaff(null)} onChanged={async ({ paid } = {}) => {

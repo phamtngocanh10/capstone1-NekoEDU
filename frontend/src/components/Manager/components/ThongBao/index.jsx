@@ -77,6 +77,11 @@ export default function ThongBao() {
 
         <Card>
           <CardHead title="Mẫu thông báo nhanh" action="Quản lý mẫu" onAction={() => notify('Quản lý mẫu thông báo sẽ có ở phiên bản sau')} />
+          {templates.length === 0 && (
+            <p className="u-faint" style={{ padding: '18px 8px', fontSize: 13 }}>
+              Chưa có mẫu thông báo nhanh nào được lưu. Bạn có thể nhấn “Soạn thông báo mới” để tạo trực tiếp.
+            </p>
+          )}
           {templates.map((t) => (
             <div key={t.id} className="tb-tpl">
               <div className="u-person"><Avatar name={t.letter} size={30} /><div><strong>{t.title}</strong><small>{t.desc}</small></div></div>

@@ -35,8 +35,10 @@ export default function LichSuThanhToan() {
   const debt = invoices.reduce((total, invoice) => total + invoice.balance, 0)
   const months = receiptMonths(invoices)
   const visibleInvoices = invoices.filter((invoice) => invoiceBillingMonth(invoice) === selectedMonth)
-  const hasPayments = (invoice) => payments.some((payment) => String(payment.invoice_id) === String(invoice.backendId)
-    && typeof payment.amount === 'number' && Number.isFinite(payment.amount) && payment.amount > 0)
+  const invoicePaymentCount = (invoice) => payments.filter((payment) => String(payment.invoice_id) === String(invoice.backendId)
+    && typeof payment.amount === 'number' && Number.isFinite(payment.amount) && payment.amount > 0).length
+  const hasPayments = (invoice) => invoicePaymentCount(invoice) > 0
+  const totalInstallments = payments.filter((p) => typeof p.amount === 'number' && Number.isFinite(p.amount) && p.amount > 0).length
   const canPrintMonth = visibleInvoices.some(hasPayments)
   async function refresh() {
     if (!studentCode) return
@@ -93,8 +95,23 @@ export default function LichSuThanhToan() {
 
   const columns = [
     { key: 'id', label: 'Mã hóa đơn', width: '15%', render: (i) => <strong>{i.id}</strong> },
-    { key: 'item', label: 'Khoản thu', width: '19%', className: 'u-tight' },
-    { key: 'amount', label: 'Số tiền', width: '13%', render: (i) => <strong>{vnd(i.amount)}</strong> },
+    { key: 'item', label: 'Khoản thu', width: '15%', className: 'u-tight' },
+    {
+      key: 'amount',
+      label: 'Số tiền & Tiến độ',
+      width: '17%',
+      render: (i) => {
+        const count = invoicePaymentCount(i)
+        return (
+          <div>
+            <strong>{vnd(i.amount)}</strong>
+            <small className="u-faint" style={{ display: 'block', lineHeight: 1.35 }}>
+              Đã đóng: {vnd(i.paid)}{count > 0 ? ` (${count} đợt)` : ''}{i.balance > 0 ? ` · Còn: ${vnd(i.balance)}` : ''}
+            </small>
+          </div>
+        )
+      },
+    },
     { key: 'due', label: 'Hạn đóng', width: '10%' },
     { key: 'paidAt', label: 'Ngày đóng', width: '10%' },
     { key: 'method', label: 'Hình thức', width: '10%' },
@@ -121,8 +138,8 @@ export default function LichSuThanhToan() {
       </Card>
 
       <div className="u-grid u-grid--4">
-        <MiniStat label="Tổng đã đóng" value={vnd(totalPaid)} tone="success" lg />
-        <MiniStat label="Còn nợ" value={vnd(debt)} lg />
+        <MiniStat label="Tổng đã đóng" value={vnd(totalPaid)} delta={totalInstallments > 0 ? `${totalInstallments} đợt đã thu` : undefined} tone="success" lg />
+        <MiniStat label="Số dư còn phải đóng" value={vnd(debt)} tone={debt > 0 ? 'danger' : undefined} lg />
         <MiniStat label="Kỳ học phí tiếp theo" value={unpaid[0]?.due ?? '—'} lg />
         <MiniStat label="Hình thức thường dùng" value={invoices.find((i) => i.method !== '—')?.method ?? '—'} lg />
       </div>
@@ -134,6 +151,9 @@ export default function LichSuThanhToan() {
             {months.map((month) => <option key={month} value={month}>{receiptMonthLabel(month)}</option>)}
           </select></label>
         </CardHead>
+        <p className="u-faint" style={{ marginBottom: 12, fontSize: 12.5 }}>
+          <strong>Quy định thanh toán:</strong> Quầy giáo vụ hỗ trợ thu học phí <strong>1 lần hoặc chia nhiều đợt</strong> (tự động cộng dồn số đã đóng và cập nhật số dư còn lại). Cổng Học viên / Phụ huynh trực tuyến áp dụng thanh toán <strong>1 lần toàn bộ số dư còn lại</strong>.
+        </p>
         {pending.length > 0 && <p className="u-faint" style={{ marginBottom: 12 }}>{pending.length} hóa đơn có khoản tiền chờ đối soát. Tiền đã nhận được tính vào tổng đã đóng; không thu lại khoản này.</p>}
         <DataTable columns={columns} rows={visibleInvoices} chevron={false} empty="Chưa có hóa đơn thuộc tháng học phí đã chọn." />
         <p className="u-faint" style={{ marginTop: 14, fontSize: 11.5 }}>Bản in chỉ gồm các giao dịch của tháng học phí đã chọn, kể cả các lần trả chậm hoặc trả nhiều lần. Chọn “In hóa đơn này” để giới hạn một hóa đơn.</p>
@@ -147,7 +167,7 @@ export default function LichSuThanhToan() {
           subtitle={`Ghi nhận thanh toán cho học viên ${student.name}`}
           fields={[
             { name: 'invoice', label: 'Khoản cần thu', type: 'select', full: true, options: unpaid.map((i) => ({ value: i.id, label: `${i.id} · ${i.item.split(' · ')[0]} · ${vnd(i.balance)}` })), required: true, resets: ['amount'] },
-            { name: 'amount', label: 'Số tiền thu', placeholder: '0đ', required: true },
+            { name: 'amount', label: 'Số tiền thu', placeholder: '0đ', required: true, hint: 'Có thể thu 1 lần đủ số dư hoặc nhập số tiền thấp hơn để thu nhiều đợt.' },
             { name: 'date', label: 'Ngày thu', type: 'date' },
             { name: 'method', label: 'Hình thức thanh toán', type: 'radio', full: true, options: ['Tiền mặt', 'Chuyển khoản', 'VNPAY'], cols: 3 },
             { name: 'proof', type: 'file', placeholder: 'Kéo thả file vào đây', hint: 'Ảnh chuyển khoản / chứng từ (không bắt buộc)' },

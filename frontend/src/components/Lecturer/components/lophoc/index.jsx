@@ -9,10 +9,20 @@ import { DangTai, HocVien, TimKiem, BangDuLieu, khopTimKiem, useDuLieu } from '.
 import { TaiDanhSach } from './taidanhsach';
 
 const PAGE_SIZE = 10;
+const formatWeekday = day => (day === 6 ? 'CN' : `T${day + 2}`);
 
 export default function LopHoc() {
   const { data, error, reload } = useDuLieu(() => apiGiangVien.classes());
   if (!data) return <DangTai error={error} retry={reload} />;
+  if (data.length === 0) {
+    return (
+      <div className="u-page lc-page">
+        <Card>
+          <p className="lc-empty">Bạn hiện chưa được phân công lớp học nào. Khi Quản lý sắp xếp lịch dạy, danh sách lớp sẽ hiển thị tại đây.</p>
+        </Card>
+      </div>
+    );
+  }
   return (
     <div className="lc-grid lc-grid--two">
       {data.map(classItem => (
@@ -20,7 +30,7 @@ export default function LopHoc() {
           <span className="lc-card-icon"><BookOpen size={22} /></span>
           <h2>{classItem.name}</h2>
           <p className="u-muted">{classItem.size} học viên · {classItem.room}</p>
-          <p className="u-muted">{classItem.days.map(day => `T${day + 2}`).join('-')} · {classItem.time}</p>
+          <p className="u-muted">{classItem.days.map(formatWeekday).join('-')} · {classItem.time}</p>
           {classItem.foreignSupport && <Chip tone="blue">Tiếng Anh giao tiếp · 30 phút / tuần</Chip>}
           <div className="lc-class-rate"><strong>{classItem.rate}%</strong><span>điểm danh TB</span></div>
           <div className="lc-toolbar">
@@ -71,7 +81,7 @@ export function DanhSachHocVien() {
       <div className="lc-stats">
         <MiniStat label="Sĩ số" value={`${remote.data.length} học viên`} />
         <MiniStat label="Chuyên cần TB" value={`${selectedClass.rate}%`} />
-        <MiniStat label="Lịch học" value={selectedClass.days.map(day => `T${day + 2}`).join(' · ')} />
+        <MiniStat label="Lịch học" value={selectedClass.days.map(formatWeekday).join(' · ')} />
         <MiniStat label="Cần lưu ý" value={warningCount} tone="warning" />
       </div>
       <Card pad={false}>

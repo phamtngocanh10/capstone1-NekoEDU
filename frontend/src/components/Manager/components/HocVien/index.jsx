@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Download, Pencil, Plus, Trash2, Upload, UserCheck, CirclePlus, TrendingUp } from 'lucide-react'
-import { Avatar, Btn, Card, Chip, ConfirmDialog, DataTable, Pills, SearchBox, StatCard } from '../../../../common/ui'
+import { Avatar, Btn, Card, Chip, ConfirmDialog, DataTable, Pager, Pills, SearchBox, StatCard } from '../../../../common/ui'
 import { norm } from '../../../../common/format'
 import { getManagedStudents, saveManagedStudent, deleteStudent, importStudents } from '../../../../api/students'
 import { academicStore, apiError, loadAcademic } from '../KhoaHoc/data'
@@ -12,15 +12,22 @@ import ExportModal from './ExportModal'
 
 export default function HocVien() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const { notify } = useManager()
   const fileRef = useRef(null)
   const [students, setStudents] = useState([])
   const { catalog } = academicStore.use()
   const reload = async () => setStudents(await getManagedStudents())
   const [saving, setSaving] = useState(false)
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(() => searchParams.get('q') ?? '')
   const [filter, setFilter] = useState('all')
+  const [page, setPage] = useState(1)
+  const PAGE_SIZE = 30
   const [modal, setModal] = useState(null) // { type: 'add' | 'edit' | 'delete' | 'export', student? }
+
+  useEffect(() => {
+    setQuery(searchParams.get('q') ?? '')
+  }, [searchParams])
 
   useEffect(() => {
     let active = true
@@ -34,8 +41,12 @@ export default function HocVien() {
     let matchesFilter = student.status === filter
     if (filter === 'all') matchesFilter = true
     if (filter === 'overdue') matchesFilter = student.tuition === 'overdue'
-    return matchesFilter && norm(`${student.name} ${student.studentCode ?? student.id} ${student.parentPhone}`).includes(searchText)
+    return matchesFilter && norm(`${student.name} ${student.studentCode ?? student.id} ${student.className ?? ''} ${student.parentPhone}`).includes(searchText)
   })
+  useEffect(() => { setPage(1) }, [query, filter])
+  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const pagedRows = rows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
 
   const closeModal = () => setModal(null)
   const saveStudent = async (values) => {
@@ -124,9 +135,17 @@ export default function HocVien() {
       <Card>
         <DataTable
           columns={columns}
-          rows={rows}
-            onRowClick={(student) => navigate(`/hocvien/${student.id}`, { state: { backTo: '/hocvien', backLabel: 'Học viên' } })}
+          rows={pagedRows}
+          onRowClick={(student) => navigate(`/hocvien/${student.id}`, { state: { backTo: '/hocvien', backLabel: 'Học viên' } })}
           empty="Không có học viên phù hợp"
+        />
+        <Pager
+          text={rows.length
+            ? `Hiển thị ${(safePage - 1) * PAGE_SIZE + 1}–${Math.min(safePage * PAGE_SIZE, rows.length)} / ${rows.length} học viên`
+            : 'Không có học viên phù hợp'}
+          pages={totalPages}
+          page={safePage}
+          onPage={setPage}
         />
       </Card>
 

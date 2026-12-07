@@ -9,7 +9,7 @@ from flask_jwt_extended import current_user
 from flask_smorest import Blueprint
 from sqlalchemy.exc import IntegrityError, DBAPIError
 
-from app.common.errors import AppError, ConflictError
+from app.common.errors import AppError, ConflictError, ForbiddenError
 from app.extensions import db
 from app.middlewares.auth import auth_required
 from app.models import RoleCode
@@ -67,6 +67,12 @@ def session(sid): return jsonify(service.session(current_user,sid))
 @transactional
 def attendance(sid):
     return jsonify(service.save_attendance(current_user,sid,payload()) if request.method=='PUT' else service.attendance(current_user,sid))
+
+
+@lecturer_bp.route('/classes/<int:cid>/attendance-history',methods=['GET'])
+@auth_required(RoleCode.MANAGER,RoleCode.LECTURER)
+def class_attendance_history(cid):
+    return jsonify(service.class_attendance_history(current_user,cid))
 
 
 @lecturer_bp.route('/classes/<int:cid>/grades',methods=['GET','PUT'])
@@ -147,13 +153,15 @@ def review(sid):
 @lecturer_bp.route('/classes/<int:cid>/assistants/<int:sid>/requests',methods=['POST'])
 @auth_required(RoleCode.TEACHING_ASSISTANT)
 @transactional
-def assistant_request(cid,sid): return jsonify(service.request_grading(current_user,cid,sid,payload())),201
+def assistant_request(cid,sid):
+    raise ForbiddenError('Trợ giảng không có quyền chấm bài, nhập điểm hoặc gửi yêu cầu mở điểm theo phân quyền hệ thống.')
 
 
 @lecturer_bp.route('/classes/<int:cid>/assistants/<int:sid>/submissions',methods=['POST'])
 @auth_required(RoleCode.TEACHING_ASSISTANT)
 @transactional
-def assistant_submit(cid,sid): return jsonify(service.submit_assistant_grades(current_user,cid,sid,payload())),201
+def assistant_submit(cid,sid):
+    raise ForbiddenError('Trợ giảng không có quyền chấm bài, nhập điểm hoặc tải file điểm theo phân quyền hệ thống.')
 
 
 @workflow_bp.route('/grades/windows',methods=['GET'])

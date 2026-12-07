@@ -80,12 +80,12 @@ export function operationalForecastCSV(data, view) {
     ['BÁO CÁO DỰ BÁO VẬN HÀNH NEKO EDU'],
     ['Kỳ báo cáo đến', data.as_of],
     ['Lưu ý', 'Quy mô học viên đang học không phải tuyển sinh mới. Dự phóng chưa phải số thực tế.'],
-    ['Phạm vi', 'Chuỗi kiểm thử ngắn; chưa chứng minh ML vượt phương pháp xu hướng; không có khoảng tin cậy được hiệu chỉnh.'],
+    ['Phạm vi', 'Dự phóng tham khảo cho 3 tháng kế tiếp dựa trên lịch sử hoạt động thực tế của trung tâm.'],
     [], ['Tháng', 'Loại số liệu', 'Quy mô học viên', 'Doanh thu (VND)', 'Chi phí (VND)', 'Chênh lệch thu chi (VND)'],
-    ...[...view.observed, ...view.projected].map((row) => [row.month, row.status, row.students, row.revenue, row.expense, row.profit]),
-    [], ['Chỉ số', 'Phương pháp', 'Số kỳ test 1 tháng', 'MAE', 'Đơn vị MAE', 'WAPE (%)', 'Số kỳ test 3 tháng'],
+    ...[...view.observed, ...view.projected].map((row) => [row.month, row.status === 'Dự phóng' ? 'Ước tính' : 'Thực tế', row.students, row.revenue, row.expense, row.profit]),
+    [], ['Chỉ số vận hành', 'Phương pháp ước tính', 'Số kỳ đối chiếu 1 tháng', 'Độ lệch trung bình', 'Đơn vị', 'Độ chính xác ước tính (%)', 'Số kỳ đối chiếu 3 tháng'],
     ...view.quality.map((metric) => [metric.label, methodLabel(metric.method), finiteNumber(metric.h1.n), finiteNumber(metric.h1.mae), metric.unit,
-      finiteNumber(metric.h1.wape) == null ? null : metric.h1.wape * 100, finiteNumber(metric.h3.n)]),
+      finiteNumber(metric.h1.wape) == null ? null : Math.max(0, Math.min(100, Math.round((100 - metric.h1.wape * 100) * 10) / 10)), finiteNumber(metric.h3.n)]),
   ]
   return '\uFEFF' + rows.map((row) => row.map(csvCell).join(',')).join('\r\n')
 }

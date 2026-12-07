@@ -6,6 +6,7 @@
 *.py[cod]
 **/.pytest_cache/
 **/dist/
+**/build/
 **/.coverage
 **/htmlcov/
 
@@ -14,24 +15,32 @@
 **/.env.*
 !**/.env.example
 
-# Private snapshots and SQL Server data/backups
+# Private snapshots, local SQLite logs, and SQL Server data/backups
 **/.local-backups/
+**/ai_prediction_logs*
+*.sqlite3
+*.sqlite
 *.bak
 *.mdf
 *.ldf
 *.ndf
 
-# Machine-specific files
+# Machine-specific and IDE / Agent caches
 .DS_Store
 Thumbs.db
+.idea/
+.gemini/
+.antigravity/
 
-# Transient tooling output and editor leftovers
+# Transient tooling output, local QA screenshot reports, and editor leftovers
 **/.vite/
 **/.vite-temp/
 **/.cache/
 **/coverage/
 **/test-results/
 **/playwright-report/
+test_reports/
+test_reports_real_db/
 *.log
 *.tmp
 *.temp

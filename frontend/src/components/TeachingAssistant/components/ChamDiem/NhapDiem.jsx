@@ -203,7 +203,7 @@ function GradeSheetEditor({ grantId }) {
         </div>
         {hasInvalidScores && (
           <p className="ta-workflow-error" role="alert">
-            Điểm phải từ 0 đến 9, theo bước 0,5. Kiểm tra các ô được đánh dấu.
+            Điểm phải từ 0 đến 10, bước 0.5. Kiểm tra các ô được đánh dấu.
           </p>
         )}
         {error && (
@@ -312,7 +312,7 @@ function StudentGradeRow({ gradeRow, inputLocked, changeScore }) {
               type="number"
               inputMode="decimal"
               min="0"
-              max="9"
+              max="10"
               step="0.5"
               placeholder="—"
               aria-label={`${skillName} - ${gradeRow.name}`}
@@ -332,7 +332,7 @@ function StudentGradeRow({ gradeRow, inputLocked, changeScore }) {
 }
 
 function DraftStatus({ saveStatus, hasChanges, savedAt }) {
-  let content = 'Điểm từ 0–9, bước 0,5 · Tự động lưu nháp';
+  let content = 'Điểm từ 0–10, bước 0.5 · Tự động lưu nháp';
   if (saveStatus === 'saving') content = 'Đang lưu nháp…';
   else if (hasChanges) content = 'Có thay đổi chưa lưu';
   else if (savedAt)

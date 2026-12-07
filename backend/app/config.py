@@ -39,6 +39,12 @@ class Config:
     MAIL_USE_TLS = os.getenv("MAIL_USE_TLS", "true").lower() == "true"
     FRONTEND_URL = os.getenv("FRONTEND_URL", "http://127.0.0.1:5173").rstrip("/")
 
+    # AI Service bridge (FastAPI AI01 · AI02 · AI03 · Drift Monitoring)
+    AI_BASE_URL = os.getenv("AI_BASE_URL", "http://127.0.0.1:8001").rstrip("/")
+    AI_API_KEY = os.getenv("AI_API_KEY", "")
+    AI_TIMEOUT_SECONDS = float(os.getenv("AI_TIMEOUT_SECONDS", "8.0"))
+    AI_CACHE_TTL_SECONDS = int(os.getenv("AI_CACHE_TTL_SECONDS", "60"))
+
     # OpenAPI / Swagger UI (flask-smorest)
     API_TITLE = "NEKO Edu API"
     API_VERSION = "v1"

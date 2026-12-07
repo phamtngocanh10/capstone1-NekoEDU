@@ -14,7 +14,7 @@ const STATUS = {
 const dateTime = (value) => new Date(value).toLocaleString('vi-VN')
 
 export default function PaymentRequests() {
-  usePageHeader('Xác nhận thanh toán học phí', 'Đối chiếu khoản thu và ảnh chuyển khoản của học viên')
+  usePageHeader('Xác nhận thanh toán học phí', 'Đối chiếu khoản thu và ảnh hoặc chứng từ PDF chuyển khoản của học viên')
   const { notify } = useManager()
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
@@ -84,20 +84,24 @@ export default function PaymentRequests() {
         <p className="u-faint">Người gửi: {item.author} · {dateTime(item.createdAt)}</p>
         {item.reviewNote && <p>Phản hồi: {item.reviewNote}</p>}
         {item.proof
-          ? <Btn variant="soft" icon={Image} onClick={() => setPreview(item)}>Xem ảnh chuyển khoản</Btn>
-          : <p className="u-faint">Yêu cầu này không có ảnh chuyển khoản.</p>}
+          ? <Btn variant="soft" icon={Image} onClick={() => setPreview(item)}>{item.proof.mime === 'application/pdf' ? 'Xem chứng từ PDF' : 'Xem ảnh chuyển khoản'}</Btn>
+          : <p className="u-faint">Yêu cầu này không có tệp chứng từ chuyển khoản.</p>}
         {item.canReview && <div className="u-row hp-payment-requests__actions">
           <Btn onClick={() => { setDecision({ item, approve: true }); setNote('') }}>Xác nhận đã nhận tiền</Btn>
           <Btn variant="danger-soft" onClick={() => { setDecision({ item, approve: false }); setNote('') }}>Từ chối</Btn>
         </div>}
       </div>
     </Card>)}
-    {preview && <Dialog title="Ảnh chuyển khoản" subtitle={`${preview.student} · ${preview.title}`} size="lg" onClose={() => setPreview(null)}>
+    {preview && <Dialog title={preview.proof?.mime === 'application/pdf' ? 'Chứng từ chuyển khoản (PDF)' : 'Ảnh chuyển khoản'} subtitle={`${preview.student} · ${preview.title}`} size="lg" onClose={() => setPreview(null)}>
       <div className="hp-payment-requests__content">
         {previewError && <p role="alert">{previewError}</p>}
-        {!previewError && !previewUrl && <p role="status">Đang tải ảnh…</p>}
-        {previewUrl && <><img className="hp-payment-requests__proof" src={previewUrl} alt={`Ảnh chuyển khoản của ${preview.student}`} />
-          <a className="u-btn u-btn--soft" href={previewUrl} download={preview.proof.name}><Download size={15} />Tải ảnh chuyển khoản</a></>}
+        {!previewError && !previewUrl && <p role="status">Đang tải chứng từ…</p>}
+        {previewUrl && <>
+          {preview.proof?.mime === 'application/pdf'
+            ? <iframe title={`Chứng từ PDF của ${preview.student}`} src={previewUrl} style={{ width: '100%', height: 480, border: '1px solid #cbd5e1', borderRadius: 8 }} />
+            : <img className="hp-payment-requests__proof" src={previewUrl} alt={`Ảnh chuyển khoản của ${preview.student}`} />}
+          <a className="u-btn u-btn--soft" href={previewUrl} download={preview.proof.name}><Download size={15} />Tải chứng từ chuyển khoản</a>
+        </>}
       </div>
     </Dialog>}
     {decision && <Dialog title={decision.approve ? 'Xác nhận đã nhận học phí' : 'Từ chối yêu cầu thanh toán'} subtitle={decision.item.student} onClose={() => { if (!saving) setDecision(null) }}>

@@ -160,7 +160,7 @@ def seed_portal(*, password, today=None, audio_path=None):
                 created['student_comments']=created.get('student_comments',0)+1
         title='[DEMO PORTAL] Bài kiểm tra kỹ năng'
         assessment=ensure('assessments','title',{'title':title,'class_id':classes[0],'level_id':level['id'],'assessment_type':'MONTHLY',
-            'test_date':today-timedelta(days=2),'score_min':0,'score_max':9,'status':'PUBLISHED','created_by':manager.id,
+            'test_date':today-timedelta(days=2),'score_min':0,'score_max':10,'status':'PUBLISHED','created_by':manager.id,
             'published_by':manager.id,'published_at':now})
         link('assessment_workflows',{'assessment_id':assessment,'class_id':classes[0],'course_id':course,
             'display_label':'[DEMO PORTAL]','review_state':'CONFIRMED','confirmed_by':manager.id,'confirmed_at':now})

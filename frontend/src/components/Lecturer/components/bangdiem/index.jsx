@@ -30,14 +30,17 @@ function countCompletedRows(rows) {
 function isInvalidScore(value) {
   if (value === "") return false;
   const score = Number(value);
-  return score < 0 || score > 9 || (score * 2) % 1 !== 0;
+  return score < 0 || score > 10 || (score * 2) % 1 !== 0;
 }
 
 function getRank(average) {
   if (average === null) return "—";
-  if (Number(average) >= 7) return "Giỏi";
-  if (Number(average) >= 6) return "Khá";
-  return "TB";
+  const val = Number(average);
+  if (val >= 9) return "Xuất sắc";
+  if (val >= 8) return "Giỏi";
+  if (val >= 6.5) return "Khá";
+  if (val >= 5) return "TB";
+  return "Yếu";
 }
 
 function moveScoreFocus(event) {
@@ -55,21 +58,26 @@ function moveScoreFocus(event) {
 export default function BangDiem() {
   const classes = useLopGiangDay();
   const [params, setParams] = useSearchParams();
-  const classId = params.get("classId") || classes[0].id;
+  const classId = params.get("classId") || classes[0]?.id || "";
   const test = params.get("test") || BAI_KIEM_TRA[0];
   const [exportOpen, setExportOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
   const gradesRequest = useDuLieu(
     async () =>
-      Promise.all(
-        classes.map(async (classItem) => ({
-          classItem,
-          grade: await apiGiangVien.grades(classItem.id, test),
-        })),
-      ),
-    [test],
+      classes.length
+        ? Promise.all(
+            classes.map(async (classItem) => ({
+              classItem,
+              grade: await apiGiangVien.grades(classItem.id, test),
+            })),
+          )
+        : [],
+    [test, classes.length],
   );
-  const rosterRequest = useDuLieu(() => apiGiangVien.roster(classId), [classId]);
+  const rosterRequest = useDuLieu(
+    () => (classId ? apiGiangVien.roster(classId) : Promise.resolve([])),
+    [classId],
+  );
   const selectedClass = classes.find((classItem) => classItem.id === classId);
 
   function handleClassChange(value) {
@@ -85,6 +93,15 @@ export default function BangDiem() {
     gradesRequest.reload();
   }
 
+  if (!classes.length) {
+    return (
+      <div className="u-page lc-page">
+        <Card>
+          <p className="lc-empty">Bạn hiện chưa được phân công lớp học nào nên chưa có bảng điểm để hiển thị.</p>
+        </Card>
+      </div>
+    );
+  }
   if (!selectedClass) return <DangTai error="Không tìm thấy lớp học." />;
   const query = new URLSearchParams({ classId, test }).toString();
   return (
@@ -199,18 +216,21 @@ export default function BangDiem() {
 export function NhapDiem({ readonly = false }) {
   const classes = useLopGiangDay();
   const [params] = useSearchParams();
-  const classId = params.get("classId") || classes[0].id;
+  const classId = params.get("classId") || classes[0]?.id || "";
   const test = params.get("test") || BAI_KIEM_TRA[0];
   const selectedClass = classes.find((classItem) => classItem.id === classId);
   useTieuDeTrang(
     readonly ? "Bảng điểm đã công bố" : "Nhập điểm trực tiếp",
-    `${selectedClass?.name ?? ""} · ${test} · Thang điểm 0–9.0`,
+    `${selectedClass?.name ?? ""} · ${test} · Thang điểm 0–10.0`,
   );
   const dataRequest = useDuLieu(
-    async () => ({
-      roster: await apiGiangVien.roster(classId),
-      grade: await apiGiangVien.grades(classId, test),
-    }),
+    async () => {
+      if (!classId) return null;
+      return {
+        roster: await apiGiangVien.roster(classId),
+        grade: await apiGiangVien.grades(classId, test),
+      };
+    },
     [classId, test],
   );
   const [grade, setGrade] = useState(null);
@@ -236,7 +256,7 @@ export function NhapDiem({ readonly = false }) {
     setError("");
     try {
       if (grade.rows.some((row) => row.scores.some(isInvalidScore))) {
-        throw new Error("Điểm phải từ 0 đến 9, theo bước 0.5.");
+        throw new Error("Điểm phải từ 0 đến 10, bước 0.5");
       }
       if (
         status !== "draft" &&
@@ -352,7 +372,7 @@ export function NhapDiem({ readonly = false }) {
                     type="number"
                     className="lc-score-input"
                     min="0"
-                    max="9"
+                    max="10"
                     step="0.5"
                     value={value}
                     aria-label={`${KY_NANG[skillIndex]} ${student?.name}`}
@@ -415,7 +435,7 @@ export function NhapDiem({ readonly = false }) {
       <p className="lc-info">
         {isReadOnly
           ? grade.status === 'published' ? "Đã công bố — bảng điểm không thể sửa." : "Đã xác nhận — đang chờ giờ công bố."
-          : "Nhập 0–9.0 (bước 0.5) cho từng kỹ năng. Điểm Tổng tự tính. Tự lưu sau 30 giây ngừng nhập."}{" "}
+          : "Nhập 0–10.0 (bước 0.5) cho từng kỹ năng. Điểm Tổng tự tính. Tự lưu sau 30 giây ngừng nhập."}{" "}
         · Đã nhập{" "}
         {countCompletedRows(grade.rows)}/{roster.length}
       </p>
@@ -557,7 +577,7 @@ export function TaiFileDiem({ classId, test, onClose, onDone }) {
         if (!student) problem = "Mã HV không có trong lớp";
         else if (seenIds.has(studentId)) problem = "Trùng mã học viên";
         else if (diemTrungBinh(scores) === null) {
-          problem = "Điểm thiếu hoặc ngoài 0–9, bước 0.5";
+          problem = "Điểm phải từ 0 đến 10, bước 0.5";
         }
 
         seenIds.add(studentId);

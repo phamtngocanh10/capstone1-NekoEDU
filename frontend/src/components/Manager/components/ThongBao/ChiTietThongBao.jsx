@@ -50,7 +50,13 @@ export default function ChiTietThongBao() {
           <h2>{item.title}</h2>
           <Chip tone={STATUS[item.status].tone}>{STATUS[item.status].label}</Chip>{' '}
           <Chip tone={item.important ? 'red' : 'gray'}>{item.important ? 'Quan trọng' : 'Thường'}</Chip>
-          <p>{item.audience} · {item.meta.split(' · ').slice(1).join(' · ')} · Người gửi: {item.sender ?? '—'}</p>
+          <p>
+            {[
+              item.audience,
+              ...(item.meta || '').split(' · ').slice(1),
+              `Người gửi: ${item.sender || 'Chưa ghi nhận'}`,
+            ].map((part) => String(part || '').trim()).filter(Boolean).join(' · ')}
+          </p>
         </div>
         <Btn variant="ghost" onClick={duplicateAnnouncement}>Nhân bản</Btn>
         <Btn disabled={unread === 0} onClick={remindUnread}>Gửi lại cho người chưa đọc ({unread})</Btn>

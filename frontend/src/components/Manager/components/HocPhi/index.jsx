@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CircleCheck, Clock, Download, Receipt, Sparkles, TrendingDown, TrendingUp, Wallet } from 'lucide-react'
-import { Btn, Card, Chip, DataTable, Pills, SearchBox, StatCard } from '../../../../common/ui'
+import { Btn, Card, Chip, DataTable, Pager, Pills, SearchBox, StatCard } from '../../../../common/ui'
 import { downloadText, norm, vnd } from '../../../../common/format'
 import { useManager } from '../../layout/ManagerContext'
 import { FILTERS, STATUS } from './data'
 import { getTuition, getTuitionRisks, operationError } from '../../../../api/finance'
 import DataSourceNotice from '../../../../common/DataSourceNotice'
+import { ActionInsightBox } from '../../../../common/aiCopy'
 import TuitionPolicyDraft from './TuitionPolicyDraft'
+import TuitionCalculatorCard from './TuitionCalculatorCard'
+import DiscountPoliciesCard from './DiscountPoliciesCard'
 
 // Figma 14.0 — Học phí & công nợ
 export default function HocPhi() {
@@ -15,6 +18,8 @@ export default function HocPhi() {
   const { notify } = useManager()
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
+  const [page, setPage] = useState(1)
+  const PAGE_SIZE = 30
   const [feeRows, setFeeRows] = useState([])
   const [stats, setStats] = useState({})
   const [risks, setRisks] = useState([])
@@ -31,6 +36,14 @@ export default function HocPhi() {
     const matchesSearch = norm(`${student.name} ${student.className} ${student.id} ${student.invoiceCode}`).includes(searchText)
     return matchesStatus && matchesSearch
   })
+  useEffect(() => { setPage(1) }, [query, filter])
+  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const pagedRows = rows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
+  const pendingTotal = feeRows.reduce((sum, row) => sum + Number(row.pendingAmount || 0), 0)
+  const pendingNote = pendingTotal > 0
+    ? `Gồm ${(pendingTotal / 1e6).toFixed(1).replace('.', ',')}tr chờ đối soát`
+    : undefined
 
   function exportReport() {
     const header = 'Học viên,Lớp,Học phí kỳ này,Đã nhận,Trong đó chờ đối soát,Còn phải đóng,Hạn đóng,Trạng thái'
@@ -66,21 +79,31 @@ export default function HocPhi() {
     <div className="u-page">
       <DataSourceNotice {...snapshot} />
       <TuitionPolicyDraft />
+      <TuitionCalculatorCard />
       <div className="u-grid u-grid--4">
-        <StatCard icon={Wallet} tone="green" accent="green" label={snapshot.asOf ? `Đã thu tháng ${snapshot.asOf.slice(5, 7)}/${snapshot.asOf.slice(0, 4)}` : 'Đã thu tháng này'} value={vnd(stats.collected ?? 0)} deltaIcon={TrendingUp} />
-        <StatCard icon={Receipt} tone="red" accent="red" label="Nợ học phí" value={vnd(stats.debt ?? 0)} delta={`${stats.debt_count ?? 0} hồ sơ`} deltaTone="red" deltaIcon={TrendingDown} />
+        <StatCard
+          icon={Wallet}
+          tone="green"
+          accent="green"
+          label={snapshot.asOf ? `Đã thu tháng ${snapshot.asOf.slice(5, 7)}/${snapshot.asOf.slice(0, 4)}` : 'Đã thu tháng này'}
+          value={vnd(stats.collected ?? 0)}
+          delta={pendingNote}
+          deltaTone={pendingNote ? 'amber' : 'green'}
+          deltaIcon={pendingNote ? undefined : TrendingUp}
+        />
+        <StatCard icon={Receipt} tone="red" accent="red" label="Tổng công nợ chưa tất toán" value={vnd(stats.debt ?? 0)} delta={`${stats.debt_count ?? 0} hồ sơ`} deltaTone="red" deltaIcon={TrendingDown} />
         <StatCard icon={Clock} tone="amber" accent="amber" label="Sắp đến hạn (7 ngày)" value={`${stats.soon_count ?? 0} học viên`} />
         <StatCard icon={CircleCheck} tone="blue" accent="blue" label="Đã tất toán" value={`${stats.settled ?? 0}/${stats.invoice_count ?? 0}`} />
       </div>
 
       <div className="hp-ai">
-        <h5>Rà soát học phí · {risks.length} cảnh báo</h5>
+        <h5>Phân tích Học phí &amp; Công nợ · {risks.length} hồ sơ cần lưu ý</h5>
         <div className="hp-ai__row">
-          <span className="u-iconcircle"><Sparkles size={14} /></span>{risks.length} học viên có cảnh báo học phí
+          <span className="u-iconcircle"><Sparkles size={14} /></span>{risks.length} học viên có nguy cơ chậm học phí cần ưu tiên nhắc đóng
           <Btn variant="soft" size="sm" to="/hocphi/nguy-co">Xem danh sách</Btn>
         </div>
         <div className="hp-ai__row">
-          <span className="u-iconcircle"><Sparkles size={14} /></span>Xem thông báo học phí chờ duyệt
+          <span className="u-iconcircle"><Sparkles size={14} /></span>Xem thông báo học phí đang chờ duyệt gửi phụ huynh
           <Btn size="sm" to="/hocphi/duyet-thong-bao">Duyệt gửi</Btn>
         </div>
       </div>
@@ -94,8 +117,24 @@ export default function HocPhi() {
       </div>
 
       <Card>
-        <DataTable columns={columns} rows={rows} rowKey="invoiceId" onRowClick={viewPaymentHistory} />
+        <DataTable columns={columns} rows={pagedRows} rowKey="invoiceId" onRowClick={viewPaymentHistory} />
+        <Pager
+          text={rows.length
+            ? `Hiển thị ${(safePage - 1) * PAGE_SIZE + 1}–${Math.min(safePage * PAGE_SIZE, rows.length)} / ${rows.length} hóa đơn`
+            : 'Không có hóa đơn phù hợp'}
+          pages={totalPages}
+          page={safePage}
+          onPage={setPage}
+        />
+        <ActionInsightBox
+          tone={(stats.debt_count ?? 0) > 0 ? 'amber' : 'teal'}
+          items={(stats.debt_count ?? 0) > 0
+            ? `Hiện còn ${stats.debt_count} hồ sơ chưa tất toán với tổng công nợ ${vnd(stats.debt ?? 0)}${(stats.soon_count ?? 0) > 0 ? ` và ${stats.soon_count} học viên sắp đến hạn trong 7 ngày tới` : ''} — nên gửi nhắc phí sớm để giữ dòng tiền ổn định.`
+            : 'Tất cả hóa đơn trong kỳ đã được theo dõi đầy đủ, tiếp tục duy trì lịch nhắc trước hạn 5–7 ngày.'}
+        />
       </Card>
+
+      <DiscountPoliciesCard />
     </div>
   )
 }

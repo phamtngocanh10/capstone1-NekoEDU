@@ -11,6 +11,7 @@ const clock = (value) => String(value || '').slice(0, 5)
 const durationText = (value) => { const minutes = Number(value || 0); return `${Math.floor(minutes / 60)} giờ${minutes % 60 ? ` ${minutes % 60} phút` : ''}` }
 const latestPlan = (plans = []) => plans.find((plan) => plan.status === 'DRAFT') || plans.find((plan) => plan.status === 'ACTIVE') || plans[0]
 const dateLabel = (value) => value ? String(value).slice(0, 10).split('-').reverse().join('/') : 'Chưa xác nhận'
+const clampDate = (value, minDate) => (!value ? (minDate || '') : (minDate && value < minDate ? minDate : value))
 function lastStart(value) {
   const [hours, minutes] = clock(value).split(':').map(Number)
   const total = hours * 60 + minutes - 30
@@ -36,7 +37,7 @@ export default function ForeignAssignmentsPanel() {
   function applyCatalog(data, preferredId) {
     setCatalog(data)
     const selected = data.plans?.find((plan) => String(plan.id) === String(preferredId)) || latestPlan(data.plans)
-    setSelectedId(String(selected?.id || '')); setActivationDate(selected?.effectiveFrom || '')
+    setSelectedId(String(selected?.id || '')); setActivationDate(clampDate(selected?.effectiveFrom, data.today))
     setCreateDate(data.today || ''); setConfirmed(false); setEditor(null); setError('')
   }
   async function load() {
@@ -82,7 +83,7 @@ export default function ForeignAssignmentsPanel() {
       </form>}
       {(catalog.plans || []).length > 1 && <div className="foreign-plan-select"><SelectField label="Phương án" disabled={busy} value={selectedId} options={catalog.plans.map((item) => ({ value: String(item.id), label: `${item.code} · ${item.status === 'DRAFT' ? 'Dự thảo' : item.status === 'ACTIVE' ? 'Đang áp dụng' : 'Đã lưu'}` }))} onChange={(event) => {
         const selected = catalog.plans.find((item) => String(item.id) === event.target.value)
-        setSelectedId(event.target.value); setActivationDate(selected?.effectiveFrom || ''); setConfirmed(false); setEditor(null)
+        setSelectedId(event.target.value); setActivationDate(clampDate(selected?.effectiveFrom, catalog.today)); setConfirmed(false); setEditor(null)
       }} /></div>}
       {plan ? <>
         <div className="foreign-status"><strong>{draft ? 'Dự thảo · Chờ kiểm tra và xác nhận' : plan.status === 'ACTIVE' ? 'Đang áp dụng' : 'Đã lưu'}</strong><span>{draft ? 'Dự kiến từ' : 'Áp dụng từ'} {dateLabel(plan.effectiveFrom)}</span></div>

@@ -144,3 +144,11 @@ class RoomFormSchema(FormSchema):
     name = fields.String(required=True, validate=validate.Length(min=1, max=100))
     capacity = fields.Integer(required=True, validate=validate.Range(min=1, max=32767))
     status = fields.String(load_default="AVAILABLE", validate=validate.OneOf(["AVAILABLE", "MAINTENANCE"]))
+
+
+class DiscountPolicySchema(FormSchema):
+    code = fields.String(required=True, validate=[validate.Length(min=2, max=30), validate.Regexp(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")])
+    name = fields.String(required=True, validate=validate.Length(min=2, max=150))
+    discount_type = fields.String(required=True, validate=validate.OneOf(["PERCENT", "AMOUNT"]))
+    discount_value = fields.Float(required=True, validate=validate.Range(min=1, max=1000000000))
+    is_active = fields.Boolean(load_default=True)

@@ -9,6 +9,9 @@ import {
   Wallet,
   Bell,
   Sparkles,
+  FileBarChart2,
+  FolderOpen,
+  Inbox,
   ShieldCheck,
 } from "lucide-react";
 
@@ -24,7 +27,10 @@ export const MENU = [
   { path: "/hocphi", label: "Học phí", icon: CreditCard, subtitle: "Theo dõi thu học phí và các khoản công nợ còn tồn" },
   { path: "/thuchi", label: "Thu chi", icon: Wallet, subtitle: "Sổ quỹ trung tâm và bảng lương theo giờ dạy" },
   { path: "/thongbao", label: "Thông báo", icon: Bell, subtitle: "Soạn và gửi thông báo cho học viên và phụ huynh" },
-  { path: "/tuyensinh", label: "Tuyển sinh", icon: Sparkles, subtitle: "Dự báo và đề xuất tuyển sinh" },
+  { path: "/dontu", label: "Đơn từ & Phản hồi", icon: Inbox, subtitle: "Duyệt đăng ký lớp, đơn xin nghỉ/bảo lưu và xử lý phản hồi, đánh giá" },
+  { path: "/hoclieu", label: "Học liệu", icon: FolderOpen, subtitle: "Quản lý và phân phối tài liệu bài giảng toàn trung tâm" },
+  { path: "/tuyensinh", label: "Tuyển sinh", icon: Sparkles, subtitle: "Dự báo, hồ sơ khách tư vấn và đề xuất tuyển sinh" },
+  { path: "/baocao", label: "Báo cáo tổng hợp", icon: FileBarChart2, subtitle: "Tổng hợp chỉ số học vụ, học phí, tài chính thu chi và tuyển sinh theo kỳ" },
   { path: "/phanquyen", label: "Phân quyền & Cài đặt", icon: ShieldCheck, subtitle: "Ma trận quyền theo vai trò và quản lý tài khoản hệ thống" },
 ];
 

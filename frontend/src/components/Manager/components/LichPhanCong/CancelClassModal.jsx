@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Btn, CheckRow, Dialog, RadioChips, TextAreaField } from '../../../../common/ui'
+import { Btn, CheckRow, Dialog, Notice, RadioChips, TextAreaField } from '../../../../common/ui'
 import { CANCEL_REASONS, dayInfo, lastWord, parseIso } from './data'
 
 // Figma 11.3 / 11.2 (bản 2) — Hủy lớp học
@@ -9,6 +9,7 @@ export default function CancelClassModal({ cls, onConfirm, onClose }) {
   const [notify, setNotify] = useState(true)
   const [makeup, setMakeup] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [errorMsg, setErrorMsg] = useState('')
   const day = dayInfo(parseIso(cls.iso))
 
   return (
@@ -28,15 +29,21 @@ export default function CancelClassModal({ cls, onConfirm, onClose }) {
         />
         <CheckRow checked={notify} onChange={setNotify} tone="danger">Gửi thông báo cho {cls.students} học viên &amp; phụ huynh</CheckRow>
         <CheckRow checked={makeup} onChange={setMakeup} tone="danger">Tạo buổi học bù (chọn lịch sau)</CheckRow>
+        {errorMsg && (
+          <Notice tone="red" title="Không thể hủy buổi học">
+            <p role="alert" style={{ margin: 0 }}>{errorMsg}</p>
+          </Notice>
+        )}
       </div>
       <div className="u-modal__foot">
-        <Btn variant="ghost" onClick={onClose}>Giữ lớp</Btn>
+        <Btn variant="ghost" disabled={saving} onClick={onClose}>Giữ lớp</Btn>
         <Btn variant="danger" disabled={saving} onClick={async () => {
           setSaving(true)
+          setErrorMsg('')
           try { await onConfirm({ reason, note, notify, makeup }) }
-          catch (error) { window.alert(error.message) }
+          catch (error) { setErrorMsg(error.message || 'Không thể hủy buổi học. Vui lòng thử lại.') }
           finally { setSaving(false) }
-        }}>Xác nhận hủy</Btn>
+        }}>{saving ? 'Đang xử lý…' : 'Xác nhận hủy'}</Btn>
       </div>
     </Dialog>
   )

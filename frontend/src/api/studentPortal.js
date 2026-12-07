@@ -7,6 +7,8 @@ export const studentPortalApi = {
   bootstrap: () => apiClient.get(`${base}/bootstrap`).then(({ data }) => data),
   register: (payload) => apiClient.post(`${base}/registrations`, payload).then(({ data }) => data),
   review: (payload) => apiClient.post(`${base}/reviews`, payload).then(({ data }) => data),
+  leaveRequest: (payload) => apiClient.post(`${base}/leave-requests`, payload).then(({ data }) => data),
+  feedback: (payload) => apiClient.post(`${base}/feedback`, payload).then(({ data }) => data),
   requestPayment: (id, payload) => apiClient.post(`${base}/invoices/${idPath(id)}/payment-requests`, payload).then(({ data }) => data),
   profile: (payload) => apiClient.put(`${base}/profile`, payload).then(({ data }) => data),
   readNotification: (id, isRead) => apiClient.patch(`${base}/notifications/${idPath(id)}/read`, { isRead }).then(({ data }) => data),

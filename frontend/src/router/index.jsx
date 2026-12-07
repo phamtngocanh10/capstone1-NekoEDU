@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import LoginPage from "../pages/LoginPage";
 import PasswordRecoveryPage from "../pages/PasswordRecoveryPage";
-import PlaceholderPage from "../pages/PlaceholderPage";
 import { getRoleHome, roleKey } from '../api/auth';
 const AssistantLayout = lazy(() => import('../components/TeachingAssistant/layout/BoCucTroGiang'));
 const AssistantLogout = lazy(() => import('../components/TeachingAssistant/layout/DangXuatTroGiang'));
@@ -10,9 +9,6 @@ const AssistantDashboard = lazy(() => import('../components/TeachingAssistant/co
 const AssistantSchedule = lazy(() => import('../components/TeachingAssistant/components/LichHoTro'));
 const AssistantClasses = lazy(() => import('../components/TeachingAssistant/components/LopDuocPhanCong'));
 const AssistantAttendance = lazy(() => import('../components/TeachingAssistant/components/DiemDanhHoTro'));
-const AssistantGrading = lazy(() => import('../components/TeachingAssistant/components/ChamDiem'));
-const AssistantGradeEntry = lazy(() => import('../components/TeachingAssistant/components/ChamDiem/NhapDiem'));
-const AssistantRequests = lazy(() => import('../components/TeachingAssistant/components/ChamDiem/YeuCauCuaToi'));
 const AssistantNotifications = lazy(() => import('../components/TeachingAssistant/components/ThongBao'));
 const AssistantProfile = lazy(() => import('../components/TeachingAssistant/components/ThongTinCaNhan'));
 const PersonalPayroll = lazy(() => import('../components/Staff/PersonalPayroll'));
@@ -109,6 +105,9 @@ import ThongBao from "../components/Manager/components/ThongBao";
 import SoanThongBao from "../components/Manager/components/ThongBao/SoanThongBao";
 import ChiTietThongBao from "../components/Manager/components/ThongBao/ChiTietThongBao";
 import TuyenSinh from "../components/Manager/components/TuyenSinh";
+import BaoCao from "../components/Manager/components/BaoCao";
+import DonTu from "../components/Manager/components/DonTu";
+import HocLieu from "../components/Manager/components/HocLieu";
 import PhanQuyen from "../components/Manager/components/PhanQuyen";
 import ThongTinCaNhan from "../components/Manager/components/ThongTinCaNhan";
 
@@ -168,7 +167,7 @@ export default function AppRouter() {
             path="/datlaimatkhau"
             element={<PasswordRecoveryPage key="reset" reset />}
           />
-          <Route path="/dangky" element={<PlaceholderPage title="Đăng ký" />} />
+          <Route path="/dangky" element={<Navigate to="/login" replace />} />
           <Route path="/assistant" element={<BaoVeVaiTro role="Teaching Assistant"><AssistantLayout /></BaoVeVaiTro>}>
             <Route index element={<Navigate to="tongquan" replace />} />
             <Route path="tongquan" element={<AssistantDashboard />} />
@@ -176,9 +175,7 @@ export default function AppRouter() {
             <Route path="lophoc" element={<AssistantClasses />} />
             <Route path="lophoc/:classId" element={<AssistantClasses />} />
             <Route path="diemdanh" element={<AssistantAttendance />} />
-            <Route path="chamdiem" element={<AssistantGrading />} />
-            <Route path="chamdiem/nhap/:grantId" element={<AssistantGradeEntry />} />
-            <Route path="chamdiem/yeucau" element={<AssistantRequests />} />
+            <Route path="chamdiem/*" element={<Navigate to="/assistant/tongquan" replace />} />
             <Route path="thongbao" element={<AssistantNotifications />} />
             <Route path="thongtincanhan" element={<AssistantProfile />} />
             <Route path="bangcong" element={<PersonalPayroll />} />
@@ -237,6 +234,7 @@ export default function AppRouter() {
               path="trogiang/duyet/:assistantId"
               element={<DuyetDiemTroGiang />}
             />
+            <Route path="*" element={<Navigate to="/lecturer/tongquan" replace />} />
           </Route>
 
           {/* Manager — trang con nằm dưới đường dẫn của mục sidebar tương ứng nên sidebar luôn sáng đúng mục */}
@@ -294,6 +292,9 @@ export default function AppRouter() {
             <Route path="/thongbao/:id" element={<ChiTietThongBao />} />
 
             <Route path="/tuyensinh/:tab?" element={<TuyenSinh />} />
+            <Route path="/dontu" element={<DonTu />} />
+            <Route path="/hoclieu" element={<HocLieu />} />
+            <Route path="/baocao" element={<BaoCao />} />
             <Route path="/phanquyen/:tab?" element={<PhanQuyen />} />
 
             <Route path="/thongtincanhan" element={<ThongTinCaNhan />} />

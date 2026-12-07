@@ -13,7 +13,7 @@ import { getAssistantAccount } from '../data/duLieuTaiKhoan';
 import '../../../styles/assistant-shell.css';
 import '../../../styles/assistant-workflows.css';
 
-function Sidebar({ isOpen, activeItem }) {
+function Sidebar({ isOpen }) {
   return (
     <aside className={`sidebar ta-sidebar ${isOpen ? 'is-open' : ''}`}>
       <Link to="/assistant/tongquan" className="sidebar__brand">
@@ -36,12 +36,6 @@ function Sidebar({ isOpen, activeItem }) {
               <Icon size={17} />
               <span>{label}</span>
             </NavLink>
-            {path === 'chamdiem' && activeItem?.path === 'chamdiem' && (
-              <NavLink to="/assistant/chamdiem/yeucau" className="ta-nav-sub">
-                <span />
-                Yêu cầu của tôi
-              </NavLink>
-            )}
           </div>
         ))}
       </nav>

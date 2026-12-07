@@ -84,11 +84,12 @@
 .ta-attendance-stats .u-mini { box-shadow: none; padding: 13px 16px; }
 .ta-attendance-table { min-width: 760px; }
 .ta-attendance-table td:first-child { min-width: 210px; }
-.ta-attendance-options { display: flex; gap: 7px; }
+.ta-attendance-options { display: flex; flex-wrap: wrap; gap: 6px; }
 .ta-attendance-option { display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 78px; padding: 8px 10px; background: var(--surface); border: 1px solid var(--divider); border-radius: 9px; color: var(--text-muted); font-size: 11px; font-weight: 600; cursor: pointer; }
 .ta-attendance-option:not(:disabled):hover { background: var(--soft-blue); }
 .ta-attendance-option.is-selected { background: var(--success-bg); border-color: var(--success-border); color: var(--success); }
 .ta-attendance-option--late.is-selected { background: var(--warning-bg); border-color: var(--glass-peach); color: var(--warning); }
+.ta-attendance-option--excused.is-selected { background: rgba(166, 221, 249, .34); border-color: rgba(26, 111, 201, .38); color: #1a6fc9; }
 .ta-attendance-option--absent.is-selected { background: var(--danger-bg); border-color: var(--glass-peach); color: var(--danger-text); }
 .ta-attendance-option:disabled { cursor: default; opacity: .7; }
 .ta-attendance-note { width: 100%; min-width: 140px; height: 35px; padding: 8px 10px; background: var(--surface); color: var(--text); border: 1px solid var(--divider); border-radius: 8px; font-size: 12px; }

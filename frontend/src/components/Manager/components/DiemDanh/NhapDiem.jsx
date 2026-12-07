@@ -17,8 +17,8 @@ import { getClassGrades, saveClassGrades } from '../../../../api/grades';
 import { DangTai, useDuLieu } from '../../../Lecturer/components/dungchung/dungchung';
 import UploadScoreModal from "./UploadScoreModal";
 
-function isValidScore(value) {
-  return value !== "" && Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 9 && (Number(value) * 2) % 1 === 0;
+function isValidScore(value, maxScore = 10) {
+  return value !== "" && Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= maxScore && (Number(value) * 2) % 1 === 0;
 }
 const isInvalidScore = (value) => value !== "" && !isValidScore(value);
 const isComplete = (student) => student.s.every(isValidScore);
@@ -88,8 +88,11 @@ export default function NhapDiem() {
     return () => clearTimeout(timer);
   }, [rows, dirty, readonly, saving]);
 
-  const entered = rows.filter(isComplete).length;
-  const hasError = rows.some((student) => student.s.some(isInvalidScore));
+  const maxScore = Math.min(10, Number(remote.data?.scoreMax ?? 10) || 10);
+  const validScore = (value) => isValidScore(value, maxScore);
+  const invalidScore = (value) => value !== "" && !validScore(value);
+  const entered = rows.filter((student) => student.s.every(validScore)).length;
+  const hasError = rows.some((student) => student.s.some(invalidScore));
 
   if (!classesRequest.data || !remote.data) return <DangTai error={classesRequest.error || remote.error || (classesRequest.data?.length === 0 ? 'Chưa có lớp học' : '')} retry={() => { classesRequest.reload(); remote.reload(); }} />;
 
@@ -136,7 +139,7 @@ export default function NhapDiem() {
 
       <div className="ds-banner">
         <span>
-          Bạn đang nhập điểm thay giảng viên {teacher} · Mọi thay đổi được ghi
+          Bạn đang nhập điểm thay giảng viên {teacher} · Thang điểm 0–{maxScore}, bước 0.5 · Mọi thay đổi được ghi
           vào nhật ký và báo cho giảng viên
         </span>
         <span className="ds-prog">
@@ -175,7 +178,7 @@ export default function NhapDiem() {
             </thead>
             <tbody>
               {rows.map((student, rowIndex) => {
-                const total = isComplete(student) ? avg(student.s) : null;
+                const total = student.s.every(validScore) ? avg(student.s) : null;
                 const rank = grade(total);
                 return (
                   <tr key={student.name}>
@@ -194,14 +197,14 @@ export default function NhapDiem() {
                     {student.s.map((value, skillIndex) => (
                       <td key={skillIndex}>
                         <input
-                          className={isInvalidScore(value) ? "ds-in is-error" : "ds-in"}
+                          className={invalidScore(value) ? "ds-in is-error" : "ds-in"}
                           inputMode="decimal"
                           value={value}
                           disabled={readonly || saving}
                           placeholder="–"
                           aria-label={`${student.name} – điểm ${["nghe", "đọc", "nói", "viết"][skillIndex]}`}
                           title={
-                            isInvalidScore(value) ? "Điểm phải từ 0 đến 9.0" : undefined
+                            invalidScore(value) ? `Điểm phải từ 0 đến ${maxScore}, bước 0.5` : undefined
                           }
                           onChange={(e) =>
                             updateScore(rowIndex, skillIndex, e.target.value.replace(",", "."))
@@ -230,6 +233,11 @@ export default function NhapDiem() {
             </tbody>
           </table>
         </div>
+        {hasError && (
+          <p className="u-bad" role="alert" style={{ marginTop: 10, fontSize: 13 }}>
+            Điểm phải từ 0 đến {maxScore}, bước 0.5. Vui lòng kiểm tra các ô đang đánh dấu đỏ.
+          </p>
+        )}
       </Card>
 
       <div className="ds-foot">

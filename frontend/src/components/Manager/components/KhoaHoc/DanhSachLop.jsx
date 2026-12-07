@@ -17,7 +17,7 @@ export default function DanhSachLop() {
   const { courses, classes } = academicStore.use()
   const course = courses.find((item) => item.id === courseId) ?? { id: courseId, name: '', classes: 0, students: 0, desc: '', open: 0, soon: 0, avgSize: '—' }
   useEffect(() => { loadAcademic().catch((error) => notify(apiError(error))) }, [courseId])
-  usePageHeader(course.name, `${course.classes} lớp · ${course.students} học viên · ${course.desc}`)
+  usePageHeader(course.name, [`${course.classes} lớp`, `${course.students} học viên`, course.desc].filter(Boolean).join(' · '))
   const [filter, setFilter] = useState('all')
   const [creating, setCreating] = useState(false)
   const allClasses = classes.filter((item) => item.courseId === course.id)

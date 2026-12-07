@@ -100,7 +100,7 @@ export default function BangDiemLop() {
       <BackLink to="/diemdanh">Điểm số</BackLink>
       <SourceGradeResults items={source?.items} sourceFile={source?.source_file} dataAsOf={source?.data_as_of} className={classInfo.name} notify={notify} />
       {hasSourceResults && !hasEnteredScores && <Card>
-        <p className="u-faint" style={{ marginBottom: 12 }}>Bảng nhập 4 kỹ năng thang 0–9 dành cho bài kiểm tra mới.</p>
+        <p className="u-faint" style={{ marginBottom: 12 }}>Bảng nhập 4 kỹ năng thang 0–10 dành cho bài kiểm tra mới.</p>
         <Btn variant="soft" onClick={() => setShowEntryBoard((value) => !value)}>{showEntryBoard ? 'Ẩn bảng nhập điểm mới' : 'Mở bảng nhập điểm mới'}</Btn>
       </Card>}
       {(!hasSourceResults || hasEnteredScores || showEntryBoard) && <>
@@ -113,7 +113,7 @@ export default function BangDiemLop() {
             Công bố {remote.data.grade.publishedAt ? new Date(remote.data.grade.publishedAt).toLocaleString('vi-VN') : '—'}
           </p>
           <p className="ds-em ds-em--blue">
-            Điểm trung bình lớp {classAverage === null ? '—' : classAverage.toFixed(1)} / 9 · {remote.data.grade.test}
+            Điểm trung bình lớp {classAverage === null ? '—' : classAverage.toFixed(1)} / {remote.data.grade.scoreMax ?? 10} · {remote.data.grade.test}
           </p>
         </div>
         <Btn
