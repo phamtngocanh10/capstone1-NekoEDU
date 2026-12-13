@@ -21,6 +21,7 @@
 *.sqlite3
 *.sqlite
 *.bak
+*.bak.zip
 *.mdf
 *.ldf
 *.ndf
@@ -41,6 +42,7 @@ Thumbs.db
 **/playwright-report/
 test_reports/
 test_reports_real_db/
+BAO_CAO_KIEM_THU_*
 *.log
 *.tmp
 *.temp

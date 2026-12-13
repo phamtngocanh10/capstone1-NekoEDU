@@ -39,16 +39,11 @@ Có thể dùng **Run and Debug → NekoEDU: Demo BE + FE va mo web → F5**. Kh
 
 Lỗi SDK/devices/compiler path trong ảnh thuộc extension **Garmin Monkey C**. Extensions → Garmin Monkey C → Disable (Workspace), hoặc chạy lệnh Terminal trên. Flask/React không cần Garmin SDK.
 
-SQL Server SQLEXPRESS phải đang chạy; dùng database **NEKO_EDU** hiện có. Không chạy seed/reset khi mở lại demo.
+Dùng database nghiệp vụ **neko_edu** theo `backend/.env`. Để dùng dự báo, chạy FastAPI với database **neko_edu_ai** theo [hướng dẫn AI](ai/README.md).
 
 ## Đăng nhập
 
-| Vai trò | Username SQL | Mật khẩu mặc định |
-|---|---|---|
-| Manager | mg01 | Neko@2026 |
-| Giảng viên | gv01 | Neko@2026 |
-
-Nếu đã đổi, dùng mật khẩu hiện tại. Các tài khoản FE mẫu manager/giangvien với Neko@123 đã bỏ. Nhập CAPTCHA đang hiện rồi đăng nhập. Nếu chữ nhỏ, Ctrl+0 đưa zoom về 100%.
+Dùng tên đăng nhập và mật khẩu được quản lý cấp cho tài khoản demo. Nhập mã xác nhận đang hiển thị trên trang đăng nhập.
 
 Swagger: **http://127.0.0.1:8000/docs**. POST /api/v1/auth/login rồi đưa access_token vào Authorize khi demo API.
 

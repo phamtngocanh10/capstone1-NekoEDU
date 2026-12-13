@@ -623,9 +623,9 @@ def build_monitoring_report(service_code: str | None = None) -> dict[str, Any]:
         canonical_defaults = [
             ("AI01_TUITION", "CLASSIFICATION", "tuition_risk_model.pkl", "Stacking_Ensemble_GB_XGB_RF", "2.4.0"),
             ("AI02_ENROLLMENT", "FORECAST", "enrollment_metadata.json", "ml:ridge_alpha_1_0", "1.0.0"),
-            ("AI02_COURSES", "FORECAST", "course_forecast_model.pkl", "Hierarchical_TopDown_TwoStream", "3.0.0"),
+            ("AI02_COURSES", "FORECAST", "course_enrollment_forecast.pkl", "Hierarchical_TopDown_TwoStream", "3.0.0"),
             ("AI02_RETENTION", "CLASSIFICATION", "retention_model.pkl", "Logistic_Regression", "2.0.0"),
-            ("AI02_DROPOUT", "CLASSIFICATION", "dropout_model.pkl", "Logistic_Regression", "2.0.0"),
+            ("AI02_DROPOUT", "CLASSIFICATION", "dropout_risk_model.pkl", "Logistic_Regression", "2.0.0"),
             ("AI03_FINANCIAL", "FORECAST", "financial_forecast.pkl", "voting_ridge_poisson_histgb_3_1_1", "3.0.0"),
         ]
         models_dir = PROJECT_ROOT / "models"

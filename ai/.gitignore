@@ -26,7 +26,18 @@ data/actual/*
 runs/
 outputs/
 
-# Existing tracked FastAPI artifacts remain versioned; limit new model files.
+# Track the artifacts loaded by FastAPI. Keep other training outputs local.
 models/*
+!models/baseline_report.json
 !models/bundle.json
+!models/course_enrollment_forecast.pkl
+!models/data_quality_report.json
+!models/dropout_risk_model.pkl
+!models/enrollment_forecast.pkl
+!models/enrollment_metadata.json
+!models/financial_cost_model.pkl
+!models/financial_forecast.pkl
+!models/forecast_training_report.json
+!models/retention_model.pkl
 !models/training_report.json
+!models/tuition_risk_model.pkl

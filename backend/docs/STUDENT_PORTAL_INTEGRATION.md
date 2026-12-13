@@ -75,7 +75,7 @@ Mở `http://127.0.0.1:5173`. Tài khoản SQL demo mặc định:
 | ph01 | Phụ huynh của hai học viên Demo Portal |
 | hv01 | Một học viên Demo Portal |
 
-Mật khẩu mặc định: `Neko@2026`; seeder có thể lấy `NEKO_PORTAL_DEMO_PASSWORD` cho hai tài khoản portal mới.
+Đặt mật khẩu cho tài khoản portal mới qua biến môi trường `NEKO_PORTAL_DEMO_PASSWORD` khi chạy seeder.
 Seeder không đổi mật khẩu của tài khoản đã có. Tên trùng khác nguồn demo làm seeder dừng và rollback.
 
 Đã thêm riêng: 2 user, 1 guardian, 2 student, 2 class, 1 course, 1 room, 2 enrollment,
