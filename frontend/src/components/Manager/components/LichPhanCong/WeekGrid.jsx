@@ -1,4 +1,6 @@
 import { DAYS, SECTIONS, TODAY_ISO } from './data'
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 const DOT = { upcoming: '', attended: 'green', cancelled: 'red' }
 export function dotClass(status) {
@@ -7,23 +9,27 @@ export function dotClass(status) {
 }
 
 export function WeekLegend() {
+  const { t: uiT } = useUiLanguage()
+
   return (
     <div className="wk-legend">
-      <span><i className="u-dot" />Sắp diễn ra</span>
-      <span><i className="u-dot u-dot--green" />Đã điểm danh</span>
-      <span><i className="u-dot u-dot--red" />Đã hủy lớp</span>
+      <span><i className="u-dot" />{uiT("Sắp diễn ra")}</span>
+      <span><i className="u-dot u-dot--green" />{uiT("Đã điểm danh")}</span>
+      <span><i className="u-dot u-dot--red" />{uiT("Đã hủy lớp")}</span>
     </div>
   )
 }
 
 // Lưới tuần: 7 ngày × 3 buổi × 2 khung giờ. renderCell(slot, dayIndex) trả về nội dung từng ô.
 export function WeekGrid({ renderCell, hint, days = DAYS }) {
+  const { t: uiT } = useUiLanguage()
+
   return (
     <div className="wk">
       <div className="wk-days">
         {days.map((day) => (
           <div key={day.iso} className={day.iso === TODAY_ISO ? 'wk-day is-today' : 'wk-day'}>
-            <b>{day.key}</b>
+            <b>{uiT(day.key)}</b>
             <span>{day.date}</span>
           </div>
         ))}
@@ -31,8 +37,8 @@ export function WeekGrid({ renderCell, hint, days = DAYS }) {
       {SECTIONS.map((section, sectionIndex) => (
         <div key={section.key} className="wk">
           <div className="wk-section">
-            <span>{section.label}</span>
-            {sectionIndex === 0 && hint && <em>Nhấn vào khung giờ để mở rộng</em>}
+            <span>{uiT(section.label)}</span>
+            {sectionIndex === 0 && hint && <em>{uiT("Nhấn vào khung giờ để mở rộng")}</em>}
           </div>
           {section.slots.map((slot) => (
             <div key={slot} className="wk-row">
@@ -60,10 +66,12 @@ export function LessonTile({ time, name, room, status }) {
 }
 
 export function EmptyCell({ slot }) {
+  const { t: uiT } = useUiLanguage()
+
   return (
     <div className="wk-cell is-empty">
       <b>{slot}</b>
-      <small>Trống</small>
+      <small>{uiT("Trống")}</small>
     </div>
   )
 }

@@ -1,9 +1,13 @@
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
+import { useLanguage as useUiLanguage } from "../../i18n/LanguageContext";
+
 
 // size: sm | md (mặc định) | lg | xl ; tone="danger" → vạch đỏ, tone="plain" → không có vạch màu ; bare → không có header (hộp thoại xác nhận)
 export default function Dialog({ title, subtitle, onClose, size, tone, bare, children }) {
+  const { t: uiT } = useUiLanguage()
+
   useEffect(() => {
     function handleKeyDown(event) {
       if (event.key === 'Escape') onClose()
@@ -21,7 +25,7 @@ export default function Dialog({ title, subtitle, onClose, size, tone, bare, chi
     .filter(Boolean)
     .join(' ')
   const closeButton = (
-    <button type="button" className="u-modal__close" onClick={onClose} aria-label="Đóng">
+    <button type="button" className="u-modal__close" onClick={onClose} aria-label={uiT("Đóng")}>
       <X size={15} />
     </button>
   )

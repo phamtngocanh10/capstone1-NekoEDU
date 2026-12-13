@@ -69,6 +69,13 @@ def deactivate_class(class_id):
     return result(service.deactivate_class(class_id,current_user))
 
 
+@router.route("/classes/<int:class_id>/permanent", methods=["DELETE"])
+@auth_required(RoleCode.MANAGER)
+def delete_class(class_id):
+    service.delete_class(class_id, current_user)
+    return "", 204
+
+
 @router.route("/classes/<int:class_id>/enrollments", methods=["POST"])
 @auth_required(RoleCode.MANAGER)
 @router.arguments(EnrollmentSchema)
@@ -245,6 +252,13 @@ def lecturer_detail(staff_id):
 @router.arguments(StaffFormSchema)
 def update_lecturer(payload,staff_id):
     return result(service.save_lecturer(payload,current_user,staff_id))
+
+
+@router.route("/lecturers/<int:staff_id>", methods=["DELETE"])
+@auth_required(RoleCode.MANAGER)
+def delete_lecturer(staff_id):
+    service.delete_lecturer(staff_id, current_user)
+    return "", 204
 
 
 @router.route("/lecturers/<int:staff_id>/assignments", methods=["POST"])

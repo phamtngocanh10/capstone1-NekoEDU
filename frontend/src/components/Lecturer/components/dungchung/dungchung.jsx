@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { SearchBox, Card, Btn } from '../../../../common/ui/index';
 import { useLopGiangDay } from '../../layout/dulieulophoc';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 export function useDuLieu(loader, deps = []) {
   const [data, setData] = useState(null);
@@ -29,23 +31,28 @@ export function useDuLieu(loader, deps = []) {
   return { data, setData, error, reload };
 }
 export function DangTai({ error, retry }) {
+  const { t: uiT } = useUiLanguage()
+
   return (
     <Card>
-      <p role={error ? 'alert' : 'status'}>{error || 'Đang tải dữ liệu…'}</p>
-      {error && retry && <Btn onClick={retry}>Thử lại</Btn>}
+      <p role={error ? 'alert' : 'status'}>{uiT(error) || uiT("Đang tải dữ liệu…")}</p>
+      {error && retry && <Btn onClick={retry}>{uiT("Thử lại")}</Btn>}
     </Card>
   );
 }
 export function LoiDuLieu({ children }) {
+  const { t: uiT } = useUiLanguage()
   if (!children) return null;
-  return <p className="lc-error" role="alert">{children}</p>;
+  return <p className="lc-error" role="alert">{uiT(children)}</p>;
 }
 export function ChonLop({ value, onChange, classes }) {
+  const { t: uiT } = useUiLanguage()
+
   const lecturerClasses = useLopGiangDay();
   const options = classes ?? lecturerClasses;
   return (
-    <select className="lc-select" aria-label="Chọn lớp học" value={value} onChange={event => onChange(event.target.value)}>
-      {options.map(classItem => <option key={classItem.id} value={classItem.id}>{classItem.name}</option>)}
+    <select className="lc-select" aria-label={uiT("Chọn lớp học")} value={value} onChange={event => onChange(event.target.value)}>
+      {options.map(classItem => <option key={classItem.id} value={classItem.id} translate="no">{classItem.name}</option>)}
     </select>
   );
 }
@@ -54,22 +61,25 @@ export function HocVien({ student }) {
   return (
     <span className="lc-person">
       <span className="lc-avatar">{initial}</span>
-      <span><strong>{student.name}</strong><small>{student.code || student.id}</small></span>
+      <span translate="no"><strong>{student.name}</strong><small>{student.code || student.id}</small></span>
     </span>
   );
 }
 export function BangDuLieu({ headings, children }) {
+  const { t: uiT } = useUiLanguage()
   return (
     <div className="lc-table-wrap">
       <table className="lc-table">
-        <thead><tr>{headings.map((heading, index) => <th key={index}>{heading}</th>)}</tr></thead>
+        <thead><tr>{headings.map((heading, index) => <th key={index}>{uiT(heading)}</th>)}</tr></thead>
         <tbody>{children}</tbody>
       </table>
     </div>
   );
 }
 export function TimKiem({ value, onChange }) {
-  return <SearchBox value={value} onChange={onChange} placeholder="Tìm theo tên, mã học viên…" />;
+  const { t: uiT } = useUiLanguage()
+
+  return <SearchBox value={value} onChange={onChange} placeholder={uiT("Tìm theo tên, mã học viên…")} />;
 }
 export function khopTimKiem(student, query) {
   const studentText = `${student.name} ${student.code || ''} ${student.id}`.toLocaleLowerCase('vi');

@@ -6,6 +6,8 @@ import { useStudentParent } from '../../layout/NguCanhHocVien';
 import { FileAttachment, SectionHeader, EmptyState } from '../shared/DungChung';
 import { formatDate, filterByQuery, getCourseName } from '../shared/tienIch';
 import '../../styles/hoc-tap.css';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 const FILE_TYPES = [
   { value: '', label: 'Tất cả' },
@@ -15,6 +17,8 @@ const FILE_TYPES = [
 ];
 
 export default function LearningMaterials() {
+  const { t: uiT } = useUiLanguage()
+
   const { data, student, enrolledCourses } = useStudentParent();
   const [searchParams, setSearchParams] = useSearchParams();
   const urlQuery = searchParams.get('timkiem') ?? '';
@@ -57,27 +61,27 @@ export default function LearningMaterials() {
           <FolderOpen size={25} />
         </span>
         <div>
-          <h2>Thư viện học tập</h2>
-          <p>Tài liệu được giảng viên chia sẻ cho các khóa {student.ten} đang theo học.</p>
+          <h2>{uiT("Thư viện học tập")}</h2>
+          <p>{uiT("Tài liệu được giảng viên chia sẻ cho các khóa")}{' '}{student.ten}{' '}{uiT("đang theo học.")}</p>
         </div>
-        <Chip tone="blue">{materials.length} tài liệu</Chip>
+        <Chip tone="blue">{materials.length}{' '}{uiT("tài liệu")}</Chip>
       </Card>
       <div className="sp-toolbar sp-library-toolbar">
-        <SearchBox value={query} onChange={setQuery} placeholder="Tìm tài liệu..." />
+        <SearchBox value={query} onChange={setQuery} placeholder={uiT("Tìm tài liệu...")} />
         <SelectField
-          label="Khóa học"
+          label={uiT("Khóa học")}
           value={validCourseId}
           onChange={(event) => setCourseId(event.target.value)}
           options={[
             { value: '', label: 'Tất cả khóa học' },
-            ...enrolledCourses.map((course) => ({ value: course.ma, label: course.ten })),
+            ...enrolledCourses.map((course) => ({ value: course.ma, label: course.ten, translate: false })),
           ]}
         />
       </div>
       <Pills items={FILE_TYPES} value={fileType} onChange={setFileType} />
       <SectionHeader
-        title="Tài liệu của lớp"
-        description={`${filteredMaterials.length} tài liệu phù hợp · Chỉ hiển thị các khóa học đang theo học`}
+        title={uiT("Tài liệu của lớp")}
+        description={uiT("{0} tài liệu phù hợp · Chỉ hiển thị các khóa học đang theo học", undefined, { "0": filteredMaterials.length })}
       />
       {filteredMaterials.length ? (
         <div className="sp-grid-3 sp-library-grid">
@@ -112,11 +116,11 @@ export default function LearningMaterials() {
         </div>
       ) : (
         <EmptyState
-          title="Chưa có tài liệu phù hợp"
+          title={uiT("Chưa có tài liệu phù hợp")}
           description={
             query
-              ? 'Thử tìm kiếm bằng từ khóa khác hoặc đổi bộ lọc.'
-              : 'Tài liệu của những khóa học đang theo học sẽ xuất hiện tại đây.'
+              ? uiT("Thử tìm kiếm bằng từ khóa khác hoặc đổi bộ lọc.")
+              : uiT("Tài liệu của những khóa học đang theo học sẽ xuất hiện tại đây.")
           }
         />
       )}

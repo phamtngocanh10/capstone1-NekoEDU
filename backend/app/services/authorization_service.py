@@ -82,8 +82,10 @@ def require_class_access(actor: User, class_id: int, *, include_foreign_read: bo
     if not allowed and include_foreign_read and actor.role.code == RoleCode.LECTURER:
         allowed = db.session.execute(text('''SELECT TOP 1 1 FROM foreign_session_segments f
             JOIN class_sessions q ON q.id=f.session_id
+            JOIN classes c ON c.id=q.class_id
             JOIN staff_profiles sp ON sp.id=f.staff_id
-            WHERE q.class_id=:class_id AND sp.user_id=:user_id AND f.status='PLANNED' '''),
+            WHERE q.class_id=:class_id AND c.status<>'CANCELLED' AND q.status<>'CANCELLED'
+              AND sp.user_id=:user_id AND f.status='PLANNED' '''),
             {'class_id': class_id, 'user_id': actor.id}).scalar_one_or_none()
     if not allowed:
         raise ForbiddenError(MSG_FORBIDDEN)

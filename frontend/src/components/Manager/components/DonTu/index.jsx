@@ -4,6 +4,8 @@ import { Btn, Card, CardHead, Chip, Dialog, Notice, Pills, TextAreaField } from 
 import { getManagerInbox, resolveFeedback, reviewLeaveRequest, reviewRegistration } from '../../../../api/inbox'
 import { operationError } from '../../../../api/finance'
 import { useManager } from '../../layout/ManagerContext'
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 const STATUS_META = {
   PENDING: { label: 'Chờ duyệt', tone: 'amber' },
@@ -16,6 +18,8 @@ const STATUS_META = {
 const fmtDateTime = (v) => (v ? new Date(v).toLocaleString('vi-VN') : '—')
 
 export default function DonTu() {
+  const { t: uiT } = useUiLanguage()
+
   const { notify } = useManager()
   const [tab, setTab] = useState('registration')
   const [statusFilter, setStatusFilter] = useState('all')
@@ -93,7 +97,7 @@ export default function DonTu() {
           ]}
         />
         <span className="u-grow" />
-        <Btn variant="soft" size="sm" icon={RefreshCw} disabled={loading} onClick={reload}>Tải lại</Btn>
+        <Btn variant="soft" size="sm" icon={RefreshCw} disabled={loading} onClick={reload}>{uiT("Tải lại")}</Btn>
       </div>
 
       {tab !== 'review' && (
@@ -116,19 +120,17 @@ export default function DonTu() {
       )}
 
       {error && (
-        <Notice tone="red" title="Chưa tải được hộp thư đơn từ & phản hồi">
-          <p>{error}</p>
-          <Btn size="sm" onClick={reload}>Thử lại</Btn>
+        <Notice tone="red" title={uiT("Chưa tải được hộp thư đơn từ & phản hồi")}>
+          <p>{uiT(error)}</p>
+          <Btn size="sm" onClick={reload}>{uiT("Thử lại")}</Btn>
         </Notice>
       )}
 
-      {loading && <p className="u-faint" role="status">Đang tải danh sách đơn từ và phản hồi…</p>}
+      {loading && <p className="u-faint" role="status">{uiT("Đang tải danh sách đơn từ và phản hồi…")}</p>}
 
       {!loading && !error && visibleRows.length === 0 && (
         <Card>
-          <p className="u-faint" style={{ margin: 0 }}>
-            Chưa có yêu cầu nào trong mục này. Các đơn đăng ký lớp, đơn xin nghỉ/bảo lưu, khiếu nại và đánh giá từ cổng Học viên/Phụ huynh sẽ hiển thị trực tiếp tại đây.
-          </p>
+          <p className="u-faint" style={{ margin: 0 }}>{uiT("Chưa có yêu cầu nào trong mục này. Các đơn đăng ký lớp, đơn xin nghỉ/bảo lưu, khiếu nại và đánh giá từ cổng Học viên/Phụ huynh sẽ hiển thị trực tiếp tại đây.")}</p>
         </Card>
       )}
 
@@ -137,33 +139,29 @@ export default function DonTu() {
         const Icon = item.type === 'review' ? Star : item.type === 'feedback' ? MessageSquare : ClipboardList
         return (
           <Card key={`${item.type}-${item.id}`}>
-            <CardHead title={item.title} sub={`Học viên: ${item.student} · Người gửi: ${item.author} · ${fmtDateTime(item.createdAt)}`}>
-              <Chip tone={st.tone}>{st.label}</Chip>
+            <CardHead title={item.title} sub={uiT("Học viên: {0} · Người gửi: {1} · {2}", undefined, { "0": item.student, "1": item.author, "2": fmtDateTime(item.createdAt) })}>
+              <Chip tone={st.tone}>{uiT(st.label)}</Chip>
             </CardHead>
             <div style={{ display: 'grid', gap: 10 }}>
               <div className="u-row" style={{ gap: 8, alignItems: 'flex-start' }}>
                 <span className="u-iconcircle"><Icon size={14} /></span>
-                <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.5 }}>{item.details || 'Không có nội dung chi tiết.'}</p>
+                <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.5 }}>{item.details || uiT("Không có nội dung chi tiết.")}</p>
               </div>
               {item.reviewNote && (
                 <p className="u-faint" style={{ margin: 0, fontSize: 12.5 }}>
-                  <strong>Ghi chú xử lý:</strong> {item.reviewNote}
+                  <strong>{uiT("Ghi chú xử lý:")}</strong> {item.reviewNote}
                 </p>
               )}
               {item.canReview && (
                 <div className="u-row" style={{ gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
                   {item.type === 'feedback' ? (
-                    <Btn size="sm" icon={CheckCircle2} onClick={() => { setDecision({ item, approve: true }); setNote('') }}>
-                      Đánh dấu đã xử lý
-                    </Btn>
+                    <Btn size="sm" icon={CheckCircle2} onClick={() => { setDecision({ item, approve: true }); setNote('') }}>{uiT("Đánh dấu đã xử lý")}</Btn>
                   ) : (
                     <>
                       <Btn size="sm" icon={CheckCircle2} onClick={() => { setDecision({ item, approve: true }); setNote('') }}>
-                        {item.type === 'registration' ? 'Duyệt & Xếp lớp' : 'Duyệt đơn'}
+                        {item.type === 'registration' ? uiT("Duyệt & Xếp lớp") : uiT("Duyệt đơn")}
                       </Btn>
-                      <Btn size="sm" variant="danger-soft" icon={XCircle} onClick={() => { setDecision({ item, approve: false }); setNote('') }}>
-                        Từ chối
-                      </Btn>
+                      <Btn size="sm" variant="danger-soft" icon={XCircle} onClick={() => { setDecision({ item, approve: false }); setNote('') }}>{uiT("Từ chối")}</Btn>
                     </>
                   )}
                 </div>
@@ -177,42 +175,40 @@ export default function DonTu() {
         <Dialog
           title={
             decision.item.type === 'feedback'
-              ? 'Xác nhận đã xử lý góp ý / khiếu nại'
+              ? uiT("Xác nhận đã xử lý góp ý / khiếu nại")
               : decision.approve
-                ? `Duyệt ${decision.item.title}`
-                : `Từ chối ${decision.item.title}`
+                ? uiT("Duyệt {0}", undefined, { "0": decision.item.title })
+                : uiT("Từ chối {0}", undefined, { "0": decision.item.title })
           }
-          subtitle={`Học viên: ${decision.item.student}`}
+          subtitle={uiT("Học viên: {0}", undefined, { "0": decision.item.student })}
           onClose={() => { if (!saving) setDecision(null) }}
         >
           <div className="u-form" style={{ paddingTop: 6 }}>
             <p style={{ margin: 0, fontSize: 13 }}>{decision.item.details}</p>
             {decision.item.type === 'leave' && decision.approve && (
-              <Notice tone="amber" title="Cập nhật trạng thái học viên tự động">
-                <p style={{ margin: 0 }}>
-                  Khi duyệt, hệ thống sẽ tự động chuyển trạng thái học viên sang{' '}
-                  <strong>{decision.item.requestType === 'HOLD' ? 'Bảo lưu (ON_HOLD)' : 'Nghỉ học (DROPPED)'}</strong> và gửi thông báo tới phụ huynh.
-                </p>
+              <Notice tone="amber" title={uiT("Cập nhật trạng thái học viên tự động")}>
+                <p style={{ margin: 0 }}>{uiT("Khi duyệt, hệ thống sẽ tự động chuyển trạng thái học viên sang")}{' '}
+                  <strong>{decision.item.requestType === 'HOLD' ? uiT("Bảo lưu (ON_HOLD)") : uiT("Nghỉ học (DROPPED)")}</strong>{' '}{uiT("và gửi thông báo tới phụ huynh.")}</p>
               </Notice>
             )}
             <TextAreaField
-              label={decision.approve ? 'Ghi chú phản hồi (gửi tới phụ huynh)' : 'Lý do từ chối'}
+              label={decision.approve ? uiT("Ghi chú phản hồi (gửi tới phụ huynh)") : uiT("Lý do từ chối")}
               required={!decision.approve}
               rows={3}
               maxLength={500}
               value={note}
               disabled={saving}
               onChange={(e) => setNote(e.target.value)}
-              placeholder={decision.approve ? 'Nhập ghi chú xác nhận (không bắt buộc)...' : 'Vui lòng nhập lý do từ chối...'}
+              placeholder={decision.approve ? uiT("Nhập ghi chú xác nhận (không bắt buộc)...") : uiT("Vui lòng nhập lý do từ chối...")}
             />
             <div className="u-modal__foot">
-              <Btn variant="ghost" disabled={saving} onClick={() => setDecision(null)}>Hủy</Btn>
+              <Btn variant="ghost" disabled={saving} onClick={() => setDecision(null)}>{uiT("Hủy")}</Btn>
               <Btn
                 variant={decision.approve ? 'primary' : 'danger'}
                 disabled={saving || (!decision.approve && !note.trim())}
                 onClick={submitDecision}
               >
-                {saving ? 'Đang xử lý…' : decision.approve ? 'Xác nhận' : 'Xác nhận từ chối'}
+                {saving ? uiT("Đang xử lý…") : decision.approve ? uiT("Xác nhận") : uiT("Xác nhận từ chối")}
               </Btn>
             </div>
           </div>

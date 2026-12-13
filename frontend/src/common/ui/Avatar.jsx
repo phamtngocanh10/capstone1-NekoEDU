@@ -6,5 +6,5 @@ const getInitial = (name, mode) => {
 
 export default function Avatar({ name = '?', size = 30, tone, initial = 'first', className = '' }) {
   const classes = ['u-avatar', tone && `u-avatar--${tone}`, className].filter(Boolean).join(' ')
-  return <span className={classes} style={{ '--s': `${size}px` }}>{getInitial(name, initial)}</span>
+  return <span translate="no" className={classes} style={{ '--s': `${size}px` }}>{getInitial(name, initial)}</span>
 }

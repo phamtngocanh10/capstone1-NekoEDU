@@ -29,10 +29,9 @@ def logout():
 
 
 def change_password(payload: dict):
-    auth_service.change_password(
+    return auth_service.change_password(
         current_user,
         current_password=payload["current_password"],
         new_password=payload["new_password"],
         ip_address=request.remote_addr,
     )
-    return "", 204

@@ -16,6 +16,8 @@ import { apiGiangVien } from '../../../../api/giangvien';
 import { getClassGrades, saveClassGrades } from '../../../../api/grades';
 import { DangTai, useDuLieu } from '../../../Lecturer/components/dungchung/dungchung';
 import UploadScoreModal from "./UploadScoreModal";
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 function isValidScore(value, maxScore = 10) {
   return value !== "" && Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= maxScore && (Number(value) * 2) % 1 === 0;
@@ -24,6 +26,8 @@ const isInvalidScore = (value) => value !== "" && !isValidScore(value);
 const isComplete = (student) => student.s.every(isValidScore);
 
 export default function NhapDiem() {
+  const { t: uiT } = useUiLanguage()
+
   const navigate = useNavigate();
   const { notify } = useManager();
   const [params] = useSearchParams();
@@ -43,7 +47,7 @@ export default function NhapDiem() {
     setRows(remote.data?.rows.map(row => ({ ...row, id: row.studentId, s: row.scores })) ?? []);
     setDirty(false);
   }, [remote.data]);
-  usePageHeader("Nhập điểm", `Nhập điểm thay giảng viên · ${className} · ${exam}`);
+  usePageHeader(uiT("Nhập điểm"), uiT("Nhập điểm thay giảng viên · {0} · {1}", undefined, { "0": className, "1": exam }));
 
   function updateScore(rowIndex, skillIndex, value) {
     setDirty(true);
@@ -94,7 +98,7 @@ export default function NhapDiem() {
   const entered = rows.filter((student) => student.s.every(validScore)).length;
   const hasError = rows.some((student) => student.s.some(invalidScore));
 
-  if (!classesRequest.data || !remote.data) return <DangTai error={classesRequest.error || remote.error || (classesRequest.data?.length === 0 ? 'Chưa có lớp học' : '')} retry={() => { classesRequest.reload(); remote.reload(); }} />;
+  if (!classesRequest.data || !remote.data) return <DangTai error={uiT(classesRequest.error || remote.error || (classesRequest.data?.length === 0 ? 'Chưa có lớp học' : ''))} retry={() => { classesRequest.reload(); remote.reload(); }} />;
 
   return (
     <div className="u-page">
@@ -116,7 +120,7 @@ export default function NhapDiem() {
           />
         </div>
         <span className="ds-saved">
-          <Check size={12} style={{ verticalAlign: -2 }} /> {dirty ? 'Có thay đổi chưa lưu' : remote.data.updatedAt ? `Đã lưu ${new Date(remote.data.updatedAt).toLocaleString('vi-VN')}` : 'Chưa lưu điểm'}
+          <Check size={12} style={{ verticalAlign: -2 }} /> {dirty ? uiT("Có thay đổi chưa lưu") : remote.data.updatedAt ? uiT("Đã lưu {0}", undefined, { "0": new Date(remote.data.updatedAt).toLocaleString('vi-VN') }) : uiT("Chưa lưu điểm")}
         </span>
         <span className="u-grow" />
         <Btn
@@ -124,26 +128,18 @@ export default function NhapDiem() {
           size="md"
           icon={Download}
           onClick={downloadTemplate}
-        >
-          Tải mẫu / danh sách
-        </Btn>
+        >{uiT("Tải mẫu / danh sách")}</Btn>
         <Btn
           variant="ghost"
           size="md"
           icon={FileSpreadsheet}
           onClick={() => setUpload(true)}
-        >
-          Tải file Excel lên
-        </Btn>
+        >{uiT("Tải file Excel lên")}</Btn>
       </Card>
 
       <div className="ds-banner">
-        <span>
-          Bạn đang nhập điểm thay giảng viên {teacher} · Thang điểm 0–{maxScore}, bước 0.5 · Mọi thay đổi được ghi
-          vào nhật ký và báo cho giảng viên
-        </span>
-        <span className="ds-prog">
-          Đã nhập <Progress value={entered} max={rows.length} />{" "}
+        <span>{uiT("Bạn đang nhập điểm thay giảng viên")}{' '}{teacher}{' '}{uiT("· Thang điểm 0–")}{maxScore}{uiT(", bước 0.5 · Mọi thay đổi được ghi vào nhật ký và báo cho giảng viên")}</span>
+        <span className="ds-prog">{uiT("Đã nhập")}{' '}<Progress value={entered} max={rows.length} />{" "}
           <b>
             {entered} / {rows.length}
           </b>
@@ -166,14 +162,14 @@ export default function NhapDiem() {
             <thead>
               <tr>
                 <th>STT</th>
-                <th>Học viên</th>
-                <th>Nghe</th>
-                <th>Đọc</th>
-                <th>Nói</th>
-                <th>Viết</th>
-                <th>Tổng</th>
-                <th>Xếp loại</th>
-                <th>Ghi chú</th>
+                <th>{uiT("Học viên")}</th>
+                <th>{uiT("Nghe")}</th>
+                <th>{uiT("Đọc")}</th>
+                <th>{uiT("Nói")}</th>
+                <th>{uiT("Viết")}</th>
+                <th>{uiT("Tổng")}</th>
+                <th>{uiT("Xếp loại")}</th>
+                <th>{uiT("Ghi chú")}</th>
               </tr>
             </thead>
             <tbody>
@@ -191,7 +187,7 @@ export default function NhapDiem() {
                           size={28}
                           tone="soft"
                         />
-                        <strong>{student.name}</strong>
+                        <strong translate="no">{student.name}</strong>
                       </div>
                     </td>
                     {student.s.map((value, skillIndex) => (
@@ -202,9 +198,9 @@ export default function NhapDiem() {
                           value={value}
                           disabled={readonly || saving}
                           placeholder="–"
-                          aria-label={`${student.name} – điểm ${["nghe", "đọc", "nói", "viết"][skillIndex]}`}
+                          aria-label={uiT("{0} – điểm {1}", undefined, { "0": student.name, "1": ["nghe", "đọc", "nói", "viết"][skillIndex] })}
                           title={
-                            invalidScore(value) ? `Điểm phải từ 0 đến ${maxScore}, bước 0.5` : undefined
+                            invalidScore(value) ? uiT("Điểm phải từ 0 đến {0}, bước 0.5", undefined, { "0": maxScore }) : undefined
                           }
                           onChange={(e) =>
                             updateScore(rowIndex, skillIndex, e.target.value.replace(",", "."))
@@ -223,7 +219,7 @@ export default function NhapDiem() {
                         className="ds-note"
                         value={student.note}
                         disabled={readonly || saving}
-                        placeholder="Thêm ghi chú..."
+                        placeholder={uiT("Thêm ghi chú...")}
                         onChange={(e) => updateNote(rowIndex, e.target.value)}
                       />
                     </td>
@@ -234,15 +230,13 @@ export default function NhapDiem() {
           </table>
         </div>
         {hasError && (
-          <p className="u-bad" role="alert" style={{ marginTop: 10, fontSize: 13 }}>
-            Điểm phải từ 0 đến {maxScore}, bước 0.5. Vui lòng kiểm tra các ô đang đánh dấu đỏ.
-          </p>
+          <p className="u-bad" role="alert" style={{ marginTop: 10, fontSize: 13 }}>{uiT("Điểm phải từ 0 đến")}{' '}{maxScore}{uiT(", bước 0.5. Vui lòng kiểm tra các ô đang đánh dấu đỏ.")}</p>
         )}
       </Card>
 
       <div className="ds-foot">
         <span>
-          <Clock size={12} style={{ verticalAlign: -2 }} /> Chỉnh sửa gần nhất:{" "}
+          <Clock size={12} style={{ verticalAlign: -2 }} />{' '}{uiT("Chỉnh sửa gần nhất:")}{" "}
           {teacher} · {remote.data.updatedAt ? new Date(remote.data.updatedAt).toLocaleString('vi-VN') : '—'}
         </span>
         <div className="u-row">
@@ -252,25 +246,19 @@ export default function NhapDiem() {
             icon={Lock}
             disabled={saving || readonly || entered !== rows.length || !rows.length}
             onClick={() => saveGrades('published')}
-          >
-            Khóa bảng điểm
-          </Btn>
+          >{uiT("Khóa bảng điểm")}</Btn>
           <Btn
             variant="ghost"
             size="md"
             disabled={saving || readonly || hasError}
             onClick={() => saveGrades('draft')}
-          >
-            Lưu nháp
-          </Btn>
+          >{uiT("Lưu nháp")}</Btn>
           <Btn
             size="md"
             icon={Check}
             disabled={saving || readonly || hasError || entered !== rows.length || !rows.length}
             onClick={() => saveGrades('published')}
-          >
-            Lưu &amp; Công bố
-          </Btn>
+          >{uiT("Lưu & Công bố")}</Btn>
         </div>
       </div>
 

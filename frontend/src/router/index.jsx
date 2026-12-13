@@ -11,6 +11,9 @@ const AssistantClasses = lazy(() => import('../components/TeachingAssistant/comp
 const AssistantAttendance = lazy(() => import('../components/TeachingAssistant/components/DiemDanhHoTro'));
 const AssistantNotifications = lazy(() => import('../components/TeachingAssistant/components/ThongBao'));
 const AssistantProfile = lazy(() => import('../components/TeachingAssistant/components/ThongTinCaNhan'));
+const AssistantGrading = lazy(() => import('../components/TeachingAssistant/components/ChamDiem'));
+const AssistantGradingRequests = lazy(() => import('../components/TeachingAssistant/components/ChamDiem/YeuCauCuaToi'));
+const AssistantGradeDraft = lazy(() => import('../components/TeachingAssistant/components/ChamDiem/NhapDiem'));
 const PersonalPayroll = lazy(() => import('../components/Staff/PersonalPayroll'));
 const StudentParentLayout = lazy(() => import('../components/StudentParent/layout/BoCucHocVien'));
 const StudentHome = lazy(() => import('../components/StudentParent/components/TrangChu'));
@@ -110,6 +113,8 @@ import DonTu from "../components/Manager/components/DonTu";
 import HocLieu from "../components/Manager/components/HocLieu";
 import PhanQuyen from "../components/Manager/components/PhanQuyen";
 import ThongTinCaNhan from "../components/Manager/components/ThongTinCaNhan";
+import { useLanguage as useUiLanguage } from "../i18n/LanguageContext";
+
 
 // Cuộn lên đầu trang mỗi khi đổi đường dẫn (trang chi tiết mở từ danh sách dài)
 function ScrollToTop() {
@@ -149,14 +154,14 @@ function StudentEntry() {
 }
 
 export default function AppRouter() {
+  const { t: uiT } = useUiLanguage()
+
   return (
     <>
       <ScrollToTop />
       <Suspense
         fallback={
-          <p className="lc-pad" role="status">
-            Đang tải giao diện…
-          </p>
+          <p className="lc-pad" role="status">{uiT("Đang tải giao diện…")}</p>
         }
       >
         <Routes>
@@ -175,7 +180,9 @@ export default function AppRouter() {
             <Route path="lophoc" element={<AssistantClasses />} />
             <Route path="lophoc/:classId" element={<AssistantClasses />} />
             <Route path="diemdanh" element={<AssistantAttendance />} />
-            <Route path="chamdiem/*" element={<Navigate to="/assistant/tongquan" replace />} />
+            <Route path="chamdiem" element={<AssistantGrading />} />
+            <Route path="chamdiem/yeucau" element={<AssistantGradingRequests />} />
+            <Route path="chamdiem/nhap/:grantId" element={<AssistantGradeDraft />} />
             <Route path="thongbao" element={<AssistantNotifications />} />
             <Route path="thongtincanhan" element={<AssistantProfile />} />
             <Route path="bangcong" element={<PersonalPayroll />} />

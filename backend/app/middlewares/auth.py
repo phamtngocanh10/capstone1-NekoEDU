@@ -55,6 +55,10 @@ def _require_configured_permission():
     path = request.path.removeprefix('/api/v1/').strip('/')
     if path.startswith(('auth/', 'health', 'notifications')):
         return
+    # The staff router checks the role and looks up payroll by the signed-in user.
+    # Viewing one's own payroll does not require center administration access.
+    if path == 'staff/payroll' and request.method in ('GET', 'HEAD'):
+        return
     # Managers must retain a way to repair their permission configuration.
     if path.startswith('manager/roles') and current_user.role.code == RoleCode.MANAGER:
         return

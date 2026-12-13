@@ -1,20 +1,20 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useMemo, useReducer, useRef, useState } from 'react'
 import { Activity, RefreshCw, ShieldAlert, ShieldCheck, TrendingUp } from 'lucide-react'
 import { Btn, Card, CardHead, Chip, DataTable, MiniStat, Notice } from '../../../../common/ui'
 import { ActionInsightBox, RecheckNoteDialog, TechDetailsButton, cleanBusinessText } from '../../../../common/aiCopy'
-import { vnd } from '../../../../common/format'
+import { useLanguage } from '../../../../i18n/LanguageContext'
+import { createFinancialCopy, financialTechItems } from './financialPresentation'
+import { financialMonthSelection } from './financialChartInteraction'
+import FinancialTrendTooltip from './FinancialTrendTooltip'
 import { getFinancialAiOverview, reviewFinancialWarning } from '../../../../api/ai'
 import { operationError } from '../../../../api/finance'
 import { useManager } from '../../layout/ManagerContext'
-
-const shortMillions = (value) => `${(Number(value || 0) / 1e6).toFixed(1)}tr`
-const fmtMonthShort = (m) => (/^\d{4}-\d{2}$/.test(String(m || '')) ? `${m.slice(5, 7)}/${m.slice(0, 4)}` : String(m || '—'))
 
 function tierConfig(level, ratioPct = 0) {
   if (Number(ratioPct) >= 100) {
     return {
       tone: 'red',
-      chip: 'Cảnh báo khẩn: Chi vượt quá Thu (>= 100%)',
+      chipKey: 'tier.critical',
       bg: '#fef2f2',
       border: '#f87171',
       text: '#991b1b',
@@ -24,7 +24,7 @@ function tierConfig(level, ratioPct = 0) {
   if (level === 'RED' || Number(ratioPct) >= 80) {
     return {
       tone: 'amber',
-      chip: 'Cảnh báo: Chi phí tiệm cận ngưỡng thu (80% – 99.9%)',
+      chipKey: 'tier.warning',
       bg: '#fffbeb',
       border: '#fbbf24',
       text: '#92400e',
@@ -34,7 +34,7 @@ function tierConfig(level, ratioPct = 0) {
   if (level === 'YELLOW') {
     return {
       tone: 'amber',
-      chip: 'Cần chú ý chi phí (70% – 79.9%)',
+      chipKey: 'tier.caution',
       bg: '#fffbeb',
       border: '#fde68a',
       text: '#92400e',
@@ -43,7 +43,7 @@ function tierConfig(level, ratioPct = 0) {
   }
   return {
     tone: 'green',
-    chip: 'Dòng tiền an toàn (< 70%)',
+    chipKey: 'tier.safe',
     bg: '#f0fdf4',
     border: '#bbf7d0',
     text: '#166534',
@@ -51,9 +51,35 @@ function tierConfig(level, ratioPct = 0) {
   }
 }
 
-function FinancialTrendChart({ trends = [] }) {
+export function FinancialTrendChart({ trends = [] }) {
   const chartId = useId()
+  const tooltipId = `${chartId}-tooltip`
+  const chartRef = useRef(null)
+  const [selection, selectMonth] = useReducer(financialMonthSelection, null)
+  const { language, t } = useLanguage()
+  const copy = useMemo(() => createFinancialCopy(language, t), [language, t])
+  const { text, money, millions, percent, month } = copy
+
+  useEffect(() => { selectMonth({ type: 'dismiss' }) }, [trends])
+  useEffect(() => {
+    const doc = chartRef.current?.ownerDocument
+    if (!selection || !doc) return
+    const dismissOutside = event => {
+      if (!chartRef.current?.contains(event.target)) selectMonth({ type: 'dismiss' })
+    }
+    const dismissOnEscape = event => {
+      if (event.key === 'Escape') selectMonth({ type: 'dismiss' })
+    }
+    doc.addEventListener('pointerdown', dismissOutside, true)
+    doc.addEventListener('keydown', dismissOnEscape)
+    return () => {
+      doc.removeEventListener('pointerdown', dismissOutside, true)
+      doc.removeEventListener('keydown', dismissOnEscape)
+    }
+  }, [selection])
+
   if (!Array.isArray(trends) || trends.length === 0) return null
+  const selectedItem = selection ? trends[selection.index] : null
   const maxVal = Math.max(
     1,
     ...trends.flatMap((t) => [Number(t.revenue_vnd) || 0, Number(t.expenses_vnd) || 0, Math.max(0, Number(t.net_income_vnd) || 0)])
@@ -72,21 +98,27 @@ function FinancialTrendChart({ trends = [] }) {
   const yOf = (val) => top + (1 - Math.max(0, Number(val) || 0) / maxVal) * plotH
 
   return (
-    <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: '12px 14px', marginBottom: 14 }}>
+    <div className="financial-trend">
       <div className="u-row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 6 }}>
         <div>
-          <strong style={{ fontSize: 13.5 }}>Xu hướng Thu – Chi – Lợi nhuận 6 tháng gần nhất</strong>
-          <small className="u-faint" style={{ display: 'block', fontSize: 12 }}>Đơn vị trục đứng: triệu đồng (di chuột vào cột để xem chi tiết từng tháng)</small>
+          <strong style={{ fontSize: 13.5 }}>{text('chart.title')}</strong>
+          <small id={`${chartId}-description`} className="u-faint" style={{ display: 'block', fontSize: 12 }}>{text('chart.unit')}</small>
         </div>
         <div className="u-row" style={{ gap: 12, fontSize: 12 }}>
-          <span><i style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: '#1a6fc9', marginRight: 5 }} />Doanh thu</span>
-          <span><i style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: '#d97706', marginRight: 5 }} />Chi phí</span>
-          <span><i style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: '#0d9488', marginRight: 5 }} />Lợi nhuận ròng</span>
+          <span><i style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: '#1a6fc9', marginRight: 5 }} />{text('chart.revenue')}</span>
+          <span><i style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: '#d97706', marginRight: 5 }} />{text('chart.expenses')}</span>
+          <span><i style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: '#0d9488', marginRight: 5 }} />{text('chart.profit')}</span>
         </div>
       </div>
 
-      <svg viewBox={`0 0 ${width} ${height}`} style={{ width: '100%', height: 'auto', display: 'block' }} role="img" aria-labelledby={`${chartId}-title`}>
-        <title id={`${chartId}-title`}>Biểu đồ xu hướng doanh thu, chi phí và lợi nhuận 6 tháng gần nhất</title>
+      <svg ref={chartRef} viewBox={`0 0 ${width} ${height}`} style={{ width: '100%', height: 'auto', display: 'block' }} role="group" aria-label={text('chart.description')} aria-describedby={`${chartId}-description`}>
+        <defs>
+          <linearGradient id={`${chartId}-hover`} x1="0" y1="0" x2="0.8" y2="1">
+            <stop offset="0%" stopColor="#bceff0" stopOpacity="0.34" />
+            <stop offset="60%" stopColor="#a6ddf9" stopOpacity="0.18" />
+            <stop offset="100%" stopColor="#cdbafb" stopOpacity="0.1" />
+          </linearGradient>
+        </defs>
         {[0, 0.5, 1].map((frac) => {
           const val = maxVal * frac
           const yPos = yOf(val)
@@ -94,7 +126,7 @@ function FinancialTrendChart({ trends = [] }) {
             <g key={`grid-${frac}`}>
               <line x1={left} x2={width - right} y1={yPos} y2={yPos} stroke="#e2e8f0" strokeDasharray={frac === 0 ? undefined : '4 4'} />
               <text x={left - 8} y={yPos + 4} textAnchor="end" fontSize="11" fill="#64748b">
-                {Math.round(val / 1e6)}tr
+                {millions(val, 0)}
               </text>
             </g>
           )
@@ -105,26 +137,54 @@ function FinancialTrendChart({ trends = [] }) {
           const rev = Number(item.revenue_vnd) || 0
           const exp = Number(item.expenses_vnd) || 0
           const net = Math.max(0, Number(item.net_income_vnd) || 0)
-          const tip = `${fmtMonthShort(item.month)} · Thu: ${vnd(rev)} · Chi: ${vnd(exp)} · Lợi nhuận: ${vnd(item.net_income_vnd || 0)} · Tỷ lệ Chi/Thu: ${item.expense_ratio_pct ?? 0}%`
+          const active = selection?.index === idx
+          const tip = text('chart.tooltip', { period: month(item.month), revenue: money(item.revenue_vnd), expenses: money(item.expenses_vnd), profit: money(item.net_income_vnd), ratio: percent(item.expense_ratio_pct) })
+          const interact = (type, event) => selectMonth({ type, index: idx, anchor: event.currentTarget })
           return (
-            <g key={`m-${item.month}-${idx}`}>
-              <title>{tip}</title>
-              <rect x={cx - barW * 1.65} y={yOf(rev)} width={barW} height={Math.max(2, top + plotH - yOf(rev))} rx="3" fill="#1a6fc9" />
-              <rect x={cx - barW * 0.5} y={yOf(exp)} width={barW} height={Math.max(2, top + plotH - yOf(exp))} rx="3" fill="#d97706" />
-              <rect x={cx + barW * 0.65} y={yOf(net)} width={barW} height={Math.max(2, top + plotH - yOf(net))} rx="3" fill="#0d9488" />
-              <text x={cx} y={height - 12} textAnchor="middle" fontSize="11.5" fontWeight="600" fill="#334155">
-                {fmtMonthShort(item.month)}
+            <g
+              key={`m-${item.month}-${idx}`}
+              className="financial-trend__month"
+              data-financial-month={item.month}
+              data-active={active ? 'true' : 'false'}
+              role="button"
+              tabIndex={0}
+              aria-label={tip}
+              aria-pressed={active && selection.mode === 'pinned'}
+              aria-describedby={active ? tooltipId : undefined}
+              onMouseEnter={event => interact('hover', event)}
+              onMouseLeave={event => interact('leave', event)}
+              onFocus={event => interact('focus', event)}
+              onBlur={event => interact('blur', event)}
+              onClick={event => interact('toggle', event)}
+              onKeyDown={event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault()
+                  interact('toggle', event)
+                } else if (event.key === 'Escape') selectMonth({ type: 'dismiss' })
+              }}
+            >
+              <rect className="financial-trend__hit-area" x={left + idx * groupW} y={0} width={groupW} height={height} rx={6} pointerEvents="all" />
+              <rect className="financial-trend__highlight" x={left + idx * groupW + 5} y={8} width={groupW - 10} height={height - 12} rx={12} fill={`url(#${chartId}-hover)`} aria-hidden="true" />
+              <g className="financial-trend__bars" aria-hidden="true">
+                <rect x={cx - barW * 1.65} y={yOf(rev)} width={barW} height={Math.max(2, top + plotH - yOf(rev))} rx="3" fill="#1a6fc9" />
+                <rect x={cx - barW * 0.5} y={yOf(exp)} width={barW} height={Math.max(2, top + plotH - yOf(exp))} rx="3" fill="#d97706" />
+                <rect x={cx + barW * 0.65} y={yOf(net)} width={barW} height={Math.max(2, top + plotH - yOf(net))} rx="3" fill="#0d9488" />
+              </g>
+              <text className="financial-trend__month-label" x={cx} y={height - 12} textAnchor="middle" fontSize="11.5" fontWeight="600" fill="#334155" aria-hidden="true">
+                {month(item.month)}
               </text>
             </g>
           )
         })}
       </svg>
+      <FinancialTrendTooltip id={tooltipId} anchor={selection?.anchor} item={selectedItem} copy={copy} />
     </div>
   )
 }
 
 export default function FinancialAiPanel({ compact = false }) {
   const { notify } = useManager()
+  const { t } = useLanguage()
   const [state, setState] = useState({ loading: true, data: null, error: '' })
   const [rev, setRev] = useState(0)
   const [reviewingId, setReviewingId] = useState(null)
@@ -141,7 +201,7 @@ export default function FinancialAiPanel({ compact = false }) {
         detail: cleanBusinessText(warning.recommended_action),
         severity: warning.level,
       })
-      notify(decision === 'recheck' ? 'Đã gửi yêu cầu kiểm tra lại cảnh báo tài chính.' : 'Đã phê duyệt ghi nhận xử lý cảnh báo tài chính.')
+      notify(t(decision === 'recheck' ? 'financial.warnings.sent' : 'financial.warnings.approved'))
       if (decision === 'recheck') setRecheckWarning(null)
       setRev((v) => v + 1)
     } catch (err) {
@@ -165,22 +225,40 @@ export default function FinancialAiPanel({ compact = false }) {
   }, [rev])
 
   if (state.loading) {
-    return <Notice tone="blue" title="Đang tải dự báo doanh thu & dòng tiền…" />
+    return <Notice tone="blue" title={t('financial.loading')} />
   }
   if (state.error || !state.data) {
     return (
-      <Notice tone="amber" title="Chưa tải được dự báo doanh thu & dòng tiền">
-        <p>{state.error || 'Không có dữ liệu phản hồi.'}</p>
-        <Btn size="sm" onClick={() => setRev((v) => v + 1)}>Thử lại</Btn>
+      <Notice tone="amber" title={t('financial.loadError')}>
+        <p>{state.error || t('financial.noResponse')}</p>
+        <Btn size="sm" onClick={() => setRev((v) => v + 1)}>{t('financial.retry')}</Btn>
       </Notice>
     )
   }
 
-  const { available, fallbackReason, summary = {}, forecast = {}, warnings = [], trends = [], sqlReconciliation = {} } = state.data
+  return <FinancialAiPanelContent
+    data={state.data}
+    compact={compact}
+    reviewingId={reviewingId}
+    recheckWarning={recheckWarning}
+    onRefresh={() => setRev(value => value + 1)}
+    onReview={submitWarningDecision}
+    onRecheck={setRecheckWarning}
+    onCloseRecheck={() => setRecheckWarning(null)}
+  />
+}
+
+// Keep the API/controller above separate from display copy and number formats.
+export function FinancialAiPanelContent({ data, compact = false, reviewingId = null, recheckWarning = null, onRefresh, onReview, onRecheck, onCloseRecheck }) {
+  const { language, t } = useLanguage()
+  const copy = useMemo(() => createFinancialCopy(language, t), [language, t])
+  const { text, number, money, millions, percent, allowance, business, month } = copy
+  const { available, fallbackReason, summary = {}, forecast = {}, warnings = [], trends = [], sqlReconciliation = {} } = data
   const ratioPct = forecast.predicted_expense_ratio_pct ?? summary.expense_to_revenue_ratio_pct ?? 0
   const risk = forecast.risk_assessment || {}
   const tier = tierConfig(risk.level || 'GREEN', ratioPct)
   const TierIcon = tier.Icon
+  const tierLabel = text(tier.chipKey, { upper: number(tier.chipKey === 'tier.warning' ? 99.9 : 79.9, 1) })
   const drivers = forecast.cross_module_drivers || {}
   const horizonRows = (Array.isArray(forecast.horizon_forecasts) ? forecast.horizon_forecasts : []).map((r, idx) => ({
     ...r,
@@ -190,76 +268,80 @@ export default function FinancialAiPanel({ compact = false }) {
   const mainLower = forecast.lower_bound_revenue_vnd ?? horizonRows[0]?.lower_bound_revenue_vnd
   const mainUpper = forecast.upper_bound_revenue_vnd ?? horizonRows[0]?.upper_bound_revenue_vnd
   const mainRangeDelta = mainLower != null && mainUpper != null
-    ? `Khoảng 80%: ${shortMillions(mainLower)} – ${shortMillions(mainUpper)}`
+    ? text('range80', { lower: millions(mainLower), upper: millions(mainUpper) })
     : undefined
 
   const horizonColumns = [
-    { key: 'month', label: 'Kỳ dự báo', width: '13%', render: (r) => <strong>{fmtMonthShort(r.forecast_month || r.month)}</strong> },
-    { key: 'rev', label: 'Doanh thu dự kiến', width: '17%', render: (r) => vnd(Math.round(r.predicted_revenue_vnd || 0)) },
+    { key: 'month', label: text('table.period'), width: '13%', render: (r) => <strong>{month(r.forecast_month || r.month)}</strong> },
+    { key: 'rev', label: text('revenue'), width: '17%', render: (r) => money(Math.round(r.predicted_revenue_vnd || 0)) },
     {
       key: 'range80',
-      label: 'Khoảng dự báo 80% (Thấp – Cao)',
+      label: text('table.range'),
       width: '23%',
       render: (r) => (r.lower_bound_revenue_vnd != null && r.upper_bound_revenue_vnd != null ? (
-        <span title={`${vnd(Math.round(r.lower_bound_revenue_vnd))} – ${vnd(Math.round(r.upper_bound_revenue_vnd))}`} style={{ fontSize: 12.5, color: '#334155' }}>
-          {shortMillions(r.lower_bound_revenue_vnd)} – {shortMillions(r.upper_bound_revenue_vnd)}
+        <span title={`${money(Math.round(r.lower_bound_revenue_vnd))} – ${money(Math.round(r.upper_bound_revenue_vnd))}`} style={{ fontSize: 12.5, color: '#334155' }}>
+          {millions(r.lower_bound_revenue_vnd)} – {millions(r.upper_bound_revenue_vnd)}
         </span>
       ) : '—'),
     },
     {
-      key: 'riskRev', label: 'Doanh thu sau dự phòng', width: '18%',
-      render: (r) => <strong style={{ color: 'var(--primary-2, #0d7377)' }}>{vnd(Math.round(r.risk_adjusted_revenue_vnd ?? r.predicted_revenue_vnd ?? 0))}</strong>,
+      key: 'riskRev', label: text('table.adjustedRevenue'), width: '18%',
+      render: (r) => <strong style={{ color: 'var(--primary-2, #0d7377)' }}>{money(Math.round(r.risk_adjusted_revenue_vnd ?? r.predicted_revenue_vnd ?? 0))}</strong>,
     },
-    { key: 'exp', label: 'Chi phí dự kiến', width: '14%', render: (r) => vnd(Math.round(r.predicted_expenses_vnd || 0)) },
+    { key: 'exp', label: text('table.expenses'), width: '14%', render: (r) => money(Math.round(r.predicted_expenses_vnd || 0)) },
     {
-      key: 'net', label: 'Lợi nhuận dự kiến', width: '15%',
-      render: (r) => <strong className={(r.predicted_net_income_vnd || 0) >= 0 ? 'u-good' : 'u-bad'}>{vnd(Math.round(r.predicted_net_income_vnd || 0))}</strong>,
+      key: 'net', label: text('table.profit'), width: '15%',
+      render: (r) => <strong className={(r.predicted_net_income_vnd || 0) >= 0 ? 'u-good' : 'u-bad'}>{money(Math.round(r.predicted_net_income_vnd || 0))}</strong>,
     },
   ]
 
-  const techItems = [
-    { label: 'Mô hình dự báo doanh thu', value: forecast.model_name || 'Voting Ensemble (Ridge + Poisson + HistGB)' },
-    { label: 'Mô hình ước tính chi phí', value: 'Ridge Out-of-Sample (OOS)' },
-    { label: 'Khoảng dự báo kinh nghiệm 80%', value: mainLower != null && mainUpper != null ? `${vnd(Math.round(mainLower))} – ${vnd(Math.round(mainUpper))}` : 'Đang tính toán' },
-    { label: 'Liên thông đa phân hệ', value: 'Tích hợp đầu ra Phân tích Học phí & Công nợ và Tuyển sinh & Duy trì vào Dự báo Tài chính' },
-    { label: 'Tỷ lệ dự phòng rủi ro tổng hợp', value: drivers.total_risk_haircut_pct != null ? `−${drivers.total_risk_haircut_pct}%` : '—' },
-  ]
+  const techItems = financialTechItems(forecast, drivers, mainLower, mainUpper, copy)
 
   const insights = []
   if (forecast.predicted_revenue_vnd) {
     const net = Math.round(forecast.predicted_net_income_vnd || 0)
-    const rangeNote = mainLower != null && mainUpper != null ? ` (biên độ 80% từ ${shortMillions(mainLower)} đến ${shortMillions(mainUpper)})` : ''
+    const rangeNote = mainLower != null && mainUpper != null ? text('actions.range', { lower: millions(mainLower), upper: millions(mainUpper) }) : ''
     insights.push(
-      `Kỳ ${fmtMonthShort(forecast.forecast_month) || 'tới'} dự kiến đạt doanh thu ${vnd(Math.round(forecast.predicted_revenue_vnd))}${rangeNote}, sau dự phòng rủi ro còn ${vnd(Math.round(forecast.risk_adjusted_revenue_vnd || forecast.predicted_revenue_vnd))} và lợi nhuận ròng khoảng ${vnd(net)} — tỷ lệ Chi/Thu ở mức ${Number(ratioPct).toFixed(1)}% (${tier.chip.toLowerCase()}).`
+      text('actions.forecast', {
+        period: month(forecast.forecast_month),
+        revenue: money(Math.round(forecast.predicted_revenue_vnd)),
+        range: rangeNote,
+        adjusted: money(Math.round(forecast.risk_adjusted_revenue_vnd || forecast.predicted_revenue_vnd)),
+        profit: money(net),
+        ratio: percent(ratioPct),
+        status: tierLabel,
+      })
     )
   }
   if ((sqlReconciliation.overdueDebtVnd ?? 0) > 0 || (sqlReconciliation.pendingVerificationVnd ?? 0) > 0) {
     const parts = []
-    if ((sqlReconciliation.overdueDebtVnd ?? 0) > 0) parts.push(`thu hồi ${vnd(sqlReconciliation.overdueDebtVnd)} công nợ quá hạn`)
-    if ((sqlReconciliation.pendingVerificationVnd ?? 0) > 0) parts.push(`đối soát ${vnd(sqlReconciliation.pendingVerificationVnd)} khoản thu đang chờ xác nhận`)
-    insights.push(`Để củng cố dòng tiền thực thu trong tháng, nên ưu tiên ${parts.join(' và ')}.`)
+    if ((sqlReconciliation.overdueDebtVnd ?? 0) > 0) parts.push(text('actions.collect', { amount: money(sqlReconciliation.overdueDebtVnd) }))
+    if ((sqlReconciliation.pendingVerificationVnd ?? 0) > 0) parts.push(text('actions.reconcile', { amount: money(sqlReconciliation.pendingVerificationVnd) }))
+    insights.push(text('actions.cashflow', { actions: parts.join(text('actions.and')) }))
   }
 
   return (
     <Card>
       <CardHead
-        title="Dự báo Doanh thu & Dòng tiền"
-        sub={`Đánh giá sức khỏe dòng tiền theo 3 mức an toàn • Kỳ dự báo chính: ${fmtMonthShort(forecast.forecast_month || summary.period)} • Độ chính xác ước tính: 95%`}
+        title={text('title')}
+        sub={text(available ? 'subtitle' : 'subtitleInternal', { period: month(forecast.forecast_month || summary.period), accuracy: percent(95, 0) })}
       >
         <div className="u-row" style={{ gap: 8, flexWrap: 'wrap' }}>
           <TechDetailsButton
-            title="Chi tiết kỹ thuật — Dự báo Doanh thu & Dòng tiền"
+            label={text('tech.button')}
+            title={text('tech.title')}
+            subtitle={text('tech.subtitle')}
             items={techItems}
-            note="Tính toán dựa trên chuỗi thu chi 7 năm, kèm khoảng dự báo kinh nghiệm 80% và dự phòng rủi ro thực tế."
+            note={text('tech.note')}
           />
-          <Chip tone={available ? tier.tone : 'amber'}>{available ? tier.chip : 'Số liệu nội bộ'}</Chip>
-          <Btn size="sm" variant="ghost" icon={RefreshCw} onClick={() => setRev((v) => v + 1)}>Làm mới</Btn>
+          <Chip tone={available ? tier.tone : 'amber'}>{available ? tierLabel : text('internalFigures')}</Chip>
+          <Btn size="sm" variant="ghost" icon={RefreshCw} onClick={onRefresh}>{text('refresh')}</Btn>
         </div>
       </CardHead>
 
       {!available && fallbackReason && (
-        <Notice tone="amber" title="Đang hiển thị số liệu dự phòng từ sổ thu chi">
-          <p>{cleanBusinessText(fallbackReason)}</p>
+        <Notice tone="amber" title={text('fallbackTitle')}>
+          <p>{business(fallbackReason)}</p>
         </Notice>
       )}
 
@@ -281,41 +363,41 @@ export default function FinancialAiPanel({ compact = false }) {
         <div className="u-row" style={{ gap: 10 }}>
           <TierIcon size={20} />
           <div>
-            <strong>Trạng thái dòng tiền: {tier.chip} · Tỷ lệ Chi/Thu dự kiến: {Number(ratioPct).toFixed(1)}%</strong>
+            <strong>{text('status', { status: tierLabel, ratio: percent(ratioPct) })}</strong>
             <div style={{ fontSize: 12.5 }}>
-              Gợi ý điều hành: {cleanBusinessText(risk.action_required) || 'Duy trì kiểm soát cơ cấu chi phí và thu hồi công nợ đúng hạn.'}
+              {text('advice', { advice: business(risk.action_required) || text('defaultAdvice') })}
             </div>
           </div>
         </div>
         {summary.financial_health_score != null && (
-          <Chip tone={tier.tone}>Điểm sức khỏe tài chính: {summary.financial_health_score}/100</Chip>
+          <Chip tone={tier.tone}>{text('healthScore', { score: number(summary.financial_health_score, 1) })}</Chip>
         )}
       </div>
 
       <div className="u-grid u-grid--4" style={{ marginBottom: 14 }}>
         <MiniStat
-          label={`Doanh thu dự kiến (${fmtMonthShort(forecast.forecast_month) || 'kỳ tới'})`}
-          value={vnd(Math.round(forecast.predicted_revenue_vnd || 0))}
+          label={text('revenueForPeriod', { period: month(forecast.forecast_month) })}
+          value={money(Math.round(forecast.predicted_revenue_vnd || 0))}
           delta={mainRangeDelta}
           accent="#1a6fc9"
           lg
         />
         <MiniStat
-          label="Doanh thu sau dự phòng rủi ro"
-          value={vnd(Math.round(forecast.risk_adjusted_revenue_vnd || 0))}
-          delta={drivers.total_risk_haircut_pct != null ? `Dự phòng rủi ro −${drivers.total_risk_haircut_pct}%` : undefined}
+          label={text('adjustedRevenue')}
+          value={money(Math.round(forecast.risk_adjusted_revenue_vnd || 0))}
+          delta={drivers.total_risk_haircut_pct != null ? text('allowance', { rate: allowance(drivers.total_risk_haircut_pct) }) : undefined}
           accent="var(--success-fill)"
           lg
         />
         <MiniStat
-          label="Chi phí vận hành dự kiến"
-          value={vnd(Math.round(forecast.predicted_expenses_vnd || 0))}
+          label={text('operatingExpenses')}
+          value={money(Math.round(forecast.predicted_expenses_vnd || 0))}
           accent="var(--warning-fill)"
           lg
         />
         <MiniStat
-          label="Lợi nhuận ròng dự kiến"
-          value={vnd(Math.round(forecast.predicted_net_income_vnd || 0))}
+          label={text('netProfit')}
+          value={money(Math.round(forecast.predicted_net_income_vnd || 0))}
           accent="var(--primary)"
           lg
         />
@@ -327,15 +409,15 @@ export default function FinancialAiPanel({ compact = false }) {
         <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: '10px 14px', marginBottom: 14, fontSize: 12.5 }}>
           <div className="u-row" style={{ gap: 6, marginBottom: 6 }}>
             <TrendingUp size={15} />
-            <strong>Các yếu tố vận hành ảnh hưởng trực tiếp đến dự báo doanh thu:</strong>
+            <strong>{text('drivers.title')}</strong>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(195px, 1fr))', gap: 8 }}>
-            <div>Quy mô đang học: <strong>{drivers.active_students ?? '—'} HV</strong></div>
-            <div>Học viên mới dự kiến: <strong>+{drivers.ai02_predicted_new_students ?? '—'} HV</strong></div>
-            <div>Tỉ lệ tái đăng ký: <strong>{drivers.ai02_retention_rate_pct ?? '—'}%</strong></div>
-            <div>Hao hụt do nghỉ học tháng: <strong>−{drivers.ai02_monthly_dropout_attrition_pct ?? '—'}%</strong></div>
-            <div>Tỉ lệ chậm học phí: <strong>{drivers.ai01_tuition_overdue_rate_pct ?? '—'}%</strong></div>
-            <div>Dự phòng nợ khó đòi: <strong>−{drivers.ai01_bad_debt_provision_pct ?? '—'}%</strong></div>
+            <div>{text('drivers.active')} <strong>{text('studentCount', { count: number(drivers.active_students) })}</strong></div>
+            <div>{text('drivers.new')} <strong>+{text('studentCount', { count: number(drivers.ai02_predicted_new_students) })}</strong></div>
+            <div>{text('drivers.retention')} <strong>{percent(drivers.ai02_retention_rate_pct)}</strong></div>
+            <div>{text('drivers.dropout')} <strong>{percent(drivers.ai02_monthly_dropout_attrition_pct)}</strong></div>
+            <div>{text('drivers.overdue')} <strong>{percent(drivers.ai01_tuition_overdue_rate_pct)}</strong></div>
+            <div>{text('drivers.badDebt')} <strong>{percent(drivers.ai01_bad_debt_provision_pct)}</strong></div>
           </div>
         </div>
       )}
@@ -343,49 +425,49 @@ export default function FinancialAiPanel({ compact = false }) {
       {!compact && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10, marginBottom: 14, fontSize: 12.5 }}>
           <div style={{ background: '#f0fdf4', borderRadius: 8, padding: '8px 12px' }}>
-            <small className="u-faint">Thực thu đã xác minh</small>
-            <div><strong className="u-good">{vnd(sqlReconciliation.verifiedCollectedVnd ?? 0)}</strong></div>
+            <small className="u-faint">{text('verified')}</small>
+            <div><strong className="u-good">{money(sqlReconciliation.verifiedCollectedVnd ?? 0)}</strong></div>
           </div>
           <div style={{ background: '#fffbeb', borderRadius: 8, padding: '8px 12px' }}>
-            <small className="u-faint">Đang chờ kế toán đối soát</small>
-            <div><strong>{vnd(sqlReconciliation.pendingVerificationVnd ?? 0)}</strong></div>
+            <small className="u-faint">{text('pending')}</small>
+            <div><strong>{money(sqlReconciliation.pendingVerificationVnd ?? 0)}</strong></div>
           </div>
           <div style={{ background: '#fef2f2', borderRadius: 8, padding: '8px 12px' }}>
-            <small className="u-faint">Công nợ học phí quá hạn</small>
-            <div><strong className="u-bad">{vnd(sqlReconciliation.overdueDebtVnd ?? 0)}</strong></div>
+            <small className="u-faint">{text('overdue')}</small>
+            <div><strong className="u-bad">{money(sqlReconciliation.overdueDebtVnd ?? 0)}</strong></div>
           </div>
         </div>
       )}
 
       {!compact && horizonRows.length > 0 && (
         <div style={{ marginBottom: warnings.length ? 14 : 0 }}>
-          <DataTable columns={horizonColumns} rows={horizonRows} rowKey="_key" chevron={false} />
+          <DataTable columns={horizonColumns} rows={horizonRows} rowKey="_key" chevron={false} empty={text('table.empty')} />
         </div>
       )}
 
       {!compact && warnings.length > 0 && (
         <div style={{ display: 'grid', gap: 6, marginTop: 12 }}>
-          <strong style={{ fontSize: 13 }}>Hạng mục tài chính cần lưu ý ({warnings.length}):</strong>
+          <strong style={{ fontSize: 13 }}>{text('warnings.title', { count: number(warnings.length) })}</strong>
           {warnings.map((w) => (
             <div key={w.alert_id} style={{ background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: 8, padding: '10px 12px', fontSize: 12.5, display: 'grid', gap: 6 }}>
               <div className="u-row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
-                <strong>[{w.category}] {cleanBusinessText(w.message)}</strong>
+                <strong>[{business(w.category)}] {business(w.message)}</strong>
                 <div className="u-row" style={{ gap: 6, flexWrap: 'wrap' }}>
-                  <Chip tone={w.level === 'CRITICAL' || w.level === 'HIGH' ? 'red' : 'amber'}>{w.impact_metric}</Chip>
-                  {w.reviewState === 'accepted' && <Chip tone="green">Đã phê duyệt xử lý</Chip>}
-                  {w.reviewState === 'recheck' && <Chip tone="amber">Yêu cầu kiểm tra lại</Chip>}
+                  <Chip tone={w.level === 'CRITICAL' || w.level === 'HIGH' ? 'red' : 'amber'}>{business(w.impact_metric)}</Chip>
+                  {w.reviewState === 'accepted' && <Chip tone="green">{text('warnings.accepted')}</Chip>}
+                  {w.reviewState === 'recheck' && <Chip tone="amber">{text('warnings.recheck')}</Chip>}
                 </div>
               </div>
-              <small className="u-faint">Gợi ý xử lý: {cleanBusinessText(w.recommended_action)}</small>
-              {w.reviewNote && <small className="u-faint">Ghi chú quản lý: {w.reviewNote}</small>}
+              <small className="u-faint">{text('warnings.action', { action: business(w.recommended_action) })}</small>
+              {w.reviewNote && <small className="u-faint">{text('warnings.note')} <span translate="no">{w.reviewNote}</span></small>}
               <div className="u-row" style={{ gap: 6, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
                 {w.reviewState !== 'accepted' && (
-                  <Btn size="sm" variant="soft" disabled={reviewingId === w.alert_id} onClick={() => submitWarningDecision(w, 'accepted')}>
-                    Phê duyệt xử lý
+                  <Btn size="sm" variant="soft" disabled={reviewingId === w.alert_id} onClick={() => onReview(w, 'accepted')}>
+                    {text('warnings.approve')}
                   </Btn>
                 )}
-                <Btn size="sm" variant="ghost" disabled={reviewingId === w.alert_id} onClick={() => setRecheckWarning(w)}>
-                  Yêu cầu kiểm tra lại
+                <Btn size="sm" variant="ghost" disabled={reviewingId === w.alert_id} onClick={() => onRecheck(w)}>
+                  {text('warnings.recheck')}
                 </Btn>
               </div>
             </div>
@@ -393,16 +475,19 @@ export default function FinancialAiPanel({ compact = false }) {
         </div>
       )}
 
-      <ActionInsightBox items={insights} tone={risk.level === 'GREEN' ? 'teal' : 'amber'} />
+      <ActionInsightBox title={text('actions.title')} items={insights} tone={risk.level === 'GREEN' ? 'teal' : 'amber'} />
 
       <RecheckNoteDialog
         open={Boolean(recheckWarning)}
-        title="Yêu cầu kiểm tra lại cảnh báo tài chính"
-        subtitle={recheckWarning ? `[${recheckWarning.category}] ${cleanBusinessText(recheckWarning.message)}` : ''}
+        title={text('recheck.title')}
+        subtitle={recheckWarning ? `[${business(recheckWarning.category)}] ${business(recheckWarning.message)}` : ''}
         defaultNote="Đề nghị kế toán đối chiếu lại số liệu thực tế"
+        label={text('recheck.label')}
+        placeholder={text('recheck.placeholder')}
+        confirmLabel={text('recheck.confirm')}
         busy={reviewingId != null && reviewingId === recheckWarning?.alert_id}
-        onConfirm={(note) => recheckWarning && submitWarningDecision(recheckWarning, 'recheck', note)}
-        onClose={() => setRecheckWarning(null)}
+        onConfirm={(note) => recheckWarning && onReview(recheckWarning, 'recheck', note)}
+        onClose={onCloseRecheck}
       />
     </Card>
   )

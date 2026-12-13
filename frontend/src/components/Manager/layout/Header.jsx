@@ -5,16 +5,21 @@ import { MENU, EXTRA_PAGES } from './menu'
 import { useManager } from './ManagerContext'
 import NotificationMenu from './NotificationMenu'
 import AvatarMenu from './AvatarMenu'
+import LanguageToggle from '../../../i18n/LanguageToggle'
+import { useLanguage as useUiLanguage } from "../../../i18n/LanguageContext";
+
 
 export default function Header() {
+  const { t: uiT } = useUiLanguage()
+
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
   const { header } = useManager()
   const [query, setQuery] = useState('')
   const currentPage = [...MENU, ...EXTRA_PAGES].find((page) => pathname.startsWith(page.path))
   // Trang con đặt tiêu đề riêng bằng usePageHeader(); trang chính lấy từ menu.js
-  const title = header?.title ?? currentPage?.label ?? 'NEKO EDU'
-  const subtitle = header ? header.subtitle : currentPage?.subtitle
+  const title = header?.title ?? uiT(currentPage?.label) ?? 'NEKO EDU'
+  const subtitle = header ? header.subtitle : uiT(currentPage?.subtitle)
 
   useEffect(() => {
     const params = new URLSearchParams(search)
@@ -35,7 +40,7 @@ export default function Header() {
     <header className="header">
       <div>
         <h1>{title}</h1>
-        {subtitle && <p>{subtitle}</p>}
+        {subtitle && <p>{uiT(subtitle)}</p>}
       </div>
 
       <div className="header__right">
@@ -46,10 +51,11 @@ export default function Header() {
             name="q"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Tìm học viên, lớp học..."
-            aria-label="Tìm học viên, lớp học"
+            placeholder={uiT("Tìm học viên, lớp học...")}
+            aria-label={uiT("Tìm học viên, lớp học")}
           />
         </form>
+        <LanguageToggle />
         <NotificationMenu />
         <AvatarMenu />
       </div>

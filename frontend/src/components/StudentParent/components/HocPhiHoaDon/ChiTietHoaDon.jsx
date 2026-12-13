@@ -13,6 +13,8 @@ import {
   getPaymentMethodLabel,
 } from '../shared/tienIch';
 import '../../styles/hoc-phi-thong-bao.css';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 function getInvoiceDetails(data, student, invoice) {
   const amounts = getInvoiceAmounts(invoice);
@@ -40,6 +42,8 @@ function getInvoiceDetails(data, student, invoice) {
 }
 
 export default function InvoiceDetails() {
+  const { t: uiT } = useUiLanguage()
+
   const { maHoaDon: invoiceId } = useParams();
   const { data, student, invoices } = useStudentParent();
   const [error, setError] = useState('');
@@ -48,12 +52,10 @@ export default function InvoiceDetails() {
   if (!invoice) {
     return (
       <EmptyState
-        title="Không tìm thấy hóa đơn"
-        description="Hóa đơn không tồn tại hoặc không thuộc học viên đang chọn."
+        title={uiT("Không tìm thấy hóa đơn")}
+        description={uiT("Hóa đơn không tồn tại hoặc không thuộc học viên đang chọn.")}
       >
-        <Btn to="/student/hocphi" variant="soft">
-          Về Học phí & Hóa đơn
-        </Btn>
+        <Btn to="/student/hocphi" variant="soft">{uiT("Về Học phí & Hóa đơn")}</Btn>
       </EmptyState>
     );
   }
@@ -77,42 +79,38 @@ export default function InvoiceDetails() {
 
   return (
     <div className="sp-page sp-invoice-detail">
-      <BackLink to="/student/hocphi">Học phí & Hóa đơn</BackLink>
+      <BackLink to="/student/hocphi">{uiT("Học phí & Hóa đơn")}</BackLink>
       <Card className="sp-invoice-paper">
         <div className="sp-invoice-heading">
           <div>
             <span className="sp-eyebrow">
               <ReceiptText size={16} /> NEKO EDU
             </span>
-            <h2>{getInvoiceTitle(invoice)}</h2>
+            <h2>{uiT(getInvoiceTitle(invoice))}</h2>
           </div>
           <StatusBadge status={invoice.trangThai} />
         </div>
         <dl className="sp-invoice-lines">
           {invoiceDetails.map(([label, value]) => (
             <div key={label} className={label === 'Học phí phải đóng' ? 'sp-invoice-total' : ''}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
+              <dt>{uiT(label)}</dt>
+              <dd>{['Học viên', 'Lớp học', 'Mã hóa đơn', 'Mã giao dịch'].includes(label) ? value : uiT(value)}</dd>
             </div>
           ))}
         </dl>
-        <p className="sp-muted">Khoản đã thu được cập nhật sau khi trung tâm xác nhận thanh toán. Cổng trực tuyến áp dụng thanh toán 1 lần toàn bộ số dư còn lại; trường hợp cần chia nhiều đợt, vui lòng liên hệ quầy giáo vụ trung tâm.</p>
+        <p className="sp-muted">{uiT("Khoản đã thu được cập nhật sau khi trung tâm xác nhận thanh toán. Cổng trực tuyến áp dụng thanh toán 1 lần toàn bộ số dư còn lại; trường hợp cần chia nhiều đợt, vui lòng liên hệ quầy giáo vụ trung tâm.")}</p>
         {error && (
           <p className="sp-error" role="alert">
-            {error}
+            {uiT(error)}
           </p>
         )}
         <div className="sp-toolbar">
-          <Btn icon={Download} variant="soft" onClick={downloadInvoice}>
-            Tải hóa đơn (PDF)
-          </Btn>
+          <Btn icon={Download} variant="soft" onClick={downloadInvoice}>{uiT("Tải hóa đơn (PDF)")}</Btn>
           {invoice.trangThai !== 'daThanhToan' && getInvoiceAmounts(invoice).remaining > 0 && (
             <Btn
               icon={CreditCard}
               to={`/student/hocphi?thanhToan=${encodeURIComponent(invoice.ma)}`}
-            >
-              Thanh toán ngay
-            </Btn>
+            >{uiT("Thanh toán ngay")}</Btn>
           )}
         </div>
       </Card>

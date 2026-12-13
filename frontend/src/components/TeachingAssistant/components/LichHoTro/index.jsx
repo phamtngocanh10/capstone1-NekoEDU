@@ -14,6 +14,8 @@ import {
   useAsyncData,
 } from '../shared/DungChung';
 import { getAttendancePath, getSessionTimes, WEEKDAY_LABELS } from './hienThiLich';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 const SESSION_STATUSES = {
   attended: { label: 'Đã điểm danh', tone: 'green' },
@@ -22,6 +24,8 @@ const SESSION_STATUSES = {
 };
 
 function SessionCard({ session, index, onSelectSession }) {
+  const { t: uiT } = useUiLanguage()
+
   const cancelled = session.status === 'cancelled';
   const hasStatus = session.status === 'attended' || cancelled;
   const status = SESSION_STATUSES[session.status] ?? SESSION_STATUSES.upcoming;
@@ -41,22 +45,24 @@ function SessionCard({ session, index, onSelectSession }) {
         {sessionTimes.start}
       </span>
       <strong>{session.name}</strong>
-      <span>{session.room || 'Chưa xếp phòng'}</span>
+      <span>{session.room || uiT("Chưa xếp phòng")}</span>
       <small>{session.teacher}</small>
-      {hasStatus && <span className="ta-calendar-session__status">{status.label}</span>}
+      {hasStatus && <span className="ta-calendar-session__status">{uiT(status.label)}</span>}
     </button>
   );
 }
 
 function WeekdayColumn({ date, weekdayLabel, sessions, onSelectSession }) {
+  const { t: uiT } = useUiLanguage()
+
   const isToday = date === todayISO();
 
   return (
     <div className={`ta-calendar-day ${isToday ? 'is-today' : ''}`}>
       <div className="ta-calendar-day__head">
-        <span>{weekdayLabel}</span>
+        <span>{uiT(weekdayLabel)}</span>
         <strong>{formatDate(date, { year: undefined })}</strong>
-        {isToday && <small>Hôm nay</small>}
+        {isToday && <small>{uiT("Hôm nay")}</small>}
       </div>
       <div className="ta-calendar-day__body">
         {sessions.length ? (
@@ -69,7 +75,7 @@ function WeekdayColumn({ date, weekdayLabel, sessions, onSelectSession }) {
             />
           ))
         ) : (
-          <span className="ta-calendar-empty" aria-label="Không có buổi hỗ trợ">
+          <span className="ta-calendar-empty" aria-label={uiT("Không có buổi hỗ trợ")}>
             —
           </span>
         )}
@@ -79,6 +85,8 @@ function WeekdayColumn({ date, weekdayLabel, sessions, onSelectSession }) {
 }
 
 function SessionDetails({ session, onCloseDetails }) {
+  const { t: uiT } = useUiLanguage()
+
   const status = SESSION_STATUSES[session.status] ?? SESSION_STATUSES.upcoming;
   const canTakeAttendance = session.status !== 'cancelled' && hasPermission(session, 'attendance');
   const details = [
@@ -90,25 +98,19 @@ function SessionDetails({ session, onCloseDetails }) {
   ];
 
   return (
-    <Dialog title={session.name} subtitle="Chi tiết buổi hỗ trợ" onClose={onCloseDetails}>
+    <Dialog title={session.name} subtitle={uiT("Chi tiết buổi hỗ trợ")} onClose={onCloseDetails}>
       <div className="ta-dialog-content">
         <div className="ta-toolbar">
-          <Chip tone={status.tone}>{status.label}</Chip>
+          <Chip tone={status.tone}>{uiT(status.label)}</Chip>
           <span className="ta-muted-note">{session.code}</span>
         </div>
         <InfoGrid items={details} />
       </div>
       <div className="ta-dialog-actions">
-        <Btn variant="ghost" onClick={onCloseDetails}>
-          Đóng
-        </Btn>
-        <Btn variant="soft" to={`/assistant/lophoc/${session.classId}`}>
-          Danh sách lớp
-        </Btn>
+        <Btn variant="ghost" onClick={onCloseDetails}>{uiT("Đóng")}</Btn>
+        <Btn variant="soft" to={`/assistant/lophoc/${session.classId}`}>{uiT("Danh sách lớp")}</Btn>
         {canTakeAttendance && (
-          <Btn icon={ClipboardCheck} to={getAttendancePath(session)}>
-            Điểm danh hỗ trợ
-          </Btn>
+          <Btn icon={ClipboardCheck} to={getAttendancePath(session)}>{uiT("Điểm danh hỗ trợ")}</Btn>
         )}
       </div>
     </Dialog>
@@ -116,26 +118,24 @@ function SessionDetails({ session, onCloseDetails }) {
 }
 
 function ScheduleLegend() {
+  const { t: uiT } = useUiLanguage()
+
   return (
     <div className="ta-calendar-legend">
       <span>
-        <i />
-        Lịch hỗ trợ
-      </span>
+        <i />{uiT("Lịch hỗ trợ")}</span>
       <span>
-        <i className="is-done" />
-        Đã điểm danh
-      </span>
+        <i className="is-done" />{uiT("Đã điểm danh")}</span>
       <span>
-        <i className="is-cancelled" />
-        Đã hủy
-      </span>
-      <small>Bấm vào buổi học để xem chi tiết</small>
+        <i className="is-cancelled" />{uiT("Đã hủy")}</span>
+      <small>{uiT("Bấm vào buổi học để xem chi tiết")}</small>
     </div>
   );
 }
 
 export default function SupportSchedule() {
+  const { t: uiT } = useUiLanguage()
+
   const { query } = useAssistant();
   const [weekStart, setWeekStart] = useState(() => startOfWeek());
   const [selectedSession, setSelectedSession] = useState(null);
@@ -166,17 +166,16 @@ export default function SupportSchedule() {
         <div className="ta-week-navigation">
           <button
             className="ta-icon-button"
-            aria-label="Tuần trước"
+            aria-label={uiT("Tuần trước")}
             onClick={() => setWeekStart(addDays(weekStart, -7))}
           >
             <ChevronLeft size={18} />
           </button>
-          <h2>
-            Tuần {formatDate(weekStart, { year: undefined })} – {formatDate(weekEnd)}
+          <h2>{uiT("Tuần")}{' '}{formatDate(weekStart, { year: undefined })} – {formatDate(weekEnd)}
           </h2>
           <button
             className="ta-icon-button"
-            aria-label="Tuần sau"
+            aria-label={uiT("Tuần sau")}
             onClick={() => setWeekStart(addDays(weekStart, 7))}
           >
             <ChevronRight size={18} />
@@ -186,15 +185,13 @@ export default function SupportSchedule() {
           <label className="ta-date-picker">
             <CalendarDays size={15} />
             <input
-              aria-label="Chọn ngày trong tuần"
+              aria-label={uiT("Chọn ngày trong tuần")}
               type="date"
               value={weekStart}
               onChange={changeDate}
             />
           </label>
-          <Btn variant="soft" onClick={() => setWeekStart(startOfWeek())}>
-            Tuần này
-          </Btn>
+          <Btn variant="soft" onClick={() => setWeekStart(startOfWeek())}>{uiT("Tuần này")}</Btn>
         </div>
       </div>
 
@@ -224,8 +221,8 @@ export default function SupportSchedule() {
             <div className="ta-calendar-footnote">
               <CalendarDays size={15} />
               {query
-                ? 'Không có buổi học phù hợp với tìm kiếm trong tuần này.'
-                : 'Tuần này chưa có buổi hỗ trợ được phân công. Bạn có thể chọn tuần khác để xem lịch.'}
+                ? uiT("Không có buổi học phù hợp với tìm kiếm trong tuần này.")
+                : uiT("Tuần này chưa có buổi hỗ trợ được phân công. Bạn có thể chọn tuần khác để xem lịch.")}
             </div>
           )}
           <ScheduleLegend />

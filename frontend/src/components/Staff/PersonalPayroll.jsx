@@ -4,6 +4,8 @@ import { Btn, Card, Chip, DataTable } from '../../common/ui';
 import { usePageHeader } from '../Manager/layout/ManagerContext';
 import { getPersonalPayroll } from '../../api/staffPayroll';
 import './personalPayroll.css';
+import { useLanguage as useUiLanguage } from "../../i18n/LanguageContext";
+
 
 const money = value => value == null ? 'Chưa cấu hình' : `${Number(value).toLocaleString('vi-VN')}đ`;
 const hours = minutes => `${(Number(minutes || 0) / 60).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} giờ`;
@@ -76,7 +78,9 @@ function exportTimesheet(data) {
 }
 
 export default function PersonalPayroll() {
-  usePageHeader('Bảng công & lương', 'Giờ làm được quản lý xác nhận theo từng buổi');
+  const { t: uiT } = useUiLanguage()
+
+  usePageHeader(uiT("Bảng công & lương"), uiT("Giờ làm được quản lý xác nhận theo từng buổi"));
   const [month, setMonth] = useState(currentMonth);
   const [version, setVersion] = useState(0);
   const [data, setData] = useState(null);
@@ -103,67 +107,64 @@ export default function PersonalPayroll() {
   const columns = [
     { key: 'date', label: 'Ngày / lớp', render: row => <><strong>{dateLabel(row.date)}</strong><div>{row.className}</div></> },
     ...(baseSalary ? [{ key: 'payGroup', label: 'Nhóm tính lương', render: row =>
-      extraClassIds.has(Number(row.classId)) ? <Chip tone="amber">Lớp ngoài định mức</Chip> : 'Thuộc lương cơ bản' }] : []),
-    { key: 'plannedStart', label: 'Theo lịch', render: row => <>{row.plannedStart}–{row.plannedEnd}<div className="staff-payroll-muted">{hours(row.plannedMinutes)}</div></> },
+      extraClassIds.has(Number(row.classId)) ? <Chip tone="amber">{uiT("Lớp ngoài định mức")}</Chip> : uiT("Thuộc lương cơ bản") }] : []),
+    { key: 'plannedStart', label: 'Theo lịch', render: row => <>{row.plannedStart}–{row.plannedEnd}<div className="staff-payroll-muted">{uiT(hours(row.plannedMinutes))}</div></> },
     { key: 'actualStart', label: 'Thực tế', render: row => row.actualStart && row.actualEnd ? `${row.actualStart}–${row.actualEnd}` : '—' },
-    { key: 'actualMinutes', label: 'Giờ được duyệt', render: row => row.approvedAt ? hours(row.actualMinutes) : '—' },
-    { key: 'workStatus', label: 'Kết quả', render: row => WORK_STATUS[row.workStatus] || (row.sessionStatus === 'CANCELLED' ? 'Buổi hủy' : '—') },
-    { key: 'approvedAt', label: 'Xác nhận', render: row => <Chip tone={row.approvedAt ? 'green' : 'amber'}>{row.approvedAt ? 'Đã duyệt' : row.needsConfirmation ? 'Chờ xác nhận' : row.sessionStatus === 'CANCELLED' ? 'Buổi hủy' : 'Chưa diễn ra'}</Chip> },
+    { key: 'actualMinutes', label: 'Giờ được duyệt', render: row => row.approvedAt ? uiT(hours(row.actualMinutes)) : '—' },
+    { key: 'workStatus', label: 'Kết quả', render: row => WORK_STATUS[row.workStatus] ? uiT(WORK_STATUS[row.workStatus]) : (row.sessionStatus === 'CANCELLED' ? uiT('Buổi hủy') : '—') },
+    { key: 'approvedAt', label: 'Xác nhận', render: row => <Chip tone={row.approvedAt ? 'green' : 'amber'}>{row.approvedAt ? uiT("Đã duyệt") : row.needsConfirmation ? uiT("Chờ xác nhận") : row.sessionStatus === 'CANCELLED' ? uiT("Buổi hủy") : uiT("Chưa diễn ra")}</Chip> },
     { key: 'reason', label: 'Ghi chú', render: row => <>{row.reason || '—'}{row.approverName && <div className="staff-payroll-muted">{row.approverName}</div>}</> },
   ];
 
   return <div className="u-page staff-payroll">
     <div className="staff-payroll-toolbar">
-      <label>Tháng <input type="month" value={month} onChange={event => { if (event.target.value) setMonth(event.target.value); }} /></label>
+      <label>{uiT("Tháng")}{' '}<input type="month" value={month} onChange={event => { if (event.target.value) setMonth(event.target.value); }} /></label>
       <div>
-        <Btn variant="soft" icon={RefreshCw} disabled={loading} onClick={() => setVersion(value => value + 1)}>Tải lại</Btn>
-        <Btn variant="soft" icon={Download} disabled={loading || !data} onClick={() => exportTimesheet(data)}>Xuất bảng công</Btn>
+        <Btn variant="soft" icon={RefreshCw} disabled={loading} onClick={() => setVersion(value => value + 1)}>{uiT("Tải lại")}</Btn>
+        <Btn variant="soft" icon={Download} disabled={loading || !data} onClick={() => exportTimesheet(data)}>{uiT("Xuất bảng công")}</Btn>
       </div>
     </div>
-    {loading && <Card role="status">Đang tải bảng công…</Card>}
-    {error && <Card role="alert">{error}</Card>}
+    {loading && <Card role="status">{uiT("Đang tải bảng công…")}</Card>}
+    {error && <Card role="alert">{uiT(error)}</Card>}
     {data && <>
       <div className="staff-payroll-summary">
-        <Card><span>Giờ theo lịch</span><strong>{Number(data.payroll.plannedHours || 0).toLocaleString('vi-VN')} giờ</strong></Card>
-        <Card><span>{data.payroll.approvedMinutes == null ? 'Giờ đã lưu' : 'Giờ đã duyệt'}</span><strong>{savedHours(data.payroll)}</strong></Card>
-        <Card><span>Buổi chờ xác nhận</span><strong>{data.payroll.pendingCount || 0}</strong></Card>
-        <Card><span>{data.payroll.status === 'DRAFT' ? 'Lương dự tính' : 'Lương tháng'}</span><strong>{money(data.payroll.pay)}</strong><Chip tone={data.payroll.status === 'PAID' ? 'green' : 'amber'}>{STATUS[data.payroll.status] || 'Chưa chốt lương'}</Chip></Card>
+        <Card><span>{uiT("Giờ theo lịch")}</span><strong>{Number(data.payroll.plannedHours || 0).toLocaleString('vi-VN')}{' '}{uiT("giờ")}</strong></Card>
+        <Card><span>{data.payroll.approvedMinutes == null ? uiT("Giờ đã lưu") : uiT("Giờ đã duyệt")}</span><strong>{uiT(savedHours(data.payroll))}</strong></Card>
+        <Card><span>{uiT("Buổi chờ xác nhận")}</span><strong>{data.payroll.pendingCount || 0}</strong></Card>
+        <Card><span>{data.payroll.status === 'DRAFT' ? uiT("Lương dự tính") : uiT("Lương tháng")}</span><strong>{uiT(money(data.payroll.pay))}</strong><Chip tone={data.payroll.status === 'PAID' ? 'green' : 'amber'}>{uiT(STATUS[data.payroll.status] || "Chưa chốt lương")}</Chip></Card>
       </div>
       <Card>
         <div className="staff-payroll-amounts">
           {data.payroll.basis === 'SESSION'
-            ? <span>Cách tính: <strong>Theo buổi · {data.payroll.sessionCount || 0} buổi đã lưu</strong></span>
+            ? <span>{uiT("Cách tính:")}{' '}<strong>{uiT("Theo buổi ·")}{' '}{data.payroll.sessionCount || 0}{' '}{uiT("buổi đã lưu")}</strong></span>
             : baseSalary ? <>
-              <span>Lương cơ bản: <strong>{money(data.payroll.baseSalary)} / tháng</strong></span>
-              <span>Định mức trong lương cơ bản: <strong>{data.payroll.includedClassCount} lớp</strong></span>
-              <span>Đơn giá lớp ngoài định mức: <strong>{money(data.payroll.extraRate)}{data.payroll.extraRate != null && ' / giờ'}</strong></span>
-            </> : <span>Đơn giá: <strong>{money(data.payroll.rate)}{data.payroll.rate != null && ' / giờ'}</strong></span>}
-          <span>Phụ cấp / thưởng: <strong>{money(data.payroll.bonus)}</strong></span>
-          <span>Khấu trừ: <strong>{money(data.payroll.deduction)}</strong></span>
+              <span>{uiT("Lương cơ bản:")}{' '}<strong>{uiT(money(data.payroll.baseSalary))}{' '}{uiT("/ tháng")}</strong></span>
+              <span>{uiT("Định mức trong lương cơ bản:")}{' '}<strong>{data.payroll.includedClassCount}{' '}{uiT("lớp")}</strong></span>
+              <span>{uiT("Đơn giá lớp ngoài định mức:")}{' '}<strong>{uiT(money(data.payroll.extraRate))}{data.payroll.extraRate != null && uiT("/ giờ")}</strong></span>
+            </> : <span>{uiT("Đơn giá:")}{' '}<strong>{uiT(money(data.payroll.rate))}{data.payroll.rate != null && uiT("/ giờ")}</strong></span>}
+          <span>{uiT("Phụ cấp / thưởng:")}{' '}<strong>{uiT(money(data.payroll.bonus))}</strong></span>
+          <span>{uiT("Khấu trừ:")}{' '}<strong>{uiT(money(data.payroll.deduction))}</strong></span>
         </div>
         {baseSalary && <>
-          <p><strong>Cách tính:</strong> Lương cơ bản tháng + tiền dạy lớp ngoài định mức + phụ cấp / thưởng − khấu trừ.</p>
-          <p><strong>Thời gian thuộc lương cơ bản:</strong> {exactMinutes(data.payroll.baseMinutes)}.<br />
-            <strong>Thời gian dạy lớp ngoài định mức được duyệt:</strong> {exactMinutes(data.payroll.extraMinutes)}.</p>
-          <p><strong>Lớp tính thêm trong tháng:</strong> {selectedClassNames(data).join(', ')
-            || (policyIssues.length ? 'Chờ quản lý chọn hoặc đối soát.' : 'Không có lớp ngoài định mức.')}</p>
-          <p>{policyStartLabel(data.payroll)}. Lương cơ bản bao gồm {data.payroll.includedClassCount} lớp;
-            từ lớp thứ {Number(data.payroll.includedClassCount) + 1}, quản lý chọn cụ thể lớp tính thêm trong từng tháng.</p>
-          <p>Tiền dạy lớp ngoài định mức tính theo số phút thực tế được quản lý xác nhận riêng cho từng buổi.
-            Lương cơ bản không tự giảm theo số buổi vắng.</p>
+          <p><strong>{uiT("Cách tính:")}</strong>{' '}{uiT("Lương cơ bản tháng + tiền dạy lớp ngoài định mức + phụ cấp / thưởng − khấu trừ.")}</p>
+          <p><strong>{uiT("Thời gian thuộc lương cơ bản:")}</strong> {uiT(exactMinutes(data.payroll.baseMinutes))}.<br />
+            <strong>{uiT("Thời gian dạy lớp ngoài định mức được duyệt:")}</strong> {uiT(exactMinutes(data.payroll.extraMinutes))}.</p>
+          <p><strong>{uiT("Lớp tính thêm trong tháng:")}</strong> {selectedClassNames(data).join(', ')
+            || (policyIssues.length ? uiT('Chờ quản lý chọn hoặc đối soát.') : uiT('Không có lớp ngoài định mức.'))}</p>
+          <p>{uiT(policyStartLabel(data.payroll))}</p>
           <p><Chip tone={data.payroll.policyConfirmed ? 'green' : 'amber'}>{data.payroll.policyConfirmed
-            ? 'Đã xác nhận quy định lương' : 'Quy định lương cần quản lý đối soát'}</Chip>{' '}
+            ? uiT("Đã xác nhận quy định lương") : uiT("Quy định lương cần quản lý đối soát")}</Chip>{' '}
             <Chip tone={data.payroll.extraRateConfirmed ? 'green' : 'amber'}>{data.payroll.extraRateConfirmed
-              ? 'Đã xác nhận đơn giá lớp ngoài định mức' : 'Chưa xác nhận đơn giá lớp ngoài định mức'}</Chip></p>
-          {policyIssues.length > 0 && <div role="status"><p><strong>Cần quản lý đối soát trước khi chốt lương:</strong></p>
-            <ul>{policyIssues.map((issue, index) => <li key={`${index}-${issue}`}>{issue}</li>)}</ul>
+              ? uiT("Đã xác nhận đơn giá lớp ngoài định mức") : uiT("Chưa xác nhận đơn giá lớp ngoài định mức")}</Chip></p>
+          {policyIssues.length > 0 && <div role="status"><p><strong>{uiT("Cần quản lý đối soát trước khi chốt lương:")}</strong></p>
+            <ul>{policyIssues.map((issue, index) => <li key={`${index}-${issue}`}>{uiT(issue)}</li>)}</ul>
           </div>}
         </>}
         {data.payroll.adjustmentReason && <p>{data.payroll.adjustmentReason}</p>}
-        {data.payroll.paidAt && <p>Thanh toán: {new Date(data.payroll.paidAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}{data.payroll.paymentReference ? ` · ${data.payroll.paymentReference}` : ''}</p>}
-        {data.payroll.legacy && <p>Bảng lương đã lưu theo buổi. Các số tiền đã chốt được giữ nguyên.</p>}
+        {data.payroll.paidAt && <p>{uiT("Thanh toán:")}{' '}{new Date(data.payroll.paidAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}{data.payroll.paymentReference ? ` · ${data.payroll.paymentReference}` : ''}</p>}
+        {data.payroll.legacy && <p>{uiT("Bảng lương đã lưu theo buổi. Các số tiền đã chốt được giữ nguyên.")}</p>}
       </Card>
-      <Card pad={false}><DataTable columns={columns} rows={data.sessions} empty="Tháng này chưa có buổi được phân công." /></Card>
+      <Card pad={false}><DataTable columns={columns} rows={data.sessions} empty={uiT("Tháng này chưa có buổi được phân công.")} /></Card>
     </>}
   </div>;
 }

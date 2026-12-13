@@ -14,6 +14,8 @@ import { useStudentParent } from '../../layout/NguCanhHocVien';
 import { EmptyState } from '../shared/DungChung';
 import { formatDateTime, filterByQuery } from '../shared/tienIch';
 import '../../styles/hoc-phi-thong-bao.css';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 const NOTIFICATION_ICONS = {
   hocPhi: CreditCard,
@@ -23,6 +25,8 @@ const NOTIFICATION_ICONS = {
 };
 
 export default function Notifications() {
+  const { t: uiT } = useUiLanguage()
+
   const { notifications, markAllNotificationsRead, notify } = useStudentParent();
   const [filter, setFilter] = useState('tatCa');
   const [query, setQuery] = useState('');
@@ -65,14 +69,12 @@ export default function Notifications() {
           size="sm"
           onClick={markAllAsRead}
           disabled={!unreadCount}
-        >
-          Đánh dấu tất cả đã đọc
-        </Btn>
+        >{uiT("Đánh dấu tất cả đã đọc")}</Btn>
       </div>
-      <SearchBox value={query} onChange={setQuery} placeholder="Tìm thông báo..." />
+      <SearchBox value={query} onChange={setQuery} placeholder={uiT("Tìm thông báo...")} />
       {error && (
         <p className="sp-error" role="alert">
-          {error}
+          {uiT(error)}
         </p>
       )}
       <Card pad={false} className="sp-notification-list">
@@ -91,16 +93,14 @@ export default function Notifications() {
                 <span className="sp-notification-main">
                   <span className="sp-notification-title">
                     {!notification.daDoc && (
-                      <span className="sp-unread-dot" aria-label="Chưa đọc" />
+                      <span className="sp-unread-dot" aria-label={uiT("Chưa đọc")} />
                     )}
-                    {notification.tieuDe}
+                    <span translate="no">{notification.tieuDe}</span>
                     {notification.quanTrong && (
-                      <Chip tone="amber" size="xs">
-                        Quan trọng
-                      </Chip>
+                      <Chip tone="amber" size="xs">{uiT("Quan trọng")}</Chip>
                     )}
                   </span>
-                  <span className="sp-notification-summary">{notification.tomTat}</span>
+                  <span className="sp-notification-summary" translate="no">{notification.tomTat}</span>
                 </span>
                 <span className="sp-notification-meta">
                   <time dateTime={notification.ngayGui}>
@@ -108,8 +108,7 @@ export default function Notifications() {
                   </time>
                   {Boolean(notification.tepDinhKem?.length) && (
                     <small>
-                      <FileText size={12} /> {notification.tepDinhKem.length} tệp
-                    </small>
+                      <FileText size={12} /> {notification.tepDinhKem.length}{' '}{uiT("tệp")}</small>
                   )}
                 </span>
                 <ChevronRight className="sp-notification-chevron" size={16} />
@@ -120,18 +119,15 @@ export default function Notifications() {
           <EmptyState
             title={
               filter === 'chuaDoc' && !query
-                ? 'Bạn đã đọc hết thông báo'
-                : 'Không có thông báo phù hợp'
+                ? uiT("Bạn đã đọc hết thông báo")
+                : uiT("Không có thông báo phù hợp")
             }
-            description="Thử đổi bộ lọc hoặc từ khóa tìm kiếm để xem thêm."
+            description={uiT("Thử đổi bộ lọc hoặc từ khóa tìm kiếm để xem thêm.")}
           />
         )}
       </Card>
       {filteredNotifications.length > 0 && (
-        <p className="sp-list-caption">
-          Đã hiển thị {filteredNotifications.length} thông báo · Nhấn vào tiêu đề để xem nội dung và
-          tệp đính kèm.
-        </p>
+        <p className="sp-list-caption">{uiT("Đã hiển thị")}{' '}{filteredNotifications.length}{' '}{uiT("thông báo · Nhấn vào tiêu đề để xem nội dung và tệp đính kèm.")}</p>
       )}
     </div>
   );

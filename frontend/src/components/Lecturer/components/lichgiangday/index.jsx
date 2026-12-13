@@ -5,6 +5,8 @@ import { TODAY_ISO, parseIso, addDays, mondayOf, toIso, weekLabel } from '../../
 import { apiGiangVien } from '../../../../api/giangvien';
 import { LoiDuLieu, DangTai, useDuLieu } from '../dungchung/dungchung';
 import { xuatExcel } from '../lophoc/taidanhsach';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 export function lopTrongNgay(classes, date) {
   const weekday = (date.getDay() + 6) % 7;
@@ -12,6 +14,8 @@ export function lopTrongNgay(classes, date) {
 }
 
 export function DanhSachBuoiHoc({ classes, date }) {
+  const { t: uiT } = useUiLanguage()
+
   const iso = toIso(date);
   async function loadLessons() {
     const sessions = await apiGiangVien.sessions(iso);
@@ -32,21 +36,23 @@ export function DanhSachBuoiHoc({ classes, date }) {
         return (
           <div className="lc-lesson" key={lesson.sessionId}>
             <span className="lc-lesson-time">{start}<small>{end}</small></span>
-            <div className="u-grow"><strong>{lesson.name}</strong><p className="u-muted">{lesson.room} · {lesson.size} học viên</p></div>
-            {lesson.saved && <Chip tone="green">Đã điểm danh</Chip>}
-            {lesson.foreignSupport && <Chip tone="blue">30 phút giao tiếp</Chip>}
+            <div className="u-grow"><strong>{lesson.name}</strong><p className="u-muted">{lesson.room} · {lesson.size}{' '}{uiT("học viên")}</p></div>
+            {lesson.saved && <Chip tone="green">{uiT("Đã điểm danh")}</Chip>}
+            {lesson.foreignSupport && <Chip tone="blue">{uiT("30 phút giao tiếp")}</Chip>}
             {lesson.canTakeAttendance !== false ? <Btn variant={lesson.saved ? 'soft' : 'primary'} to={`/lecturer/diemdanh?classId=${lesson.id}&date=${iso}`}>
-              {lesson.saved ? 'Xem điểm danh' : 'Điểm danh'}
-            </Btn> : <Btn variant="soft" to={`/lecturer/lophoc/${lesson.id}`}>Danh sách lớp</Btn>}
+              {lesson.saved ? uiT("Xem điểm danh") : uiT("Điểm danh")}
+            </Btn> : <Btn variant="soft" to={`/lecturer/lophoc/${lesson.id}`}>{uiT("Danh sách lớp")}</Btn>}
           </div>
         );
       })}
-      {remote.data.length === 0 && <p className="lc-empty">Không có lịch giảng dạy trong ngày này.</p>}
+      {remote.data.length === 0 && <p className="lc-empty">{uiT("Không có lịch giảng dạy trong ngày này.")}</p>}
     </div>
   );
 }
 
 export default function LichGiangDay() {
+  const { t: uiT } = useUiLanguage()
+
   const classesRequest = useDuLieu(() => apiGiangVien.classes());
   const [anchor, setAnchor] = useState(parseIso(TODAY_ISO));
   const [selectedDate, setSelectedDate] = useState(TODAY_ISO);
@@ -103,14 +109,14 @@ export default function LichGiangDay() {
   return (
     <div className="u-page lc-page">
       <div className="lc-toolbar">
-        <Btn variant="soft" icon={ChevronLeft} aria-label="Tuần trước" onClick={() => shiftWeek(-7)} />
-        <h2>{weekLabel(anchor)}</h2>
-        <Btn variant="soft" icon={ChevronRight} aria-label="Tuần sau" onClick={() => shiftWeek(7)} />
-        <Btn variant="ghost" onClick={showSampleWeek}>Tuần này</Btn>
+        <Btn variant="soft" icon={ChevronLeft} aria-label={uiT("Tuần trước")} onClick={() => shiftWeek(-7)} />
+        <h2>{uiT(weekLabel(anchor))}</h2>
+        <Btn variant="soft" icon={ChevronRight} aria-label={uiT("Tuần sau")} onClick={() => shiftWeek(7)} />
+        <Btn variant="ghost" onClick={showSampleWeek}>{uiT("Tuần này")}</Btn>
         <span className="u-grow" />
-        <Btn variant="soft" icon={Download} onClick={exportSchedule}>Xuất lịch dạy</Btn>
+        <Btn variant="soft" icon={Download} onClick={exportSchedule}>{uiT("Xuất lịch dạy")}</Btn>
       </div>
-      <LoiDuLieu>{error}</LoiDuLieu>
+      <LoiDuLieu>{uiT(error)}</LoiDuLieu>
       <Card pad={false}>
         <div className="lc-week">
           {days.map((date, index) => {
@@ -119,13 +125,13 @@ export default function LichGiangDay() {
             return (
               <div className={`lc-day ${iso === selectedDate ? 'is-selected' : ''}`} key={iso}>
                 <button className="lc-day-heading" onClick={() => setSelectedDate(iso)}>
-                  <strong>{index === 6 ? 'CN' : `T${index + 2}`}</strong>
+                  <strong>{uiT(index === 6 ? 'CN' : `T${index + 2}`)}</strong>
                   <span>{date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })}</span>
                 </button>
                 <div className="lc-day-lessons">
                   {lessons.map(lesson => (
                     <button className="lc-week-lesson" key={lesson.id} onClick={() => setSelectedDate(iso)}>
-                      <strong>{lesson.time}</strong><span>{lesson.name}</span><small>{lesson.room}{lesson.foreignSupport ? ' · 30 phút giao tiếp' : ''}</small>
+                      <strong>{lesson.time}</strong><span>{lesson.name}</span><small>{lesson.room}{lesson.foreignSupport ? uiT("· 30 phút giao tiếp") : ''}</small>
                     </button>
                   ))}
                   {lessons.length === 0 && <span className="u-muted">—</span>}
@@ -136,10 +142,10 @@ export default function LichGiangDay() {
         </div>
       </Card>
       <Card>
-        <h3 className="lc-section-title">Chi tiết ngày {selectedDate.split('-').reverse().join('/')}</h3>
+        <h3 className="lc-section-title">{uiT("Chi tiết ngày")}{' '}{selectedDate.split('-').reverse().join('/')}</h3>
         <DanhSachBuoiHoc classes={classesRequest.data} date={parseIso(selectedDate)} />
       </Card>
-      <p className="u-muted">{weekLabel(anchor)}</p>
+      <p className="u-muted">{uiT(weekLabel(anchor))}</p>
     </div>
   );
 }

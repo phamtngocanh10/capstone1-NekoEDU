@@ -1,6 +1,6 @@
 import { downloadText } from '../../../../common/format'
 
-export const ROLE_LABEL = { lecturer: 'Giáo viên', assistant: 'Trợ giảng' }
+export const ROLE_LABEL = { lecturer: 'Giảng viên', assistant: 'Trợ giảng' }
 export const WORK_LABEL = { PRESENT: 'Có mặt', LATE: 'Đi muộn', ABSENT: 'Vắng', SUBSTITUTE: 'Dạy thay', CANCELLED: 'Buổi bị hủy' }
 export const hoursText = (hours = 0) => `${Number(hours).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} giờ`
 export const minutesText = (minutes = 0) => {

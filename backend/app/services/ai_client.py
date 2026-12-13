@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 _CACHE_LOCK = threading.Lock()
 _CACHE: dict[str, tuple[float, Any]] = {}
 _CIRCUIT_OPEN_UNTIL: dict[str, float] = {}
-_CIRCUIT_COOLDOWN_SECONDS = 20.0
+_CIRCUIT_COOLDOWN_SECONDS = 3.0
 _OFFLINE_REASON = "Dịch vụ phân tích dự báo hiện tạm thời không phản hồi; hệ thống đang sử dụng số liệu vận hành nội bộ."
 
 
@@ -51,7 +51,7 @@ class AiClient:
         cfg = current_app.config if current_app else {}
         self.base_url = (base_url if base_url is not None else cfg.get("AI_BASE_URL", "http://127.0.0.1:8001")).rstrip("/")
         self.api_key = (api_key if api_key is not None else cfg.get("AI_API_KEY", "")).strip()
-        self.timeout = float(timeout if timeout is not None else cfg.get("AI_TIMEOUT_SECONDS", 8.0))
+        self.timeout = float(timeout if timeout is not None else cfg.get("AI_TIMEOUT_SECONDS", 10.0))
         self.cache_ttl = int(cache_ttl if cache_ttl is not None else cfg.get("AI_CACHE_TTL_SECONDS", 60))
 
     @property
@@ -78,6 +78,7 @@ class AiClient:
         payload: dict[str, Any] | None = None,
         include_auth: bool = True,
         timeout: float | None = None,
+        _retry: bool = False,
     ) -> tuple[bool, dict[str, Any], int]:
         """Execute an HTTP call to FastAPI AI and return ``(ok, data, http_status)``."""
         if include_auth and not self.configured:
@@ -114,6 +115,11 @@ class AiClient:
                     _CIRCUIT_OPEN_UNTIL.pop(self.base_url, None)
                 return True, parsed if isinstance(parsed, dict) else {"data": parsed}, int(resp.status)
         except urllib.error.HTTPError as exc:
+            if method.upper() == 'GET' and exc.code in (429, 502, 503, 504) and not _retry:
+                exc.close()
+                time.sleep(0.2)
+                return self.request(method, path, params=params, payload=payload,
+                                    include_auth=include_auth, timeout=timeout, _retry=True)
             body_text = ""
             try:
                 body_text = exc.read().decode("utf-8", errors="replace")
@@ -129,6 +135,10 @@ class AiClient:
             logger.warning("AI HTTP %s on %s: %s", exc.code, rel, detail)
             return False, {"available": False, "reason": detail, "http_status": int(exc.code)}, int(exc.code)
         except Exception as exc:
+            if method.upper() == 'GET' and isinstance(exc, (OSError, urllib.error.URLError)) and not _retry:
+                time.sleep(0.2)
+                return self.request(method, path, params=params, payload=payload,
+                                    include_auth=include_auth, timeout=timeout, _retry=True)
             logger.warning("AI connection error on %s: %s (circuit opened %ss)", rel, type(exc).__name__, int(_CIRCUIT_COOLDOWN_SECONDS))
             with _CACHE_LOCK:
                 _CIRCUIT_OPEN_UNTIL[self.base_url] = time.monotonic() + _CIRCUIT_COOLDOWN_SECONDS

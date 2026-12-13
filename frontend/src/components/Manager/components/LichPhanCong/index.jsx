@@ -12,6 +12,8 @@ import { EmptyCell, WeekGrid, WeekLegend, dotClass } from './WeekGrid'
 import { cancelClass, useSchedule } from './store'
 import CancelClassModal from './CancelClassModal'
 import ForeignAssignmentsPanel from './ForeignAssignmentsPanel'
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 // Figma 11 (lưới tuần) + 11.1 (mở rộng khung giờ) + 11.3 (hủy lớp) — thêm chế độ xem Ngày / Tuần / Tháng.
 const MODES = [
@@ -38,6 +40,8 @@ function titleOf(mode, anchor) {
 }
 
 export default function LichPhanCong() {
+  const { t: uiT } = useUiLanguage()
+
   const navigate = useNavigate()
   const { notify } = useManager()
   const [mode, setMode] = useState('week')
@@ -81,10 +85,10 @@ export default function LichPhanCong() {
       <strong>{lesson.name}</strong>
       <small>{lesson.room} · {lastWord(lesson.teacher)}</small>
       {lesson.status === 'upcoming' && withCancel && (
-        <button type="button" className="wk-cancel" onClick={(e) => { e.stopPropagation(); setTarget(lesson) }}>Hủy lớp</button>
+        <button type="button" className="wk-cancel" onClick={(e) => { e.stopPropagation(); setTarget(lesson) }}>{uiT("Hủy lớp")}</button>
       )}
-      {lesson.status === 'attended' && <em>Đã điểm danh {lesson.att}</em>}
-      {lesson.status === 'cancelled' && <em>Đã hủy lớp</em>}
+      {lesson.status === 'attended' && <em>{uiT("Đã điểm danh")}{' '}{lesson.att}</em>}
+      {lesson.status === 'cancelled' && <em>{uiT("Đã hủy lớp")}</em>}
     </div>
   )
 
@@ -101,7 +105,7 @@ export default function LichPhanCong() {
         <button type="button" className="wk-cell__head" aria-expanded={isOpen} onClick={() => toggleSlot(key)}>
           <b>{slot}</b>
           {isOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-          <small>{list.length} lớp</small>
+          <small>{list.length}{' '}{uiT("lớp")}</small>
           <span className="wk-dots">{list.map((lesson) => <i key={lesson.id} className={dotClass(lesson.status)} />)}</span>
         </button>
         {isOpen && list.map((lesson) => renderClassRow(lesson, slot))}
@@ -115,28 +119,28 @@ export default function LichPhanCong() {
     <div className="dv">
       {SECTIONS.map((section) => (
         <div key={section.key} className="wk">
-          <div className="wk-section"><span>{section.label}</span></div>
+          <div className="wk-section"><span>{uiT(section.label)}</span></div>
           {section.slots.map((slot) => {
             const list = dayLessons[slot] ?? []
             return (
               <div key={slot} className="dv-slot">
-                <div className="dv-slot__time"><b>{slot}</b><small>{list.length ? `${list.length} lớp` : 'Trống'}</small></div>
+                <div className="dv-slot__time"><b>{slot}</b><small>{list.length ? uiT("{0} lớp", undefined, { "0": list.length }) : uiT("Trống")}</small></div>
                 <div className="dv-slot__list">
-                  {list.length === 0 && <div className="wk-cell is-empty"><small>Không có lớp trong khung giờ này</small></div>}
+                  {list.length === 0 && <div className="wk-cell is-empty"><small>{uiT("Không có lớp trong khung giờ này")}</small></div>}
                   {list.map((lesson) => (
                     <div key={lesson.id} className={`dv-card is-${lesson.status}`} onClick={() => openSlot(lesson)}>
                       <div className="dv-card__main">
                         <b>{lesson.time ?? slot}</b>
                         <strong>{lesson.name}</strong>
-                        <small>{lesson.room} · GV {lesson.teacher} · {lesson.students} học viên</small>
+                        <small>{lesson.room} · {uiT('Giảng viên')} {lesson.teacher} · {lesson.students}{' '}{uiT("học viên")}</small>
                       </div>
                       <div className="dv-card__act" onClick={(e) => e.stopPropagation()}>
-                        {lesson.status === 'attended' && <button type="button" className="dv-btn" onClick={() => navigate(`/lichphancong/diemdanh/${encodeURIComponent(lesson.id)}`)}>Xem điểm danh {lesson.att}</button>}
-                        {lesson.status === 'cancelled' && <em className="is-danger">Đã hủy lớp</em>}
+                        {lesson.status === 'attended' && <button type="button" className="dv-btn" onClick={() => navigate(`/lichphancong/diemdanh/${encodeURIComponent(lesson.id)}`)}>{uiT("Xem điểm danh")}{' '}{lesson.att}</button>}
+                        {lesson.status === 'cancelled' && <em className="is-danger">{uiT("Đã hủy lớp")}</em>}
                         {lesson.status === 'upcoming' && (
                           <>
-                            <button type="button" className="dv-btn" onClick={() => navigate(`/lichphancong/diemdanh/${encodeURIComponent(lesson.id)}`)}>Điểm danh</button>
-                            <button type="button" className="wk-cancel dv-btn" onClick={() => setTarget(lesson)}>Hủy lớp</button>
+                            <button type="button" className="dv-btn" onClick={() => navigate(`/lichphancong/diemdanh/${encodeURIComponent(lesson.id)}`)}>{uiT("Điểm danh")}</button>
+                            <button type="button" className="wk-cancel dv-btn" onClick={() => setTarget(lesson)}>{uiT("Hủy lớp")}</button>
                           </>
                         )}
                       </div>
@@ -157,7 +161,7 @@ export default function LichPhanCong() {
   const weekCount = Math.ceil((weekdayIndex(firstDayOfMonth) + new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0).getDate()) / 7)
   const renderMonth = () => (
     <div className="mo">
-      <div className="mo-head">{WEEKDAYS.map((w) => <b key={w.key}>{w.key}</b>)}</div>
+      <div className="mo-head">{WEEKDAYS.map((w) => <b key={w.key}>{uiT(w.key)}</b>)}</div>
       <div className="mo-grid">
         {Array.from({ length: weekCount * 7 }, (_, i) => {
           const d = addDays(gridStart, i)
@@ -168,10 +172,10 @@ export default function LichPhanCong() {
           return (
             <button key={info.iso} type="button" className={`mo-cell${outsideMonth ? ' is-out' : ''}${info.iso === TODAY_ISO ? ' is-today' : ''}`} onClick={() => goDay(d)}>
               <span className="mo-cell__num">{d.getDate()}</span>
-              {lessons.length > 0 && <span className="mo-cell__count">{lessons.length} lớp</span>}
+              {lessons.length > 0 && <span className="mo-cell__count">{lessons.length}{' '}{uiT("lớp")}</span>}
               <span className="mo-cell__list">
                 {lessons.slice(0, 3).map((lesson) => <i key={lesson.id} className={`mo-chip is-${lesson.status}`}>{lesson.slot.slice(0, 5)} {lesson.name}</i>)}
-                {lessons.length > 3 && <i className="mo-more">+{lessons.length - 3} lớp nữa</i>}
+                {lessons.length > 3 && <i className="mo-more">+{lessons.length - 3}{' '}{uiT("lớp nữa")}</i>}
               </span>
             </button>
           )
@@ -183,23 +187,23 @@ export default function LichPhanCong() {
   return (
     <div className="u-page">
       <div className="wk-bar">
-        <h2>{titleOf(mode, anchor)}</h2>
+        <h2>{uiT(titleOf(mode, anchor))}</h2>
 
         <div className="wk-nav">
-          <button type="button" aria-label="Kỳ trước" onClick={() => setAnchor((a) => shift(mode, a, -1))}><ChevronLeft size={16} /></button>
-          <button type="button" aria-label="Kỳ sau" onClick={() => setAnchor((a) => shift(mode, a, 1))}><ChevronRight size={16} /></button>
+          <button type="button" aria-label={uiT("Kỳ trước")} onClick={() => setAnchor((a) => shift(mode, a, -1))}><ChevronLeft size={16} /></button>
+          <button type="button" aria-label={uiT("Kỳ sau")} onClick={() => setAnchor((a) => shift(mode, a, 1))}><ChevronRight size={16} /></button>
         </div>
 
         <div className="wk-mode" ref={menuRef}>
           <button type="button" className="u-pill is-active wk-mode__btn" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((v) => !v)}>
-            {isCurrent(mode, anchor) ? current.current : current.label}
+            {isCurrent(mode, anchor) ? current.current : uiT(current.label)}
             <ChevronDown size={14} />
           </button>
           {menu && (
             <div className="wk-mode__menu" role="menu">
               {MODES.map((modeItem) => (
                 <button key={modeItem.value} type="button" role="menuitemradio" aria-checked={mode === modeItem.value} className={mode === modeItem.value ? 'is-active' : ''} onClick={() => pickMode(modeItem.value)}>
-                  {modeItem.label}
+                  {uiT(modeItem.label)}
                   {mode === modeItem.value && <Check size={14} />}
                 </button>
               ))}
@@ -208,7 +212,7 @@ export default function LichPhanCong() {
         </div>
 
         {!isCurrent(mode, anchor) && (
-          <button type="button" className="u-pill" onClick={() => setAnchor(MOCK_TODAY)}>Về hôm nay</button>
+          <button type="button" className="u-pill" onClick={() => setAnchor(MOCK_TODAY)}>{uiT("Về hôm nay")}</button>
         )}
         <WeekLegend />
       </div>
@@ -222,7 +226,7 @@ export default function LichPhanCong() {
       <ForeignAssignmentsPanel />
 
       <Card>
-        <CardHead title="Giảng viên / Trợ giảng rảnh" />
+        <CardHead title={uiT("Giảng viên / Trợ giảng rảnh")} />
         <div className="wk-free">
           {lessonsOf.freeStaff.map((staff) => (
             <div key={staff.name} className="u-person">

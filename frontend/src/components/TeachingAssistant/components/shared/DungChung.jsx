@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { CircleAlert, Inbox, LoaderCircle } from 'lucide-react';
 import { Btn, Card } from '../../../../common/ui';
 import { norm } from '../../../../common/format.js';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 export function getErrorMessage(error, fallback = 'Không thể tải dữ liệu.') {
   return error?.message || fallback;
@@ -47,39 +49,42 @@ export function EmptyState({
   description,
   children: content,
 }) {
+  const { t: uiT } = useUiLanguage()
   return (
     <div className="ta-empty">
       <span className="ta-empty__icon">
         <Icon size={27} strokeWidth={1.6} />
       </span>
-      <h3>{title}</h3>
-      {description && <p>{description}</p>}
+      <h3>{uiT(title)}</h3>
+      {description && <p>{uiT(description)}</p>}
       {content && <div className="ta-empty__actions">{content}</div>}
     </div>
   );
 }
 
 export function LoadingState({ error, onRetry }) {
+  const { t: uiT } = useUiLanguage()
+
   return (
     <Card className="ta-load" aria-live="polite">
       {error ? <CircleAlert size={22} /> : <LoaderCircle className="ta-spin" size={22} />}
-      <p role={error ? 'alert' : 'status'}>{error || 'Đang tải dữ liệu…'}</p>
+      <p role={error ? 'alert' : 'status'}>{uiT(error) || uiT("Đang tải dữ liệu…")}</p>
       {error && onRetry && (
-        <Btn variant="soft" onClick={onRetry}>
-          Thử lại
-        </Btn>
+        <Btn variant="soft" onClick={onRetry}>{uiT("Thử lại")}</Btn>
       )}
     </Card>
   );
 }
 
 export function StudentIdentity({ name = '', code }) {
+  const { t: uiT } = useUiLanguage()
+
   const initial = name.trim().split(/\s+/).at(-1)?.charAt(0) || '?';
   return (
     <span className="ta-person">
       <span className="ta-person__avatar">{initial}</span>
       <span>
-        <strong>{name || 'Chưa có tên'}</strong>
+        <strong translate={name ? 'no' : undefined}>{name || uiT("Chưa có tên")}</strong>
         {code && <small>{code}</small>}
       </span>
     </span>

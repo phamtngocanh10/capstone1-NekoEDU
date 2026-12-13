@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Info, Lightbulb } from 'lucide-react'
 import { Btn, Dialog, TextAreaField } from './ui'
+import { useLanguage as useUiLanguage } from "../i18n/LanguageContext";
+import { translateDisplay } from '../i18n/translate'
+
 
 // Bản đồ tên nghiệp vụ tiếng Việt tự nhiên (ẩn toàn bộ mã nội bộ AI01/AI02/AI03)
 export const SERVICE_NAMES = {
@@ -134,11 +137,7 @@ export function cleanBusinessText(text) {
   out = out.replace(/\bAI02\b/g, 'Dự báo Tuyển sinh & Duy trì')
   out = out.replace(/\bAI03\b/g, 'Dự báo Doanh thu & Dòng tiền')
   out = out.replace(/\s*\(Referral\)/gi, '')
-  out = out.replace(/\bREFERRAL\b/g, 'Giới thiệu từ phụ huynh/học viên')
-  out = out.replace(/\bCPA\b/g, 'chi phí thu hút học viên')
-  out = out.replace(/\bleads?\b/gi, 'khách tư vấn')
   out = out.replace(/\s*\(Placement Test\)/gi, '')
-  out = out.replace(/\bPlacement Test\b/gi, 'kiểm tra đầu vào')
   out = out.replace(/\s*\(cổng\s*8001[^)]*\)/gi, '')
   out = out.replace(/\bcổng\s*8001\b/gi, 'dịch vụ phân tích')
   out = out.replace(/\bSHAP:\s*/gi, '')
@@ -238,6 +237,8 @@ export function formatFriendlyParameterChange(text) {
 
 // Khung "Gợi ý hành động cho Quản lý" dùng chung trên mọi màn hình
 export function ActionInsightBox({ title = 'Gợi ý hành động cho Quản lý', items = [], tone = 'teal' }) {
+  const { t: uiT, language } = useUiLanguage()
+  const display = value => typeof value === 'string' ? translateDisplay(language, cleanBusinessText(value)) : value
   const list = (Array.isArray(items) ? items : [items]).filter(Boolean)
   if (!list.length) return null
   const styles = tone === 'amber'
@@ -273,12 +274,12 @@ export function ActionInsightBox({ title = 'Gợi ý hành động cho Quản l�
         <Lightbulb size={15} />
       </span>
       <div style={{ display: 'grid', gap: 4, fontSize: 13, lineHeight: 1.5, color: '#1e293b' }}>
-        <strong style={{ color: styles.titleColor, fontSize: 13 }}>{title}</strong>
+        <strong style={{ color: styles.titleColor, fontSize: 13 }}>{uiT(title)}</strong>
         {list.length === 1 ? (
-          <span>{list[0]}</span>
+          <span>{display(list[0])}</span>
         ) : (
           <ul style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 3 }}>
-            {list.map((line, idx) => <li key={idx}>{line}</li>)}
+            {list.map((line, idx) => <li key={idx}>{display(line)}</li>)}
           </ul>
         )}
       </div>
@@ -294,15 +295,17 @@ export function TechDetailsButton({
   items = [],
   note = '',
 }) {
+  const { t: uiT } = useUiLanguage()
+
   const [open, setOpen] = useState(false)
   const validItems = (items || []).filter((item) => item && item.label && item.value != null && item.value !== '')
   return (
     <>
       <Btn variant="ghost" size="sm" icon={Info} onClick={() => setOpen(true)}>
-        {label}
+        {uiT(label)}
       </Btn>
       {open && (
-        <Dialog size="lg" title={title} subtitle={subtitle} onClose={() => setOpen(false)}>
+        <Dialog size="lg" title={uiT(title)} subtitle={uiT(subtitle)} onClose={() => setOpen(false)}>
           <div style={{ display: 'grid', gap: 9, paddingTop: 6, paddingRight: 4, maxHeight: '72vh', overflowY: 'auto', fontSize: 13 }}>
             {validItems.map((item, idx) => (
               <div
@@ -316,16 +319,16 @@ export function TechDetailsButton({
                   gap: 3,
                 }}
               >
-                <small className="u-faint" style={{ fontWeight: 600 }}>{item.label}</small>
-                <div style={{ overflowWrap: 'anywhere', fontWeight: 600, color: '#0f172a' }}>{item.value}</div>
+                <small className="u-faint" style={{ fontWeight: 600 }}>{uiT(item.label)}</small>
+                <div style={{ overflowWrap: 'anywhere', fontWeight: 600, color: '#0f172a' }}>{uiT(item.value)}</div>
                 {item.hint && (
                   <small className="u-faint" style={{ fontSize: 12, lineHeight: 1.45, color: '#475569' }}>
-                    {item.hint}
+                    {uiT(item.hint)}
                   </small>
                 )}
               </div>
             ))}
-            {note && <p className="u-faint" style={{ margin: '4px 0 0', fontSize: 12 }}>{note}</p>}
+            {note && <p className="u-faint" style={{ margin: '4px 0 0', fontSize: 12 }}>{uiT(note)}</p>}
           </div>
         </Dialog>
       )}
@@ -346,6 +349,8 @@ export function RecheckNoteDialog({
   onConfirm,
   onClose,
 }) {
+  const { t: uiT } = useUiLanguage()
+
   const [note, setNote] = useState(defaultNote)
 
   useEffect(() => {
@@ -357,29 +362,29 @@ export function RecheckNoteDialog({
   return (
     <Dialog
       size="sm"
-      title={title}
-      subtitle={subtitle}
+      title={uiT(title)}
+      subtitle={uiT(subtitle)}
       onClose={() => { if (!busy) onClose?.() }}
     >
       <div className="u-form" style={{ paddingTop: 6 }}>
         <TextAreaField
-          label={label}
+          label={uiT(label)}
           required
           rows={3}
           maxLength={500}
           value={note}
           disabled={busy}
           onChange={(e) => setNote(e.target.value)}
-          placeholder={placeholder}
+          placeholder={uiT(placeholder)}
         />
         <div className="u-modal__foot">
-          <Btn variant="ghost" disabled={busy} onClick={() => onClose?.()}>Hủy</Btn>
+          <Btn variant="ghost" disabled={busy} onClick={() => onClose?.()}>{uiT("Hủy")}</Btn>
           <Btn
             variant="primary"
             disabled={busy || !note.trim()}
             onClick={() => onConfirm?.(note.trim())}
           >
-            {busy ? 'Đang gửi…' : confirmLabel}
+            {busy ? uiT("Đang gửi…") : uiT(confirmLabel)}
           </Btn>
         </div>
       </div>

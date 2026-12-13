@@ -47,22 +47,45 @@ def _schedules():
         JOIN classes c ON c.id=s.class_id WHERE c.status IN ('PLANNED','ONGOING') ORDER BY c.id,s.day_of_week,s.start_time''')
 
 
+def _required_classes(schedules, effective):
+    return {s['class_id'] for s in schedules if s['start_date'] <= effective <= s['end_date']}
+
+
+def _assignment_view(rule, effective, reference):
+    starts = max(effective, rule['start_date'])
+    state = ('ended' if rule['class_status'] not in ('PLANNED', 'ONGOING') or rule['end_date'] < reference
+             else 'upcoming' if starts > reference else 'current')
+    return {'id':rule['id'],'classId':rule['class_id'],'className':rule['class_name'],
+        'scheduleId':rule['schedule_id'],'staffId':rule['staff_id'],'teacherName':rule['teacher_name'],
+        'dayOfWeek':rule['day_of_week'],'startTime':_clock(rule['start_time']),
+        'endTime':_clock(rule['end_time']),'classStartDate':rule['start_date'],
+        'teachingFrom':starts,'teachingUntil':rule['end_date'],'timing':state}
+
+
 def catalog(*,actor):
     teachers=_teachers()
     schedules=_schedules()
     plans=[]
     for p in _rows('SELECT TOP 12 * FROM foreign_teaching_plans ORDER BY id DESC'):
-        assignments=_rows('''SELECT r.*,c.name AS class_name,u.full_name AS teacher_name,s.day_of_week
+        assignments=_rows('''SELECT r.*,c.name AS class_name,c.start_date,c.end_date,c.status AS class_status,
+            u.full_name AS teacher_name,s.day_of_week
             FROM foreign_teaching_rules r JOIN classes c ON c.id=r.class_id JOIN class_schedules s ON s.id=r.schedule_id
             JOIN staff_profiles sp ON sp.id=r.staff_id JOIN users u ON u.id=sp.user_id
-            WHERE r.plan_id=:id ORDER BY s.day_of_week,r.start_time,c.name''',{'id':p['id']})
+            WHERE r.plan_id=:id AND (:plan_status<>'DRAFT' OR c.status<>'CANCELLED') ORDER BY s.day_of_week,r.start_time,c.name''',{'id':p['id'],'plan_status':p['status']})
+        reference=max(today(),p['effective_from'])
+        views=[_assignment_view(r,p['effective_from'],reference) for r in assignments]
+        assigned={r['class_id'] for r in assignments}
+        required=_required_classes(schedules,reference)
+        classes={s['class_id']:s for s in schedules}
         plans.append({'id':p['id'],'code':p['plan_code'],'effectiveFrom':p['effective_from'],'status':p['status'],
-            'assignments':[{'id':r['id'],'classId':r['class_id'],'className':r['class_name'],'scheduleId':r['schedule_id'],
-                'staffId':r['staff_id'],'teacherName':r['teacher_name'],'dayOfWeek':r['day_of_week'],
-                'startTime':_clock(r['start_time']),'endTime':_clock(r['end_time'])} for r in assignments],
+            'loadAsOf':reference,'assignments':views,
+            'missingClasses':[{'id':cid,'name':classes[cid]['class_name']} for cid in sorted(required-assigned)],
+            'upcomingClasses':[{'id':cid,'name':s['class_name'],'startDate':s['start_date']}
+                for cid,s in classes.items() if s['start_date']>reference and cid not in assigned],
             'teacherLoads':[{'staffId':t['id'],'name':t['full_name'],
-                'classCount':sum(r['staff_id']==t['id'] for r in assignments),
-                'weeklyMinutes':30*sum(r['staff_id']==t['id'] for r in assignments)} for t in teachers]})
+                'classCount':sum(r['staffId']==t['id'] and r['timing']=='current' for r in views),
+                'weeklyMinutes':30*sum(r['staffId']==t['id'] and r['timing']=='current' for r in views),
+                'upcomingClassCount':sum(r['staffId']==t['id'] and r['timing']=='upcoming' for r in views)} for t in teachers]})
     return _json({'today':today(),'teachers':[{'id':t['id'],'staffCode':t['staff_code'],'name':t['full_name']} for t in teachers],
         'classes':list({r['class_id']:{'id':r['class_id'],'name':r['class_name']} for r in schedules}.values()),
         'classSchedules':[{'id':r['id'],'classId':r['class_id'],'className':r['class_name'],'dayOfWeek':r['day_of_week'],
@@ -82,6 +105,7 @@ def _occurrences(schedules,effective):
     sessions=_rows('''SELECT id,class_id,session_date,start_time,end_time,lecturer_id,assistant_id
         FROM class_sessions WHERE session_date>=:date AND status='SCHEDULED' ORDER BY session_date,start_time''',{'date':effective})
     occurrences={s['id']:[q for q in sessions if q['class_id']==s['class_id']
+        and s['start_date']<=q['session_date']<=s['end_date']
         and q['session_date'].isoweekday()==s['day_of_week'] and q['start_time']==s['start_time']
         and q['end_time']==s['end_time']] for s in schedules}
     return sessions,occurrences
@@ -95,9 +119,14 @@ def _expanded(rules,effective,*,validate=True):
     schedules={s['id']:s for s in _schedules() if s['end_date']>=effective}
     teachers={t['id'] for t in _teachers()}
     all_sessions,occurrences=_occurrences(list(schedules.values()),effective)
-    expected={s['class_id'] for s in schedules.values()}
-    if validate and ({r['class_id'] for r in rules}!=expected or len(rules)!=len(expected)):
-        raise ConflictError('Phương án phải có đúng một khung 30 phút mỗi tuần cho từng lớp đang hoạt động.')
+    expected=_required_classes(schedules.values(),effective)
+    assigned={r['class_id'] for r in rules}
+    if len(assigned)!=len(rules):
+        raise ConflictError('Mỗi lớp chỉ được có một khung giáo viên nước ngoài 30 phút mỗi tuần.')
+    if validate and expected-assigned:
+        names={s['class_id']:s['class_name'] for s in schedules.values()}
+        missing=', '.join(names[cid] for cid in sorted(expected-assigned))
+        raise ConflictError(f'Chưa thể áp dụng: thiếu phân công cho lớp đã khai giảng: {missing}. Hãy lập phương án mới cho ngày áp dụng đã chọn.')
     generated=[]
     occupied={staff:[] for staff in teachers}
     for r in rules:
@@ -128,7 +157,7 @@ def _balanced(effective):
     teachers=_teachers()
     if len(teachers)!=3:
         raise ConflictError('Cần đúng ba giáo viên nước ngoài đang hoạt động để chia lịch tự động.')
-    schedules=[s for s in _schedules() if s['end_date']>=effective]
+    schedules=[s for s in _schedules() if s['start_date']<=effective<=s['end_date']]
     all_sessions,occurrences=_occurrences(schedules,effective)
     classes=sorted({s['class_id'] for s in schedules})
     if not classes:
@@ -197,7 +226,8 @@ def create(payload,*,actor,ip_address):
 @_transaction
 def update_rule(plan_id,rule_id,payload,*,actor,ip_address):
     _lock();p=_plan(plan_id)
-    rules=[dict(r) for r in _rows('SELECT * FROM foreign_teaching_rules WHERE plan_id=:id',{'id':plan_id})]
+    rules=[dict(r) for r in _rows('''SELECT r.* FROM foreign_teaching_rules r
+        JOIN classes c ON c.id=r.class_id WHERE r.plan_id=:id AND c.status<>'CANCELLED' ''',{'id':plan_id})]
     rule=next((r for r in rules if r['id']==rule_id),None)
     if rule is None:
         raise NotFoundError('Không tìm thấy phân công trong phương án.')
@@ -206,7 +236,9 @@ def update_rule(plan_id,rule_id,payload,*,actor,ip_address):
     except (ValueError,TypeError) as exc:
         raise AppError('Giờ bắt đầu không hợp lệ.') from exc
     rule.update(staff_id=payload['staffId'],schedule_id=payload['scheduleId'],start_time=start,end_time=_time(_minutes(start)+30))
-    _expanded(rules,p['effective_from'])
+    # Editing a draft does not activate it. Newly opened classes must not block
+    # unrelated edits; complete coverage is checked when the Manager activates.
+    _expanded(rules,p['effective_from'],validate=False)
     db.session.execute(text('''UPDATE foreign_teaching_rules SET staff_id=:staff_id,schedule_id=:schedule_id,
         start_time=:start_time,end_time=:end_time WHERE id=:id'''),rule)
     _audit('foreign_teaching_rules',rule_id,rule,actor,ip_address,update=True)
@@ -220,7 +252,8 @@ def activate(plan_id,payload,*,actor,ip_address):
     effective=payload['effectiveFrom']
     if effective<today():
         raise AppError('Ngày hiệu lực không được trước ngày hiện tại; lịch sử đã học được giữ nguyên.')
-    rules=_rows('SELECT * FROM foreign_teaching_rules WHERE plan_id=:id',{'id':plan_id})
+    rules=_rows('''SELECT r.* FROM foreign_teaching_rules r
+        JOIN classes c ON c.id=r.class_id WHERE r.plan_id=:id AND c.status<>'CANCELLED' ''',{'id':plan_id})
     generated=_expanded(rules,effective)
     confirmed=_scalar('''SELECT COUNT(*) FROM foreign_session_segments f JOIN class_sessions q ON q.id=f.session_id
         JOIN staff_work_logs w ON w.session_id=f.session_id AND w.staff_id=f.staff_id

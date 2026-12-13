@@ -15,6 +15,8 @@ import { usePageHeader, useManager } from '../../../Manager/layout/ManagerContex
 import { useAssistant } from '../../layout/NguCanhTroGiang';
 import { formatDateTime, filterByQuery, LoadingState } from '../shared/DungChung';
 import RequestGradingModal from './GuiYeuCauModal';
+import { useLanguage as useUiLanguage, Translation } from "../../../../i18n/LanguageContext";
+
 
 const REQUEST_STATUSES = {
   PENDING: { label: 'Chờ giảng viên duyệt', tone: 'amber' },
@@ -25,8 +27,9 @@ const REQUEST_STATUSES = {
 };
 
 function StatusBadge({ status }) {
+  const { t } = useUiLanguage()
   const display = REQUEST_STATUSES[status];
-  return <Chip tone={display?.tone ?? 'gray'}>{display?.label ?? status}</Chip>;
+  return <Chip tone={display?.tone ?? 'gray'}>{t(display?.label ?? status)}</Chip>;
 }
 
 function createHistory(data) {
@@ -52,13 +55,13 @@ const HISTORY_COLUMNS = [
     key: 'description',
     label: 'NỘI DUNG',
     render: (row) => (
-      <span className="ta-history-content">
+      <Translation>{t => <span className="ta-history-content">
         {row.type === 'yeucau' ? <Send size={17} /> : <FileCheck2 size={17} />}
         <span>
-          <strong>{row.description}</strong>
-          <small>{row.title}</small>
+          <strong>{t(row.description)}</strong>
+          <small>{t(row.title)}</small>
         </span>
-      </span>
+      </span>}</Translation>
     ),
   },
   {
@@ -94,61 +97,61 @@ const HISTORY_COLUMNS = [
     key: 'reviewNote',
     label: 'GHI CHÚ GIẢNG VIÊN',
     render: (row) => (
-      <span className="ta-review-note">
-        {row.reviewNote || (row.status === 'APPROVED' ? 'Đã được phê duyệt' : '—')}
-      </span>
+      <Translation>{t => <span className="ta-review-note">
+        {row.reviewNote || (row.status === 'APPROVED' ? t('Đã được phê duyệt') : '—')}
+      </span>}</Translation>
     ),
   },
 ];
 
 function RequestDetails({ content, onClose }) {
+  const { t: uiT } = useUiLanguage()
+
   return (
     <Dialog
-      title={content.description}
-      subtitle={`${content.className} · ${content.title}`}
+      title={uiT(content.description)}
+      subtitle={`${content.className} · ${uiT(content.title)}`}
       onClose={onClose}
     >
       <div className="ta-history-detail">
         <StatusBadge status={content.status} />
         <dl>
           <div>
-            <dt>Giảng viên phụ trách</dt>
+            <dt>{uiT("Giảng viên phụ trách")}</dt>
             <dd>{content.teacher || '—'}</dd>
           </div>
           <div>
-            <dt>Gửi lúc</dt>
+            <dt>{uiT("Gửi lúc")}</dt>
             <dd>{formatDateTime(content.createdAt)}</dd>
           </div>
           {content.from && (
             <div>
-              <dt>Thời gian đề nghị</dt>
+              <dt>{uiT("Thời gian đề nghị")}</dt>
               <dd>
                 {formatDateTime(content.from)} – {formatDateTime(content.to)}
               </dd>
             </div>
           )}
           <div>
-            <dt>Lý do / ghi chú của bạn</dt>
+            <dt>{uiT("Lý do / ghi chú của bạn")}</dt>
             <dd>{content.note || '—'}</dd>
           </div>
           <div>
-            <dt>Phản hồi giảng viên</dt>
-            <dd>{content.reviewNote || 'Chưa có phản hồi'}</dd>
+            <dt>{uiT("Phản hồi giảng viên")}</dt>
+            <dd>{content.reviewNote || uiT("Chưa có phản hồi")}</dd>
           </div>
           {content.reviewedAt && (
             <div>
-              <dt>Phản hồi lúc</dt>
+              <dt>{uiT("Phản hồi lúc")}</dt>
               <dd>{formatDateTime(content.reviewedAt)}</dd>
             </div>
           )}
         </dl>
       </div>
       <div className="u-modal__foot">
-        <Btn variant="muted" onClick={onClose}>
-          Đóng
-        </Btn>
+        <Btn variant="muted" onClick={onClose}>{uiT("Đóng")}</Btn>
         {content.grantId && (
-          <Btn to={`/assistant/chamdiem/nhap/${content.grantId}`}>Xem bảng điểm</Btn>
+          <Btn to={`/assistant/chamdiem/nhap/${content.grantId}`}>{uiT("Xem bảng điểm")}</Btn>
         )}
       </div>
     </Dialog>
@@ -156,7 +159,9 @@ function RequestDetails({ content, onClose }) {
 }
 
 export default function MyRequests() {
-  usePageHeader('Yêu cầu của tôi', 'Yêu cầu nhập điểm và điểm đã gửi giảng viên duyệt');
+  const { t: uiT } = useUiLanguage()
+
+  usePageHeader(uiT("Yêu cầu của tôi"), uiT("Yêu cầu nhập điểm và điểm đã gửi giảng viên duyệt"));
   const { data, loading, loadError, reloadData } = useAssistant();
   const { notify } = useManager();
   const [requestOpen, setRequestOpen] = useState(false);
@@ -198,47 +203,41 @@ export default function MyRequests() {
     <div className="ta-workflow-page">
       <div className="ta-workflow-toolbar">
         <div className="ta-workflow-tabs">
-          <Btn variant="ghost" to="/assistant/chamdiem">
-            Quyền nhập điểm
-          </Btn>
+          <Btn variant="ghost" to="/assistant/chamdiem">{uiT("Quyền nhập điểm")}</Btn>
           <Btn
             variant="soft"
             icon={ClipboardList}
             to="/assistant/chamdiem/yeucau"
             aria-current="page"
-          >
-            Yêu cầu của tôi
-          </Btn>
+          >{uiT("Yêu cầu của tôi")}</Btn>
         </div>
-        <Btn icon={Plus} onClick={() => setRequestOpen(true)}>
-          Gửi yêu cầu nhập điểm
-        </Btn>
+        <Btn icon={Plus} onClick={() => setRequestOpen(true)}>{uiT("Gửi yêu cầu nhập điểm")}</Btn>
       </div>
       <div className="ta-history-stats">
-        <StatCard icon={Send} label="Yêu cầu đã gửi" value={history.length} />
-        <StatCard icon={CheckCheck} label="Đã duyệt" value={stats.approved} accent="green" />
+        <StatCard icon={Send} label={uiT("Yêu cầu đã gửi")} value={history.length} />
+        <StatCard icon={CheckCheck} label={uiT("Đã duyệt")} value={stats.approved} accent="green" />
         <StatCard
           icon={Clock3}
-          label="Chờ giảng viên duyệt"
+          label={uiT("Chờ giảng viên duyệt")}
           value={stats.pendingApproval}
           accent="amber"
         />
         <StatCard
           icon={XCircle}
-          label="Bị từ chối / cần sửa"
+          label={uiT("Bị từ chối / cần sửa")}
           value={stats.needsChanges}
           accent="red"
         />
       </div>
       <Card className="ta-history-card">
         <CardHead
-          title="Yêu cầu và điểm đã gửi"
-          sub="Theo dõi trạng thái phê duyệt và phản hồi của giảng viên"
+          title={uiT("Yêu cầu và điểm đã gửi")}
+          sub={uiT("Theo dõi trạng thái phê duyệt và phản hồi của giảng viên")}
         />
         <div className="ta-workflow-filters">
-          <SearchBox value={query} onChange={setQuery} placeholder="Tìm lớp, kỳ điểm, yêu cầu…" />
+          <SearchBox value={query} onChange={setQuery} placeholder={uiT("Tìm lớp, kỳ điểm, yêu cầu…")} />
           <SelectField
-            label="Trạng thái"
+            label={uiT("Trạng thái")}
             value={status}
             onChange={(event) => setStatus(event.target.value)}
             options={[
@@ -257,13 +256,12 @@ export default function MyRequests() {
           onRowClick={viewDetails}
           empty={
             history.length
-              ? 'Không có yêu cầu phù hợp với bộ lọc.'
-              : 'Bạn chưa gửi yêu cầu hoặc bảng điểm nào. Gửi yêu cầu để giảng viên cấp quyền nhập điểm.'
+              ? uiT("Không có yêu cầu phù hợp với bộ lọc.")
+              : uiT("Bạn chưa gửi yêu cầu hoặc bảng điểm nào. Gửi yêu cầu để giảng viên cấp quyền nhập điểm.")
           }
         />
         <p className="ta-table-caption">
-          {filteredHistory.length} / {history.length} nội dung · Chọn một dòng để xem chi tiết
-        </p>
+          {filteredHistory.length} / {history.length}{' '}{uiT("nội dung · Chọn một dòng để xem chi tiết")}</p>
       </Card>
       {requestOpen && (
         <RequestGradingModal

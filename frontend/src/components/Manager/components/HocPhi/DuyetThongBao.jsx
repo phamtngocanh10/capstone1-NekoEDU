@@ -6,9 +6,13 @@ import { getAnnouncements, getAnnouncement, sendAnnouncement, previewAnnouncemen
 import { operationError } from '../../../../api/finance'
 import RecipientAccountsPanel from '../../../../common/RecipientAccountsPanel'
 import { coverageReady } from './tuitionReminderState'
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 // Duyệt thông báo học phí và tài khoản nhận thông báo trong ứng dụng.
 export default function DuyetThongBao() {
+  const { t: uiT } = useUiLanguage()
+
   const navigate = useNavigate()
   const { notify } = useManager()
   const [notice, setNotice] = useState(null)
@@ -31,7 +35,7 @@ export default function DuyetThongBao() {
     finally { setLoading(false) }
   }
   useEffect(() => { reloadNotice().catch((failure) => notify(operationError(failure))) }, [])
-  usePageHeader('Duyệt thông báo học phí', 'Kiểm tra nội dung và tài khoản nhận trước khi gửi trong ứng dụng')
+  usePageHeader(uiT("Duyệt thông báo học phí"), uiT("Kiểm tra nội dung và tài khoản nhận trước khi gửi trong ứng dụng"))
   const recipientCoverage = detail?.recipientCoverage
   const existingAccountsAudience = detail != null && Object.hasOwn(detail, 'recipientCoverage') && recipientCoverage === null
   const ready = existingAccountsAudience || coverageReady(recipientCoverage)
@@ -65,26 +69,26 @@ export default function DuyetThongBao() {
 
   return (
     <div className="u-page">
-      <BackLink to="/hocphi">Học phí</BackLink>
-      {error && <Notice tone="red" title="Chưa tải được thông báo học phí"><p role="alert">{error}</p><Btn size="sm" onClick={() => reloadNotice().catch(() => {})}>Thử lại</Btn></Notice>}
-      <Notice tone="blue" title="Thông báo trong ứng dụng"><p>Người nhận xem tại mục Thông báo sau khi đăng nhập. Hệ thống chưa hỗ trợ gửi email, SMS hoặc thông báo đẩy ngoài ứng dụng.</p></Notice>
+      <BackLink to="/hocphi">{uiT("Học phí")}</BackLink>
+      {error && <Notice tone="red" title={uiT("Chưa tải được thông báo học phí")}><p role="alert">{uiT(error)}</p><Btn size="sm" onClick={() => reloadNotice().catch(() => {})}>{uiT("Thử lại")}</Btn></Notice>}
+      <Notice tone="blue" title={uiT("Thông báo trong ứng dụng")}><p>{uiT("Người nhận xem tại mục Thông báo sau khi đăng nhập. Hệ thống chưa hỗ trợ gửi email, SMS hoặc thông báo đẩy ngoài ứng dụng.")}</p></Notice>
       <div className="hp-tiles">
-        <MiniStat label="Người nhận" value={notice?.audience ?? '—'} />
-        <MiniStat label="Kênh gửi" value="Thông báo trong ứng dụng" />
-        <MiniStat label="Thời điểm gửi" value={notice?.scheduledAt ?? '—'} />
+        <MiniStat label={uiT("Người nhận")} value={notice?.audience ?? '—'} />
+        <MiniStat label={uiT("Kênh gửi")} value={uiT("Thông báo trong ứng dụng")} />
+        <MiniStat label={uiT("Thời điểm gửi")} value={notice?.scheduledAt ?? '—'} />
       </div>
       <Card>
-        <CardHead title="Nội dung thông báo (xem trước)" />
-        <div className="hp-msg">{notice?.content ?? 'Chưa có thông báo học phí chờ duyệt.'}</div>
+        <CardHead title={uiT("Nội dung thông báo (xem trước)")} />
+        <div className="hp-msg">{notice?.content ?? uiT("Chưa có thông báo học phí chờ duyệt.")}</div>
       </Card>
       {notice && recipientCoverage && <RecipientAccountsPanel students={recipientCoverage.students ?? []}
         studentIds={(recipientCoverage.students ?? []).map((student) => student.studentId)} loading={loading}
         onChanged={() => reloadNotice(notice.id)} />}
-      {notice && existingAccountsAudience && <p className="u-faint">Thông báo này dành cho các tài khoản đang hoạt động hiện có.</p>}
-      {notice && !loading && !ready && <p role="status" className="u-faint">Chưa gửi: danh sách nhận chưa có đủ tài khoản hoạt động hoặc chưa kiểm tra được.</p>}
+      {notice && existingAccountsAudience && <p className="u-faint">{uiT("Thông báo này dành cho các tài khoản đang hoạt động hiện có.")}</p>}
+      {notice && !loading && !ready && <p role="status" className="u-faint">{uiT("Chưa gửi: danh sách nhận chưa có đủ tài khoản hoạt động hoặc chưa kiểm tra được.")}</p>}
       <div className="u-row">
-        <Btn variant="soft" size="md" disabled={loading || sending || !notice} onClick={sendPreview}>Xem thử trong tài khoản của tôi</Btn>
-        <Btn size="md" disabled={loading || sending || !notice || !ready} onClick={confirmSend}>{sending ? 'Đang xử lý…' : 'Xác nhận gửi trong ứng dụng'}</Btn>
+        <Btn variant="soft" size="md" disabled={loading || sending || !notice} onClick={sendPreview}>{uiT("Xem thử trong tài khoản của tôi")}</Btn>
+        <Btn size="md" disabled={loading || sending || !notice || !ready} onClick={confirmSend}>{sending ? uiT("Đang xử lý…") : uiT("Xác nhận gửi trong ứng dụng")}</Btn>
       </div>
     </div>
   )

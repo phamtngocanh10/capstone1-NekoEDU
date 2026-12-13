@@ -7,18 +7,22 @@ import { apiGiangVien } from '../../../../api/giangvien';
 import { useLopGiangDay } from '../../layout/dulieulophoc';
 import { DangTai, HocVien, TimKiem, BangDuLieu, khopTimKiem, useDuLieu } from '../dungchung/dungchung';
 import { TaiDanhSach } from './taidanhsach';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 const PAGE_SIZE = 10;
 const formatWeekday = day => (day === 6 ? 'CN' : `T${day + 2}`);
 
 export default function LopHoc() {
+  const { t: uiT } = useUiLanguage()
+
   const { data, error, reload } = useDuLieu(() => apiGiangVien.classes());
-  if (!data) return <DangTai error={error} retry={reload} />;
+  if (!data) return <DangTai error={uiT(error)} retry={reload} />;
   if (data.length === 0) {
     return (
       <div className="u-page lc-page">
         <Card>
-          <p className="lc-empty">Bạn hiện chưa được phân công lớp học nào. Khi Quản lý sắp xếp lịch dạy, danh sách lớp sẽ hiển thị tại đây.</p>
+          <p className="lc-empty">{uiT("Bạn hiện chưa được phân công lớp học nào. Khi Quản lý sắp xếp lịch dạy, danh sách lớp sẽ hiển thị tại đây.")}</p>
         </Card>
       </div>
     );
@@ -29,13 +33,13 @@ export default function LopHoc() {
         <Card className="lc-class" key={classItem.id}>
           <span className="lc-card-icon"><BookOpen size={22} /></span>
           <h2>{classItem.name}</h2>
-          <p className="u-muted">{classItem.size} học viên · {classItem.room}</p>
-          <p className="u-muted">{classItem.days.map(formatWeekday).join('-')} · {classItem.time}</p>
-          {classItem.foreignSupport && <Chip tone="blue">Tiếng Anh giao tiếp · 30 phút / tuần</Chip>}
-          <div className="lc-class-rate"><strong>{classItem.rate}%</strong><span>điểm danh TB</span></div>
+          <p className="u-muted">{classItem.size}{' '}{uiT("học viên ·")}{' '}{classItem.room}</p>
+          <p className="u-muted">{uiT(classItem.days.map(formatWeekday).join('-'))} · {classItem.time}</p>
+          {classItem.foreignSupport && <Chip tone="blue">{uiT("Tiếng Anh giao tiếp · 30 phút / tuần")}</Chip>}
+          <div className="lc-class-rate"><strong>{classItem.rate}%</strong><span>{uiT("điểm danh TB")}</span></div>
           <div className="lc-toolbar">
-            {classItem.canTakeAttendance !== false && <Btn to={`/lecturer/diemdanh?classId=${classItem.id}`}>Điểm danh</Btn>}
-            <Btn variant="soft" to={`/lecturer/lophoc/${classItem.id}`} icon={Users}>Danh sách</Btn>
+            {classItem.canTakeAttendance !== false && <Btn to={`/lecturer/diemdanh?classId=${classItem.id}`}>{uiT("Điểm danh")}</Btn>}
+            <Btn variant="soft" to={`/lecturer/lophoc/${classItem.id}`} icon={Users}>{uiT("Danh sách")}</Btn>
           </div>
         </Card>
       ))}
@@ -44,13 +48,15 @@ export default function LopHoc() {
 }
 
 export function DanhSachHocVien() {
+  const { t: uiT } = useUiLanguage()
+
   const classes = useLopGiangDay();
   const { classId } = useParams();
   const selectedClass = classes.find(classItem => classItem.id === classId);
   const subtitle = selectedClass
     ? `${selectedClass.name} · ${selectedClass.size} học viên · ${selectedClass.room}`
     : 'Không tìm thấy lớp';
-  useTieuDeTrang('Danh sách học viên', subtitle);
+  useTieuDeTrang(uiT("Danh sách học viên"), uiT(subtitle));
   const remote = useDuLieu(() => apiGiangVien.roster(classId), [classId]);
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
@@ -61,7 +67,7 @@ export function DanhSachHocVien() {
     setPage(1);
   }
 
-  if (!selectedClass) return <DangTai error="Không tìm thấy lớp học." />;
+  if (!selectedClass) return <DangTai error={uiT("Không tìm thấy lớp học.")} />;
   if (!remote.data) return <DangTai error={remote.error} retry={remote.reload} />;
   const students = remote.data.filter(student => khopTimKiem(student, query));
   const pageStart = (page - 1) * PAGE_SIZE;
@@ -71,18 +77,18 @@ export function DanhSachHocVien() {
 
   return (
     <div className="u-page lc-page">
-      <BackLink to="/lecturer/lophoc">Lớp học của tôi</BackLink>
+      <BackLink to="/lecturer/lophoc">{uiT("Lớp học của tôi")}</BackLink>
       <div className="lc-toolbar">
         <h2 className="u-grow">{selectedClass.name}</h2>
         <TimKiem value={query} onChange={searchStudents} />
-        <Btn variant="soft" icon={Download} onClick={() => setExportOpen(true)}>Tải danh sách</Btn>
-        <Btn to={`/lecturer/bangdiem/${selectedClass.canEdit === false ? 'xem' : 'nhap'}?classId=${classId}`}>{selectedClass.canEdit === false ? 'Xem bảng điểm' : 'Nhập điểm lớp này'}</Btn>
+        <Btn variant="soft" icon={Download} onClick={() => setExportOpen(true)}>{uiT("Tải danh sách")}</Btn>
+        <Btn to={`/lecturer/bangdiem/${selectedClass.canEdit === false ? 'xem' : 'nhap'}?classId=${classId}`}>{selectedClass.canEdit === false ? uiT("Xem bảng điểm") : uiT("Nhập điểm lớp này")}</Btn>
       </div>
       <div className="lc-stats">
-        <MiniStat label="Sĩ số" value={`${remote.data.length} học viên`} />
-        <MiniStat label="Chuyên cần TB" value={`${selectedClass.rate}%`} />
-        <MiniStat label="Lịch học" value={selectedClass.days.map(formatWeekday).join(' · ')} />
-        <MiniStat label="Cần lưu ý" value={warningCount} tone="warning" />
+        <MiniStat label={uiT("Sĩ số")} value={uiT("{0} học viên", undefined, { "0": remote.data.length })} />
+        <MiniStat label={uiT("Chuyên cần TB")} value={`${selectedClass.rate}%`} />
+        <MiniStat label={uiT("Lịch học")} value={selectedClass.days.map(formatWeekday).join(' · ')} />
+        <MiniStat label={uiT("Cần lưu ý")} value={warningCount} tone="warning" />
       </div>
       <Card pad={false}>
         <BangDuLieu headings={['STT', 'Học viên', 'Ngày sinh', 'SĐT phụ huynh', 'Chuyên cần', 'Trạng thái']}>
@@ -95,14 +101,14 @@ export function DanhSachHocVien() {
                 <td>{student.birth}</td>
                 <td>{student.phone}</td>
                 <td><strong className={needsAttention ? 'lc-warning' : ''}>{student.rate}%</strong></td>
-                <td><Chip tone={needsAttention ? 'amber' : 'green'}>{needsAttention ? 'Cần lưu ý' : 'Đang học'}</Chip></td>
+                <td><Chip tone={needsAttention ? 'amber' : 'green'}>{needsAttention ? uiT("Cần lưu ý") : uiT("Đang học")}</Chip></td>
               </tr>
             );
           })}
         </BangDuLieu>
-        {students.length === 0 && <p className="lc-empty">Không tìm thấy học viên.</p>}
+        {students.length === 0 && <p className="lc-empty">{uiT("Không tìm thấy học viên.")}</p>}
         <div className="lc-toolbar lc-pad">
-          <span className="u-grow u-muted">Hiển thị {Math.min(page * PAGE_SIZE, students.length)} / {students.length} học viên</span>
+          <span className="u-grow u-muted">{uiT("Hiển thị")}{' '}{Math.min(page * PAGE_SIZE, students.length)} / {students.length}{' '}{uiT("học viên")}</span>
           {pageNumbers.map(pageNumber => (
             <Btn key={pageNumber} variant={page === pageNumber ? 'primary' : 'soft'} onClick={() => setPage(pageNumber)}>
               {pageNumber}

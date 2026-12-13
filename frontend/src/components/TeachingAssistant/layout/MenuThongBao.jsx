@@ -5,6 +5,8 @@ import useClickOutside from '../../../common/useClickOutside.js';
 import { useManager } from '../../Manager/layout/ManagerContext.jsx';
 import { formatDateTime, useAsyncData } from '../components/shared/DungChung';
 import { assistantData } from '../data/duLieuTroGiang';
+import { useLanguage as useUiLanguage } from "../../../i18n/LanguageContext";
+
 
 function NotificationPreview({ notification, closeMenu }) {
   return (
@@ -26,6 +28,8 @@ function NotificationPreview({ notification, closeMenu }) {
 }
 
 export default function NotificationMenu() {
+  const { t: uiT } = useUiLanguage()
+
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef(null);
   const notificationResource = useAsyncData(assistantData.getNotifications, [isOpen]);
@@ -64,17 +68,15 @@ export default function NotificationMenu() {
       {isOpen && (
         <div className="popover ta-notification-popover">
           <div className="ta-notification-popover__head">
-            <strong>Thông báo</strong>
+            <strong>{uiT("Thông báo")}</strong>
             {unreadCount > 0 && (
-              <button className="u-link" onClick={markAllNotificationsRead}>
-                Đọc tất cả
-              </button>
+              <button className="u-link" onClick={markAllNotificationsRead}>{uiT("Đọc tất cả")}</button>
             )}
           </div>
           {notificationResource.error && <p role="alert">{notificationResource.error}</p>}
           {!notificationResource.error && !items.length && (
             <p>
-              {notificationResource.loading ? 'Đang tải thông báo…' : 'Bạn chưa có thông báo mới.'}
+              {notificationResource.loading ? uiT("Đang tải thông báo…") : uiT("Bạn chưa có thông báo mới.")}
             </p>
           )}
           {items.slice(0, 4).map((notification) => (
@@ -88,8 +90,7 @@ export default function NotificationMenu() {
             className="ta-notification-popover__foot"
             to="/assistant/thongbao"
             onClick={closeMenu}
-          >
-            Xem tất cả thông báo <ChevronRight size={13} />
+          >{uiT("Xem tất cả thông báo")}{' '}<ChevronRight size={13} />
           </Link>
         </div>
       )}

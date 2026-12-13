@@ -20,6 +20,9 @@ def staff(actor):
 def assignment(actor, class_id, permission=None, *, lock=False, formal=False):
     cid = ident(class_id)
     sid = staff(actor)
+    cls_status = one("SELECT status FROM classes WHERE id=:cid", cid=cid)
+    if not cls_status or cls_status["status"] == "CANCELLED":
+        raise ForbiddenError("Lớp học đã bị hủy hoặc không tồn tại")
     hint = "WITH(UPDLOCK,HOLDLOCK)" if lock else ""
     record = one(f"SELECT * FROM class_assistant_assignments {hint} WHERE class_id=:cid AND assistant_id=:sid", cid=cid, sid=sid)
     if record:
@@ -45,8 +48,8 @@ def class_list(actor):
         FROM classes c JOIN courses co ON co.id=c.course_id LEFT JOIN course_groups g ON g.id=co.group_id
         JOIN rooms r ON r.id=c.default_room_id JOIN staff_profiles sp ON sp.id=c.lecturer_id JOIN users u ON u.id=sp.user_id
         LEFT JOIN class_assistant_assignments ca ON ca.class_id=c.id AND ca.assistant_id=:sid
-        WHERE (ca.id IS NOT NULL AND ca.revoked_at IS NULL) OR (ca.id IS NULL AND
-          (c.assistant_id=:sid OR EXISTS(SELECT 1 FROM class_sessions s WHERE s.class_id=c.id AND s.assistant_id=:sid)))
+        WHERE c.status<>'CANCELLED' AND ((ca.id IS NOT NULL AND ca.revoked_at IS NULL) OR (ca.id IS NULL AND
+          (c.assistant_id=:sid OR EXISTS(SELECT 1 FROM class_sessions s WHERE s.class_id=c.id AND s.assistant_id=:sid))))
         ORDER BY c.name""", sid=sid):
         a = assignment(actor, c["id"])
         schedule = rows("SELECT day_of_week,start_time,end_time FROM class_schedules WHERE class_id=:cid ORDER BY day_of_week,start_time", cid=c["id"])
@@ -90,7 +93,7 @@ def sessions(actor, start, end=None):
         LEFT JOIN course_groups g ON g.id=co.group_id JOIN rooms r ON r.id=s.room_id
         JOIN staff_profiles sp ON sp.id=s.lecturer_id JOIN users u ON u.id=sp.user_id
         LEFT JOIN class_assistant_assignments ca ON ca.class_id=c.id AND ca.assistant_id=:sid
-        WHERE s.session_date BETWEEN :start AND :end AND
+        WHERE c.status<>'CANCELLED' AND s.session_date BETWEEN :start AND :end AND
           ((ca.id IS NOT NULL AND ca.revoked_at IS NULL) OR (ca.id IS NULL AND (c.assistant_id=:sid OR s.assistant_id=:sid)))
         ORDER BY s.session_date,s.start_time,s.id""", sid=sid, start=start, end=end):
         c = classes.get(str(s["class_id"]))
@@ -293,8 +296,8 @@ def workspace(actor):
     accessible = {c["id"] for c in classes}
     periods = [{"classId": str(p["class_id"]), "assessmentId": str(p["id"]), "title": p["title"], "status": p["status"],
         "opensAt": short(p["opens_at"]), "closesAt": short(p["closes_at"])} for p in rows("""SELECT a.*,p.opens_at,p.closes_at
-        FROM assessments a JOIN assessment_workflows w ON w.assessment_id=a.id JOIN assessment_grading_periods p ON p.id=w.period_id
-        WHERE w.review_state<>'CONFIRMED' ORDER BY a.id DESC""") if str(p["class_id"]) in accessible]
+        FROM assessments a LEFT JOIN assessment_workflows w ON w.assessment_id=a.id LEFT JOIN assessment_grading_periods p ON p.id=w.period_id
+        WHERE (w.review_state IS NULL OR w.review_state<>'CONFIRMED') ORDER BY a.id DESC""") if str(p["class_id"]) in accessible]
     grants = [grant_context(actor, g["id"])[1] for g in rows("""SELECT g.id,g.class_id FROM assistant_grading_grants g
         JOIN class_assistant_assignments ca ON ca.id=g.assignment_id WHERE ca.assistant_id=:sid AND ca.revoked_at IS NULL ORDER BY g.id DESC""", sid=sid) if str(g["class_id"]) in accessible]
     requests, submissions = [], []

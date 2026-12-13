@@ -8,9 +8,14 @@ import Sidebar from './ThanhBen';
 import GlobalSearch from './TimKiemChung';
 import NotificationMenu from './MenuThongBao';
 import AccountMenu from './MenuTaiKhoan';
+import LanguageToggle from '../../../i18n/LanguageToggle';
 import '../../../styles/student-parent.css';
+import { useLanguage as useUiLanguage } from "../../../i18n/LanguageContext";
+
 
 function StudentShell() {
+  const { t: uiT } = useUiLanguage()
+
   const {
     data,
     student,
@@ -54,7 +59,7 @@ function StudentShell() {
       {isMenuOpen && (
         <button
           className="sp-menu-backdrop"
-          aria-label="Đóng menu điều hướng"
+          aria-label={uiT("Đóng menu điều hướng")}
           onClick={() => setIsMenuOpen(false)}
         />
       )}
@@ -64,7 +69,7 @@ function StudentShell() {
           <button
             type="button"
             className="sp-menu-button"
-            aria-label={isMenuOpen ? 'Đóng menu' : 'Mở menu'}
+            aria-label={isMenuOpen ? uiT("Đóng menu") : uiT("Mở menu")}
             aria-expanded={isMenuOpen}
             onClick={() => setIsMenuOpen((value) => !value)}
           >
@@ -72,15 +77,16 @@ function StudentShell() {
           </button>
           <div className="sp-header-title">
             <div className="sp-title-line">
-              <h1>{pageInfo.title}</h1>
+              <h1>{uiT(pageInfo.title)}</h1>
             </div>
-            <p>{pageInfo.description}</p>
+            <p>{uiT(pageInfo.description)}</p>
           </div>
           <div className="header__right">
-            <button type="button" className="sp-menu-button" style={{ display: 'inline-flex' }} aria-label="Làm mới thông tin" title="Làm mới thông tin" onClick={handleDataRefresh}>
+            <button type="button" className="sp-menu-button" style={{ display: 'inline-flex' }} aria-label={uiT("Làm mới thông tin")} title={uiT("Làm mới thông tin")} onClick={handleDataRefresh}>
               <RotateCcw size={18} />
             </button>
             <GlobalSearch />
+            <LanguageToggle />
             <NotificationMenu />
             <AccountMenu />
           </div>
@@ -90,18 +96,15 @@ function StudentShell() {
             <div className="sp-student-identity">
               <span className="sp-student-avatar">{student.ten.split(' ').at(-1).charAt(0)}</span>
               <div>
-                <strong>Đang xem hồ sơ học viên: {student.ten}</strong>
+                <strong>{uiT("Đang xem hồ sơ học viên:")}{' '}<span translate="no">{student.ten}</span></strong>
                 <small>
-                  {enrolledCourses.map((course) => course.ten).join(', ') || 'Chưa có lớp đang học'}{' '}
-                  · Mã HV: {student.maSo}
+                  {enrolledCourses.map((course) => course.ten).join(', ') || uiT("Chưa có lớp đang học")}{' '}{uiT("· Mã HV:")}{' '}{student.maSo}
                 </small>
               </div>
             </div>
-            {data.hocVien.length > 1 && <label className="sp-student-picker">
-              Đổi học viên
-              <select aria-label="Đổi học viên" value={student.ma} onChange={handleStudentChange}>
+            {data.hocVien.length > 1 && <label className="sp-student-picker">{uiT("Đổi học viên")}<select aria-label={uiT("Đổi học viên")} value={student.ma} onChange={handleStudentChange}>
                 {data.hocVien.map((student) => (
-                  <option value={student.ma} key={student.ma}>
+                  <option value={student.ma} key={student.ma} translate="no">
                     {student.ten}
                   </option>
                 ))}

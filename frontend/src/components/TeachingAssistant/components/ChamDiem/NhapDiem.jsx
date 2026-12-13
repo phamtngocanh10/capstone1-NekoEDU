@@ -18,6 +18,8 @@ import { formatDateTime, StudentIdentity, LoadingState, EmptyState } from '../sh
 import { hasCompleteScores, isValidScore, SKILL_NAMES, calculateAverageScore } from './xuLyDiem';
 import { GRANT_STATUSES } from '.';
 import useGradeDraft from './useBanNhapDiem';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 export default function GradeEntry() {
   const { grantId } = useParams();
@@ -25,7 +27,9 @@ export default function GradeEntry() {
 }
 
 function GradeSheetEditor({ grantId }) {
-  usePageHeader('Nhập điểm', 'Điểm bạn nhập sẽ được giảng viên duyệt trước khi vào bảng điểm');
+  const { t: uiT } = useUiLanguage()
+
+  usePageHeader(uiT("Nhập điểm"), uiT("Điểm bạn nhập sẽ được giảng viên duyệt trước khi vào bảng điểm"));
   const navigate = useNavigate();
   const { notify } = useManager();
   const { data, reloadData } = useAssistant();
@@ -97,9 +101,7 @@ function GradeSheetEditor({ grantId }) {
   if (!draft) {
     return (
       <div className="ta-workflow-page">
-        <Btn to="/assistant/chamdiem" variant="ghost" icon={ArrowLeft}>
-          Quay lại chấm điểm
-        </Btn>
+        <Btn to="/assistant/chamdiem" variant="ghost" icon={ArrowLeft}>{uiT("Quay lại chấm điểm")}</Btn>
         <LoadingState error={loadError} onRetry={reloadDraft} />
       </div>
     );
@@ -108,20 +110,16 @@ function GradeSheetEditor({ grantId }) {
   return (
     <div className="ta-workflow-page">
       <div className="ta-workflow-toolbar">
-        <Btn to="/assistant/chamdiem" variant="ghost" icon={ArrowLeft}>
-          Quay lại chấm điểm
-        </Btn>
-        <Btn to="/assistant/chamdiem/yeucau" variant="muted">
-          Yêu cầu của tôi
-        </Btn>
+        <Btn to="/assistant/chamdiem" variant="ghost" icon={ArrowLeft}>{uiT("Quay lại chấm điểm")}</Btn>
+        <Btn to="/assistant/chamdiem/yeucau" variant="muted">{uiT("Yêu cầu của tôi")}</Btn>
       </div>
       <GradeGrantDetails draft={draft} canEnterGrades={canEnterGrades} />
       {reviewFeedback && (
         <div className="ta-feedback" role="status">
           <Info size={18} />
           <p>
-            <strong>Giảng viên yêu cầu chỉnh sửa</strong>
-            {reviewFeedback.reviewNote || 'Vui lòng kiểm tra bảng điểm và gửi lại.'}
+            <strong>{uiT("Giảng viên yêu cầu chỉnh sửa")}</strong>
+            {reviewFeedback.reviewNote || uiT("Vui lòng kiểm tra bảng điểm và gửi lại.")}
           </p>
         </div>
       )}
@@ -129,26 +127,26 @@ function GradeSheetEditor({ grantId }) {
         <div className="ta-grade-heading">
           <div>
             <h2>{draft.className}</h2>
-            <p>{draft.title}</p>
+            <p>{uiT(draft.title)}</p>
           </div>
-          <SearchBox value={query} onChange={setQuery} placeholder="Tìm học viên…" />
+          <SearchBox value={query} onChange={setQuery} placeholder={uiT("Tìm học viên…")} />
         </div>
         {rows.length === 0 ? (
           <EmptyState
             icon={ClipboardList}
-            title="Chưa có học viên trong kỳ điểm"
-            description="Giảng viên cần kiểm tra danh sách ghi danh của lớp."
+            title={uiT("Chưa có học viên trong kỳ điểm")}
+            description={uiT("Giảng viên cần kiểm tra danh sách ghi danh của lớp.")}
           />
         ) : (
           <div className="ta-grade-table-wrap">
             <table className="ta-grade-table">
               <thead>
                 <tr>
-                  <th>HỌC VIÊN</th>
+                  <th>{uiT("HỌC VIÊN")}</th>
                   {SKILL_NAMES.map((name) => (
-                    <th key={name}>{name.toLocaleUpperCase('vi')}</th>
+                    <th key={name}>{uiT(name).toUpperCase()}</th>
                   ))}
-                  <th>TRUNG BÌNH</th>
+                  <th>{uiT("TRUNG BÌNH")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -162,9 +160,7 @@ function GradeSheetEditor({ grantId }) {
                 ))}
                 {displayedRows.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="ta-no-results">
-                      Không tìm thấy học viên phù hợp.
-                    </td>
+                    <td colSpan={6} className="ta-no-results">{uiT("Không tìm thấy học viên phù hợp.")}</td>
                   </tr>
                 )}
               </tbody>
@@ -173,9 +169,7 @@ function GradeSheetEditor({ grantId }) {
         )}
         <div className="ta-grade-footer">
           <div>
-            <strong>
-              Đã nhập đủ {completedStudentCount} / {rows.length} học viên
-            </strong>
+            <strong>{uiT("Đã nhập đủ")}{' '}{completedStudentCount} / {rows.length}{' '}{uiT("học viên")}</strong>
             <DraftStatus saveStatus={saveStatus} hasChanges={hasChanges} savedAt={savedAt} />
           </div>
           <div className="ta-button-row">
@@ -184,9 +178,7 @@ function GradeSheetEditor({ grantId }) {
               icon={Save}
               disabled={inputLocked || hasInvalidScores || saveStatus === 'saving'}
               onClick={saveManually}
-            >
-              Lưu nháp
-            </Btn>
+            >{uiT("Lưu nháp")}</Btn>
             <Btn
               icon={Send}
               disabled={
@@ -196,19 +188,15 @@ function GradeSheetEditor({ grantId }) {
                 !rows.length
               }
               onClick={() => setConfirmationVisible(true)}
-            >
-              Gửi giảng viên duyệt
-            </Btn>
+            >{uiT("Gửi giảng viên duyệt")}</Btn>
           </div>
         </div>
         {hasInvalidScores && (
-          <p className="ta-workflow-error" role="alert">
-            Điểm phải từ 0 đến 10, bước 0.5. Kiểm tra các ô được đánh dấu.
-          </p>
+          <p className="ta-workflow-error" role="alert">{uiT("Điểm phải từ 0 đến 10, bước 0.5. Kiểm tra các ô được đánh dấu.")}</p>
         )}
         {error && (
           <div className="ta-save-error" role="alert">
-            <p>{error}</p>
+            <p>{uiT(error)}</p>
             {conflict && (
               <Btn
                 variant="muted"
@@ -216,45 +204,34 @@ function GradeSheetEditor({ grantId }) {
                 icon={RefreshCw}
                 disabled={reloading}
                 onClick={reloadAfterConflict}
-              >
-                Tải lại bản nháp
-              </Btn>
+              >{uiT("Tải lại bản nháp")}</Btn>
             )}
           </div>
         )}
       </Card>
       <div className="ta-workflow-note">
         <Clock3 size={16} />
-        <p>
-          Bản nháp được tự động lưu. Bạn có thể nhập từng phần; cần đủ bốn kỹ năng của
-          tất cả học viên trước khi gửi duyệt.
-        </p>
+        <p>{uiT("Bản nháp được tự động lưu. Bạn có thể nhập từng phần; cần đủ bốn kỹ năng của tất cả học viên trước khi gửi duyệt.")}</p>
       </div>
       {confirmationVisible && (
         <Dialog
-          title="Gửi bảng điểm cho giảng viên?"
-          subtitle={`${draft.className} · ${draft.title}`}
+          title={uiT("Gửi bảng điểm cho giảng viên?")}
+          subtitle={`${draft.className} · ${uiT(draft.title)}`}
           onClose={() => !submitting && setConfirmationVisible(false)}
           size="sm"
         >
           <div className="ta-confirm-body">
-            <p>
-              Bảng điểm của <strong>{rows.length} học viên</strong> sẽ chuyển sang trạng thái
-              chờ <strong>{draft.teacher}</strong> duyệt. Sau khi gửi, bạn chỉ có thể xem trong lúc
-              chờ phê duyệt.
-            </p>
-            <p>Giảng viên sẽ kiểm tra bảng điểm trước khi công bố.</p>
+            <p>{uiT("Bảng điểm của")}{' '}<strong>{rows.length}{' '}{uiT("học viên")}</strong>{' '}{uiT("sẽ chuyển sang trạng thái chờ")}{' '}<strong>{draft.teacher}</strong>{' '}{uiT("duyệt. Sau khi gửi, bạn chỉ có thể xem trong lúc chờ phê duyệt.")}</p>
+            <p>{uiT("Giảng viên sẽ kiểm tra bảng điểm trước khi công bố.")}</p>
           </div>
           <div className="u-modal__foot">
             <Btn
               variant="muted"
               disabled={submitting}
               onClick={() => setConfirmationVisible(false)}
-            >
-              Kiểm tra lại
-            </Btn>
+            >{uiT("Kiểm tra lại")}</Btn>
             <Btn icon={Send} disabled={submitting} onClick={submitForReview}>
-              {submitting ? 'Đang gửi…' : 'Gửi duyệt'}
+              {submitting ? uiT("Đang gửi…") : uiT("Gửi duyệt")}
             </Btn>
           </div>
         </Dialog>
@@ -264,6 +241,8 @@ function GradeSheetEditor({ grantId }) {
 }
 
 function GradeGrantDetails({ draft, canEnterGrades }) {
+  const { t: uiT } = useUiLanguage()
+
   const status = GRANT_STATUSES[draft.state] ?? GRANT_STATUSES.expired;
   const title = draft.pending
     ? 'Bảng điểm đã gửi và đang chờ giảng viên duyệt'
@@ -282,15 +261,14 @@ function GradeGrantDetails({ draft, canEnterGrades }) {
         <ShieldCheck size={23} />
       </span>
       <div>
-        <strong>{title}</strong>
-        <p>
-          Giảng viên {draft.teacher} · {formatDateTime(draft.opensAt)} –{' '}
+        <strong>{uiT(title)}</strong>
+        <p>{uiT("Giảng viên")}{' '}{draft.teacher} · {formatDateTime(draft.opensAt)} –{' '}
           {formatDateTime(draft.closesAt)}
         </p>
-        <small>Điểm bạn nhập sẽ gửi giảng viên duyệt trước khi vào bảng điểm lớp.</small>
+        <small>{uiT("Điểm bạn nhập sẽ gửi giảng viên duyệt trước khi vào bảng điểm lớp.")}</small>
       </div>
       <Chip tone={draft.pending ? 'amber' : canEnterGrades ? 'green' : status.tone}>
-        {statusLabel}
+        {uiT(statusLabel)}
       </Chip>
     </div>
   );
@@ -332,13 +310,15 @@ function StudentGradeRow({ gradeRow, inputLocked, changeScore }) {
 }
 
 function DraftStatus({ saveStatus, hasChanges, savedAt }) {
+  const { t: uiT } = useUiLanguage()
+
   let content = 'Điểm từ 0–10, bước 0.5 · Tự động lưu nháp';
   if (saveStatus === 'saving') content = 'Đang lưu nháp…';
   else if (hasChanges) content = 'Có thay đổi chưa lưu';
   else if (savedAt)
     content = (
       <>
-        <Check size={13} /> Đã lưu nháp lúc {formatDateTime(savedAt)}
+        <Check size={13} />{' '}{uiT("Đã lưu nháp lúc")}{' '}{formatDateTime(savedAt)}
       </>
     );
   return (

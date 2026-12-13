@@ -5,6 +5,8 @@ import { useManager } from '../../layout/ManagerContext'
 import { getRolePermissions, saveRolePermissions } from '../../../../api/accounts'
 import { apiError } from '../KhoaHoc/data'
 import { FUNCTIONS, ROLES, accountStore, loadAccounts } from './data'
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 const COLS = ['Xem', 'Thêm', 'Sửa', 'Xóa']
 const NEXT = { 0: 2, 2: 1, 1: 0 } // chu kỳ: không → được phép → có điều kiện → không
@@ -24,6 +26,8 @@ function cloneMatrix(matrix) {
 
 // Figma 18.6 (Lecturer) + 18.7 (Teaching Assistant) — ma trận quyền theo vai trò
 export default function MaTranQuyen() {
+  const { t: uiT } = useUiLanguage()
+
   const { notify } = useManager()
   const accounts = accountStore.use()
   const [role, setRole] = useState('Lecturer')
@@ -49,13 +53,13 @@ export default function MaTranQuyen() {
 
   if (loadError && !matrix) {
     return (
-      <Notice tone="red" title="Chưa tải được ma trận phân quyền">
-        <p role="alert">{loadError}</p>
-        <Btn size="sm" onClick={fetchMatrix}>Thử lại</Btn>
+      <Notice tone="red" title={uiT("Chưa tải được ma trận phân quyền")}>
+        <p role="alert">{uiT(loadError)}</p>
+        <Btn size="sm" onClick={fetchMatrix}>{uiT("Thử lại")}</Btn>
       </Notice>
     )
   }
-  if (!matrix) return <p className="u-faint" role="status">Đang tải ma trận phân quyền…</p>
+  if (!matrix) return <p className="u-faint" role="status">{uiT("Đang tải ma trận phân quyền…")}</p>
 
   function togglePermission(rowIndex, columnIndex) {
     setMatrix((currentMatrix) => {
@@ -75,7 +79,7 @@ export default function MaTranQuyen() {
       await saveRolePermissions(role, { rows: defaults.rows.map(({ perms, note }) => ({ perms, note })) })
       const saved = await getRolePermissions(role)
       setMatrix((current) => ({ ...current, [role]: saved.rows }))
-      notify(`Đã khôi phục quyền mặc định của ${role}`)
+      notify(uiT("Đã khôi phục quyền mặc định của {0}", undefined, { 0: uiT(role) }))
     } catch (error) { notify(apiError(error)) }
   }
 
@@ -84,7 +88,7 @@ export default function MaTranQuyen() {
       await saveRolePermissions(role, { rows: rows.map(({ perms, note }) => ({ perms, note })) })
       const saved = await getRolePermissions(role)
       setMatrix((current) => ({ ...current, [role]: saved.rows }))
-      notify(`Đã lưu phân quyền cho vai trò ${role}`)
+      notify(uiT("Đã lưu phân quyền cho vai trò {0}", undefined, { 0: uiT(role) }))
     } catch (error) { notify(apiError(error)) }
   }
 
@@ -93,22 +97,22 @@ export default function MaTranQuyen() {
       <div className="u-toolbar">
         <div className="pq-roles">
           <Pills items={ROLES.map((r) => ({ value: r, label: r }))} value={role} onChange={setRole} />
-          <span className="u-faint" style={{ fontSize: 11.5 }}>Áp dụng cho {accounts.filter((a) => a.role === role).length} tài khoản</span>
+          <span className="u-faint" style={{ fontSize: 11.5 }}>{uiT("Áp dụng cho")}{' '}{accounts.filter((a) => a.role === role).length}{' '}{uiT("tài khoản")}</span>
         </div>
         <span className="u-grow" />
-        <Btn variant="ghost" size="md" onClick={restoreDefaults}>Khôi phục mặc định</Btn>
-        <Btn size="md" onClick={savePermissions}>Lưu thay đổi</Btn>
+        <Btn variant="ghost" size="md" onClick={restoreDefaults}>{uiT("Khôi phục mặc định")}</Btn>
+        <Btn size="md" onClick={savePermissions}>{uiT("Lưu thay đổi")}</Btn>
       </div>
 
       <Card>
         <div className="u-table-wrap">
           <table className="u-table pq-matrix">
             <colgroup><col style={{ width: '24%' }} />{COLS.map((c) => <col key={c} style={{ width: '9%' }} />)}<col /></colgroup>
-            <thead><tr><th>Chức năng</th>{COLS.map((c) => <th key={c}>{c}</th>)}<th>Ghi chú</th></tr></thead>
+            <thead><tr><th>{uiT("Chức năng")}</th>{COLS.map((c) => <th key={c}>{uiT(c)}</th>)}<th>{uiT("Ghi chú")}</th></tr></thead>
             <tbody>
               {FUNCTIONS.map((fn, ri) => (
                 <tr key={fn}>
-                  <td>{fn}</td>
+                  <td>{uiT(fn)}</td>
                   {rows[ri].perms.map((permission, columnIndex) => {
                     const state = PERMISSION_STATES[permission]
                     return (
@@ -116,7 +120,7 @@ export default function MaTranQuyen() {
                         <button
                           type="button"
                           className={state.className}
-                          aria-label={`${fn} – ${COLS[columnIndex]}: ${state.label}`}
+                          aria-label={`${uiT(fn)} – ${uiT(COLS[columnIndex])}: ${uiT(state.label)}`}
                           onClick={() => togglePermission(ri, columnIndex)}
                         >
                           {permission === 2 && <Check size={13} strokeWidth={3} />}
@@ -125,7 +129,7 @@ export default function MaTranQuyen() {
                       </td>
                     )
                   })}
-                  <td>{rows[ri].note}</td>
+                  <td>{uiT(rows[ri].note)}</td>
                 </tr>
               ))}
             </tbody>
@@ -133,9 +137,9 @@ export default function MaTranQuyen() {
         </div>
       </Card>
       <div className="pq-legend">
-        <span><i className="pq-box is-on"><Check size={11} strokeWidth={3} /></i>Được phép</span>
-        <span><i className="pq-box is-cond"><Minus size={11} strokeWidth={3} /></i>Có điều kiện (xem ghi chú)</span>
-        <span><i className="pq-box" />Không được phép</span>
+        <span><i className="pq-box is-on"><Check size={11} strokeWidth={3} /></i>{uiT("Được phép")}</span>
+        <span><i className="pq-box is-cond"><Minus size={11} strokeWidth={3} /></i>{uiT("Có điều kiện (xem ghi chú)")}</span>
+        <span><i className="pq-box" />{uiT("Không được phép")}</span>
       </div>
     </>
   )

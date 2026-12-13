@@ -32,6 +32,11 @@ class LoginResponseSchema(Schema):
     user = fields.Nested(UserSchema)
 
 
+class PasswordChangeResponseSchema(Schema):
+    access_token = fields.String(required=True)
+    token_type = fields.String()
+
+
 class CurrentUserSchema(UserSchema):
     address = fields.String(allow_none=True)
     avatar_url = fields.String(allow_none=True)

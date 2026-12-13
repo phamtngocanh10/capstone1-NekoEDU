@@ -16,6 +16,9 @@ import {
   useDuLieu,
 } from "../dungchung/dungchung";
 import { TaiDanhSach, xuatExcel } from "../lophoc/taidanhsach";
+import { GRADE_HEADERS, readGradeFile } from './importGradeFile';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 const GRADE_STATUS = {
   draft: { tone: "gray", label: "Bản nháp", action: "Tiếp tục nhập" },
@@ -56,6 +59,8 @@ function moveScoreFocus(event) {
 }
 
 export default function BangDiem() {
+  const { t: uiT } = useUiLanguage()
+
   const classes = useLopGiangDay();
   const [params, setParams] = useSearchParams();
   const classId = params.get("classId") || classes[0]?.id || "";
@@ -97,61 +102,55 @@ export default function BangDiem() {
     return (
       <div className="u-page lc-page">
         <Card>
-          <p className="lc-empty">Bạn hiện chưa được phân công lớp học nào nên chưa có bảng điểm để hiển thị.</p>
+          <p className="lc-empty">{uiT("Bạn hiện chưa được phân công lớp học nào nên chưa có bảng điểm để hiển thị.")}</p>
         </Card>
       </div>
     );
   }
-  if (!selectedClass) return <DangTai error="Không tìm thấy lớp học." />;
+  if (!selectedClass) return <DangTai error={uiT("Không tìm thấy lớp học.")} />;
   const query = new URLSearchParams({ classId, test }).toString();
   return (
     <div className="u-page lc-page">
       <Card>
-        <h3>{selectedClass.canEdit === false ? 'Bảng điểm của lớp' : 'Nhập điểm mới'}</h3>
-        <p className="u-muted lc-section-title">
-          Chọn lớp và bài kiểm tra, sau đó chọn cách nhập điểm phù hợp
-        </p>
+        <h3>{selectedClass.canEdit === false ? uiT("Bảng điểm của lớp") : uiT("Nhập điểm mới")}</h3>
+        <p className="u-muted lc-section-title">{uiT("Chọn lớp và bài kiểm tra, sau đó chọn cách nhập điểm phù hợp")}</p>
         <div className="lc-toolbar">
           <ChonLop value={classId} onChange={handleClassChange} />
           <select
             className="lc-select"
-            aria-label="Bài kiểm tra"
+            aria-label={uiT("Bài kiểm tra")}
             value={test}
             onChange={handleTestChange}
           >
             {BAI_KIEM_TRA.map((testName) => (
-              <option key={testName}>{testName}</option>
+              <option key={testName} value={testName}>{uiT(testName)}</option>
             ))}
           </select>
         </div>
-        {selectedClass.canEdit === false && <p className="lc-info">Bạn có thể xem bảng điểm. Giảng viên phụ trách lớp xác nhận và công bố điểm.</p>}
+        {selectedClass.canEdit === false && <p className="lc-info">{uiT("Bạn có thể xem bảng điểm. Giảng viên phụ trách lớp xác nhận và công bố điểm.")}</p>}
         <div className="lc-grid lc-grid--three lc-methods">
           <div className="lc-method">
             <FileSpreadsheet size={25} />
-            <h3>Nhập trực tiếp</h3>
-            <p>Nhập điểm từng học viên trên bảng, điểm Tổng tự tính</p>
-            <Btn to={`/lecturer/bangdiem/${selectedClass.canEdit === false ? 'xem' : 'nhap'}?${query}`}>{selectedClass.canEdit === false ? 'Xem bảng điểm' : 'Nhập điểm'}</Btn>
+            <h3>{uiT("Nhập trực tiếp")}</h3>
+            <p>{uiT("Nhập điểm từng học viên trên bảng, điểm Tổng tự tính")}</p>
+            <Btn to={`/lecturer/bangdiem/${selectedClass.canEdit === false ? 'xem' : 'nhap'}?${query}`}>{selectedClass.canEdit === false ? uiT("Xem bảng điểm") : uiT("Nhập điểm")}</Btn>
           </div>
           <div className="lc-method">
             <Upload size={25} />
-            <h3>Tải file Excel lên</h3>
-            <p>Dùng file .xlsx theo mẫu, kiểm tra lỗi trước khi nhập</p>
-            <Btn variant="soft" disabled={selectedClass.canEdit === false} onClick={() => setUploadOpen(true)}>
-              Chọn file
-            </Btn>
+            <h3>{uiT("Tải file Excel lên")}</h3>
+            <p>{uiT("Dùng file .xlsx theo mẫu, kiểm tra lỗi trước khi nhập")}</p>
+            <Btn variant="soft" disabled={selectedClass.canEdit === false} onClick={() => setUploadOpen(true)}>{uiT("Chọn file")}</Btn>
           </div>
           <div className="lc-method">
             <Download size={25} />
-            <h3>Tải danh sách / mẫu</h3>
-            <p>Tải danh sách hoặc mẫu điền sẵn tên học viên</p>
-            <Btn variant="soft" onClick={() => setExportOpen(true)}>
-              Tải xuống
-            </Btn>
+            <h3>{uiT("Tải danh sách / mẫu")}</h3>
+            <p>{uiT("Tải danh sách hoặc mẫu điền sẵn tên học viên")}</p>
+            <Btn variant="soft" onClick={() => setExportOpen(true)}>{uiT("Tải xuống")}</Btn>
           </div>
         </div>
       </Card>
       <Card>
-        <h3 className="lc-section-title">Trạng thái bảng điểm theo lớp</h3>
+        <h3 className="lc-section-title">{uiT("Trạng thái bảng điểm theo lớp")}</h3>
         {!gradesRequest.data ? (
           <DangTai error={gradesRequest.error} retry={gradesRequest.reload} />
         ) : (
@@ -172,12 +171,12 @@ export default function BangDiem() {
               return (
                 <tr key={classItem.id}>
                   <td><strong>{classItem.name}</strong></td>
-                  <td>{test}</td>
+                  <td>{uiT(test)}</td>
                   <td>{countCompletedRows(grade.rows)}/{grade.rows.length}</td>
-                  <td><Chip tone={status?.tone}>{status?.label}</Chip></td>
+                  <td><Chip tone={status?.tone}>{uiT(status?.label)}</Chip></td>
                   <td>
                     <Btn variant="soft" to={`/lecturer/bangdiem/${page}?${query}`}>
-                      {classItem.canEdit === false ? 'Xem bảng điểm' : status?.action ?? "Tiếp tục nhập"}
+                      {classItem.canEdit === false ? uiT("Xem bảng điểm") : uiT(status?.action ?? 'Tiếp tục nhập')}
                     </Btn>
                   </td>
                 </tr>
@@ -185,9 +184,7 @@ export default function BangDiem() {
             })}
           </BangDuLieu>
         )}
-        <p className="lc-info">
-          Điểm được công bố sau khi giảng viên kiểm tra và xác nhận bảng điểm.
-        </p>
+        <p className="lc-info">{uiT("Điểm được công bố sau khi giảng viên kiểm tra và xác nhận bảng điểm.")}</p>
       </Card>
       {exportOpen &&
         (rosterRequest.data ? (
@@ -197,7 +194,7 @@ export default function BangDiem() {
             onClose={() => setExportOpen(false)}
           />
         ) : (
-          <Dialog title="Tải danh sách" onClose={() => setExportOpen(false)}>
+          <Dialog title={uiT("Tải danh sách")} onClose={() => setExportOpen(false)}>
             <DangTai error={rosterRequest.error} retry={rosterRequest.reload} />
           </Dialog>
         ))}
@@ -214,14 +211,16 @@ export default function BangDiem() {
 }
 
 export function NhapDiem({ readonly = false }) {
+  const { t: uiT } = useUiLanguage()
+
   const classes = useLopGiangDay();
   const [params] = useSearchParams();
   const classId = params.get("classId") || classes[0]?.id || "";
   const test = params.get("test") || BAI_KIEM_TRA[0];
   const selectedClass = classes.find((classItem) => classItem.id === classId);
   useTieuDeTrang(
-    readonly ? "Bảng điểm đã công bố" : "Nhập điểm trực tiếp",
-    `${selectedClass?.name ?? ""} · ${test} · Thang điểm 0–10.0`,
+    readonly ? uiT("Bảng điểm đã công bố") : uiT("Nhập điểm trực tiếp"),
+    uiT("{0} · {1} · Thang điểm 0–10.0", undefined, { "0": selectedClass?.name ?? "", "1": test }),
   );
   const dataRequest = useDuLieu(
     async () => {
@@ -340,7 +339,7 @@ export function NhapDiem({ readonly = false }) {
     dataRequest.reload();
   }
 
-  if (!selectedClass) return <DangTai error="Không tìm thấy lớp học." />;
+  if (!selectedClass) return <DangTai error={uiT("Không tìm thấy lớp học.")} />;
   if (!dataRequest.data || !grade) {
     return <DangTai error={dataRequest.error} retry={dataRequest.reload} />;
   }
@@ -386,15 +385,15 @@ export function NhapDiem({ readonly = false }) {
             <td>
               <strong>{average ?? "—"}</strong>
             </td>
-            <td>{getRank(average)}</td>
+            <td>{uiT(getRank(average))}</td>
             <td>
               {readOnly ? (
                 row.note || "—"
               ) : (
                 <input
                   className="lc-input"
-                  aria-label={`Ghi chú ${student?.name}`}
-                  placeholder="Thêm ghi chú…"
+                  aria-label={uiT("Ghi chú {0}", undefined, { "0": student?.name })}
+                  placeholder={uiT("Thêm ghi chú…")}
                   value={row.note}
                   onChange={(event) =>
                     updateStudent(row.studentId, { note: event.target.value })
@@ -409,77 +408,57 @@ export function NhapDiem({ readonly = false }) {
   );
   return (
     <div className="u-page lc-page">
-      <BackLink to="/lecturer/bangdiem">Bảng điểm</BackLink>
+      <BackLink to="/lecturer/bangdiem">{uiT("Bảng điểm")}</BackLink>
       <div className="lc-toolbar">
         <div className="u-grow">
           <h2>
-            {selectedClass.name} — {test}
+            {selectedClass.name} — {uiT(test)}
           </h2>
-          <p className="u-muted">{saveMessage}</p>
+          <p className="u-muted">{uiT(saveMessage)}</p>
         </div>
         {!isReadOnly && (
           <>
-            <Btn variant="soft" onClick={() => setExportOpen(true)}>
-              Tải mẫu / danh sách
-            </Btn>
-            <Btn variant="soft" onClick={() => setUploadOpen(true)}>
-              Tải file Excel lên
-            </Btn>
+            <Btn variant="soft" onClick={() => setExportOpen(true)}>{uiT("Tải mẫu / danh sách")}</Btn>
+            <Btn variant="soft" onClick={() => setUploadOpen(true)}>{uiT("Tải file Excel lên")}</Btn>
           </>
         )}
-        <Btn variant="soft" onClick={() => window.print()}>
-          In / Lưu PDF
-        </Btn>
+        <Btn variant="soft" onClick={() => window.print()}>{uiT("In / Lưu PDF")}</Btn>
       </div>
-      <LoiDuLieu>{error}</LoiDuLieu>
+      <LoiDuLieu>{uiT(error)}</LoiDuLieu>
       <p className="lc-info">
         {isReadOnly
-          ? grade.status === 'published' ? "Đã công bố — bảng điểm không thể sửa." : "Đã xác nhận — đang chờ giờ công bố."
-          : "Nhập 0–10.0 (bước 0.5) cho từng kỹ năng. Điểm Tổng tự tính. Tự lưu sau 30 giây ngừng nhập."}{" "}
-        · Đã nhập{" "}
+          ? grade.status === 'published' ? uiT("Đã công bố — bảng điểm không thể sửa.") : uiT("Đã xác nhận — đang chờ giờ công bố.")
+          : uiT("Nhập 0–10.0 (bước 0.5) cho từng kỹ năng. Điểm Tổng tự tính. Tự lưu sau 30 giây ngừng nhập.")}{" "}{uiT("· Đã nhập")}{" "}
         {countCompletedRows(grade.rows)}/{roster.length}
       </p>
       <Card pad={false}>{renderScoreTable(isReadOnly)}</Card>
       {!isReadOnly && (
         <div className="lc-toolbar lc-bottom-actions">
-          <span className="u-grow u-muted">Chưa công bố cho học viên</span>
+          <span className="u-grow u-muted">{uiT("Chưa công bố cho học viên")}</span>
           <Btn
             variant="ghost"
             to="/lecturer/bangdiem"
             onClick={handleCancel}
-          >
-            Hủy
-          </Btn>
-          <Btn variant="soft" disabled={isSaving} onClick={() => saveGrades()}>
-            Lưu nháp
-          </Btn>
-          <Btn disabled={isSaving} onClick={handleReview}>
-            Xem lại & Xác nhận
-          </Btn>
+          >{uiT("Hủy")}</Btn>
+          <Btn variant="soft" disabled={isSaving} onClick={() => saveGrades()}>{uiT("Lưu nháp")}</Btn>
+          <Btn disabled={isSaving} onClick={handleReview}>{uiT("Xem lại & Xác nhận")}</Btn>
         </div>
       )}
       {reviewOpen && (
         <Dialog
           size="xl"
-          title={`Xác nhận bảng điểm — ${selectedClass.name}`}
+          title={uiT("Xác nhận bảng điểm — {0}", undefined, { "0": selectedClass.name })}
           subtitle={test}
           onClose={() => setReviewOpen(false)}
         >
           <div className="lc-dialog-body">
             {renderScoreTable(true)}
-            <LoiDuLieu>{error}</LoiDuLieu>
-            <p className="lc-info">
-              Sau khi xác nhận, bảng điểm được công bố và chuyển sang chế độ chỉ
-              đọc.
-            </p>
+            <LoiDuLieu>{uiT(error)}</LoiDuLieu>
+            <p className="lc-info">{uiT("Sau khi xác nhận, bảng điểm được công bố và chuyển sang chế độ chỉ đọc.")}</p>
           </div>
           <div className="lc-dialog-footer">
-            <Btn variant="ghost" onClick={() => setReviewOpen(false)}>
-              Hủy
-            </Btn>
-            <Btn disabled={isSaving} onClick={() => saveGrades("published")}>
-              Xác nhận bảng điểm
-            </Btn>
+            <Btn variant="ghost" onClick={() => setReviewOpen(false)}>{uiT("Hủy")}</Btn>
+            <Btn disabled={isSaving} onClick={() => saveGrades("published")}>{uiT("Xác nhận bảng điểm")}</Btn>
           </div>
         </Dialog>
       )}
@@ -503,6 +482,8 @@ export function NhapDiem({ readonly = false }) {
 }
 
 export function TaiFileDiem({ classId, test, onClose, onDone }) {
+  const { t: uiT } = useUiLanguage()
+
   const classes = useLopGiangDay();
   const selectedClass = classes.find((classItem) => classItem.id === classId);
   const dataRequest = useDuLieu(
@@ -532,65 +513,7 @@ export function TaiFileDiem({ classId, test, onClose, onDone }) {
       ) {
         throw new Error("Chọn tệp .xlsx tối đa 5 MB.");
       }
-      const { Workbook } = await import("exceljs");
-      const workbook = new Workbook();
-      await workbook.xlsx.load(await file.arrayBuffer());
-      const worksheet = workbook.getWorksheet("Bảng điểm") ?? workbook.worksheets[0];
-      if (!worksheet || worksheet.rowCount > 1000) {
-        throw new Error("Tệp rỗng hoặc vượt quá 1000 dòng.");
-      }
-
-      // Tìm cột theo tiêu đề để vẫn đọc đúng khi vị trí các cột thay đổi.
-      const header = worksheet.getRow(1).values;
-      const columnIndexes = ["Mã học viên", "Họ và tên", ...KY_NANG].map((label) =>
-        header.findIndex(
-          (value) => String(value).trim().toLowerCase() === label.toLowerCase(),
-        ),
-      );
-      if (columnIndexes.some((index) => index < 1)) {
-        throw new Error(
-          "Thiếu cột. Hãy tải mẫu từ hệ thống và giữ nguyên dòng tiêu đề.",
-        );
-      }
-
-      const [idColumn, nameColumn, ...scoreColumns] = columnIndexes;
-      const parsedRows = [];
-      const seenIds = new Set();
-      worksheet.eachRow((row, number) => {
-        if (number === 1) return;
-        const studentId = row.getCell(idColumn).text.trim();
-        if (
-          !studentId &&
-          scoreColumns.every((column) => row.getCell(column).value === null)
-        ) {
-          return;
-        }
-        const student = dataRequest.data.roster.find((student) => student.id === studentId);
-        const scores = scoreColumns.map((column) => {
-          const value = row.getCell(column).value;
-          if (value === null) return "";
-          if (typeof value === "number") return value;
-          return NaN;
-        });
-
-        let problem = "";
-        if (!student) problem = "Mã HV không có trong lớp";
-        else if (seenIds.has(studentId)) problem = "Trùng mã học viên";
-        else if (diemTrungBinh(scores) === null) {
-          problem = "Điểm phải từ 0 đến 10, bước 0.5";
-        }
-
-        seenIds.add(studentId);
-        parsedRows.push({
-          number,
-          studentId,
-          name: student?.name ?? row.getCell(nameColumn).text,
-          scores,
-          problem,
-        });
-      });
-      if (!parsedRows.length) throw new Error("Không có dòng dữ liệu trong tệp.");
-      setRows(parsedRows);
+      setRows(await readGradeFile(await file.arrayBuffer(), dataRequest.data.roster));
     } catch (err) {
       setError(err.message || "Không đọc được tệp Excel.");
     } finally {
@@ -644,10 +567,20 @@ export function TaiFileDiem({ classId, test, onClose, onDone }) {
     }
   }
 
+  async function downloadTemplate() {
+    setIsProcessing(true);
+    setError('');
+    try {
+      await xuatExcel(`Mau-diem-${selectedClass?.name || classId}`, GRADE_HEADERS,
+        dataRequest.data.roster.map(student => [student.code || student.id, student.name, '', '', '', '']));
+    } catch (err) { setError(err.message); }
+    finally { setIsProcessing(false); }
+  }
+
   return (
     <Dialog
       size="xl"
-      title="Tải file điểm lên"
+      title={uiT("Tải file điểm lên")}
       subtitle={`${selectedClass?.name} · ${test}`}
       onClose={onClose}
     >
@@ -656,20 +589,19 @@ export function TaiFileDiem({ classId, test, onClose, onDone }) {
           <DangTai error={dataRequest.error} retry={dataRequest.reload} />
         ) : (
           <>
-            <label className="lc-upload-link">
-              Chọn hoặc kéo thả file .xlsx (tối đa 5 MB)
-              <input
+            <label className="lc-upload-link">{uiT("Chọn file bảng điểm .xlsx (tối đa 5 MB)")}<input
                 type="file"
                 accept=".xlsx"
                 disabled={isProcessing}
-                onChange={(event) => parseExcelFile(event.target.files[0])}
+                onChange={(event) => { const file = event.target.files[0]; event.target.value = ''; parseExcelFile(file); }}
               />
               {fileName && <strong>{fileName}</strong>}
             </label>
+            <p className="lc-info">{uiT("File cần các cột Mã học viên, Họ và tên, Nghe, Đọc, Nói, Viết. File test case không phải file điểm.")}</p>
+            <Btn variant="soft" icon={Download} disabled={isProcessing} onClick={downloadTemplate}>{uiT("Tải mẫu điểm lớp này")}</Btn>
             {rows.length > 0 && (
               <>
-                <p className="lc-info">
-                  Đọc được {rows.length} dòng · Hợp lệ {validRows.length} · Lỗi{" "}
+                <p className="lc-info">{uiT("Đọc được")}{' '}{rows.length}{' '}{uiT("dòng · Hợp lệ")}{' '}{validRows.length}{' '}{uiT("· Lỗi")}{" "}
                   {rows.length - validRows.length}
                 </p>
                 <BangDuLieu
@@ -679,12 +611,12 @@ export function TaiFileDiem({ classId, test, onClose, onDone }) {
                     <tr key={row.number}>
                       <td>{row.number}</td>
                       <td>{row.studentId}</td>
-                      <td>{row.name}</td>
+                      <td translate="no">{row.name}</td>
                       {row.scores.map((score, skillIndex) => (
-                        <td key={skillIndex}>{Number.isNaN(score) ? "Không hợp lệ" : score}</td>
+                        <td key={skillIndex}>{Number.isNaN(score) ? uiT("Không hợp lệ") : score}</td>
                       ))}
                       <td className={row.problem ? "lc-error-text" : ""}>
-                        {row.problem || "Hợp lệ"}
+                        {row.problem || uiT("Hợp lệ")}
                       </td>
                     </tr>
                   ))}
@@ -694,32 +626,24 @@ export function TaiFileDiem({ classId, test, onClose, onDone }) {
                     type="checkbox"
                     checked={overwriteExisting}
                     onChange={(event) => setOverwriteExisting(event.target.checked)}
-                  />
-                  Ghi đè điểm đã nhập trước đó
-                </label>
+                  />{uiT("Ghi đè điểm đã nhập trước đó")}</label>
                 <label className="lc-check">
                   <input
                     type="checkbox"
                     checked={skipErrors}
                     onChange={(event) => setSkipErrors(event.target.checked)}
-                  />
-                  Bỏ qua dòng lỗi, chỉ nhập dòng hợp lệ
-                </label>
-                <Btn variant="soft" onClick={downloadErrors}>
-                  Tải file lỗi (.xlsx)
-                </Btn>
+                  />{uiT("Bỏ qua dòng lỗi, chỉ nhập dòng hợp lệ")}</label>
+                <Btn variant="soft" onClick={downloadErrors}>{uiT("Tải file lỗi (.xlsx)")}</Btn>
               </>
             )}
           </>
         )}
-        <LoiDuLieu>{error}</LoiDuLieu>
+        <LoiDuLieu>{uiT(error)}</LoiDuLieu>
       </div>
       <div className="lc-dialog-footer">
-        <Btn variant="ghost" onClick={onClose}>
-          Hủy
-        </Btn>
+        <Btn variant="ghost" onClick={onClose}>{uiT("Hủy")}</Btn>
         <Btn disabled={importDisabled} onClick={importScores}>
-          {isProcessing ? "Đang xử lý…" : `Nhập ${validRows.length} dòng hợp lệ`}
+          {isProcessing ? uiT("Đang xử lý…") : uiT("Nhập {0} dòng hợp lệ", undefined, { "0": validRows.length })}
         </Btn>
       </div>
     </Dialog>

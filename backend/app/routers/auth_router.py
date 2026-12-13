@@ -7,6 +7,7 @@ from app.controllers import auth_controller
 from app.middlewares.auth import auth_required
 from app.schemas.auth_schema import (
     ChangePasswordSchema,
+    PasswordChangeResponseSchema,
     CurrentUserSchema,
     LoginResponseSchema,
     LoginSchema,
@@ -56,7 +57,7 @@ def logout():
 @router.route("/password", methods=["PATCH"])
 @auth_required()
 @router.arguments(ChangePasswordSchema)
-@router.response(204)
+@router.response(200, PasswordChangeResponseSchema)
 @router.alt_response(400, schema=ErrorSchema, description="Mật khẩu hiện tại sai hoặc mật khẩu mới không hợp lệ")
 def change_password(payload):
     """Đổi mật khẩu của tài khoản hiện tại"""

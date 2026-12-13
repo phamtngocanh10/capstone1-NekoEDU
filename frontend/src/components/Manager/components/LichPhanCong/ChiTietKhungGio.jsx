@@ -6,6 +6,8 @@ import { usePageHeader, useManager } from '../../layout/ManagerContext'
 import { MOCK_TODAY, SLOTS, TODAY_ISO, dayInfo, parseIso, periodOf } from './data'
 import { cancelClass, useSchedule } from './store'
 import CancelClassModal from './CancelClassModal'
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 function timeToMinutes(time) {
   const [hours, minutes] = time.split(':').map(Number)
@@ -26,12 +28,14 @@ const STATUS = { upcoming: ['blue', 'Sắp diễn ra', 'Chưa điểm danh'], at
 
 // Figma 11.2 — Chi tiết khung giờ trong ngày
 export default function ChiTietKhungGio() {
+  const { t: uiT } = useUiLanguage()
+
   const { date } = useParams()
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const { notify } = useManager()
   const [target, setTarget] = useState(null)
-  usePageHeader('Chi tiết khung giờ', 'Các lớp học trong khung giờ của ngày đã chọn')
+  usePageHeader(uiT("Chi tiết khung giờ"), uiT("Các lớp học trong khung giờ của ngày đã chọn"))
 
   const selectedDate = /^\d{4}-\d{2}-\d{2}$/.test(date ?? '') ? parseIso(date) : MOCK_TODAY
   const lessonsOf = useSchedule(selectedDate)
@@ -57,18 +61,18 @@ export default function ChiTietKhungGio() {
 
   return (
     <div className="u-page">
-      <BackLink to="/lichphancong">Lịch &amp; Phân công</BackLink>
+      <BackLink to="/lichphancong">{uiT("Lịch & Phân công")}</BackLink>
 
       <Card className="slot-head">
         <div className="u-grow">
-          <h2>{day.long}, {day.date}/{day.iso.slice(0, 4)}</h2>
-          {day.iso === TODAY_ISO && <Chip tone="blue">Hôm nay</Chip>}
-          <p>Khung giờ {start} – {end} · {periodOf(slot).toLowerCase().replace(/^b/, 'B')} · {lessons.length} lớp · {rooms} phòng</p>
+          <h2>{uiT(day.long)}, {day.date}/{day.iso.slice(0, 4)}</h2>
+          {day.iso === TODAY_ISO && <Chip tone="blue">{uiT("Hôm nay")}</Chip>}
+          <p>{uiT("Khung giờ")}{' '}{start} – {end} · {uiT(periodOf(slot).toLowerCase().replace(/^b/, 'B'))} · {lessons.length}{' '}{uiT("lớp ·")}{' '}{rooms}{' '}{uiT("phòng")}</p>
         </div>
         <div className="u-row">
-          <Chip tone="green" size="lg">{count('attended')} đã điểm danh</Chip>
-          <Chip tone="blue" size="lg">{count('upcoming')} sắp diễn ra</Chip>
-          <Chip tone="red" size="lg">{count('cancelled')} đã hủy lớp</Chip>
+          <Chip tone="green" size="lg">{count('attended')}{' '}{uiT("đã điểm danh")}</Chip>
+          <Chip tone="blue" size="lg">{count('upcoming')}{' '}{uiT("sắp diễn ra")}</Chip>
+          <Chip tone="red" size="lg">{count('cancelled')}{' '}{uiT("đã hủy lớp")}</Chip>
         </div>
       </Card>
 
@@ -79,12 +83,12 @@ export default function ChiTietKhungGio() {
           ))}
         </div>
         <span className="u-grow" />
-        <Btn variant="ghost" size="md" onClick={() => navigate('/lichphancong')}>‹ {day.key} · {day.date}</Btn>
+        <Btn variant="ghost" size="md" onClick={() => navigate('/lichphancong')}>‹ {uiT(day.key)} · {day.date}</Btn>
       </div>
 
       {lessons.length > 0 && (
         <Card>
-          <CardTitle>Dòng thời gian · {start} – {end}</CardTitle>
+          <CardTitle>{uiT("Dòng thời gian ·")}{' '}{start} – {end}</CardTitle>
           <div className="tl">
             <div className="tl__axis">{ticks.map((t) => <span key={t}>{t}</span>)}</div>
             {lessons.map((lesson) => {
@@ -101,8 +105,8 @@ export default function ChiTietKhungGio() {
         </Card>
       )}
 
-      <h3 className="u-card__title">Danh sách lớp trong khung giờ ({lessons.length})</h3>
-      {lessons.length === 0 && <Card className="u-faint">Khung giờ này đang trống.</Card>}
+      <h3 className="u-card__title">{uiT("Danh sách lớp trong khung giờ (")}{lessons.length})</h3>
+      {lessons.length === 0 && <Card className="u-faint">{uiT("Khung giờ này đang trống.")}</Card>}
       {lessons.map((lesson) => {
         const [tone, label, sub] = STATUS[lesson.status]
         return (
@@ -110,20 +114,20 @@ export default function ChiTietKhungGio() {
             <div>
               <div className="slot-card__time">{lesson.time ?? slot}</div>
               <h4>{lesson.name}</h4>
-              <small>{lesson.room} · GV {lesson.teacher}</small>
+              <small>{lesson.room} · {uiT('Giảng viên')} {lesson.teacher}</small>
             </div>
-            <div><span className="lbl">Sĩ số</span><div className="val">{lesson.students} học viên</div></div>
-            <div><span className="lbl">Trợ giảng</span><div className="val">{lesson.assistant}</div></div>
+            <div><span className="lbl">{uiT("Sĩ số")}</span><div className="val">{lesson.students}{' '}{uiT("học viên")}</div></div>
+            <div><span className="lbl">{uiT("Trợ giảng")}</span><div className="val">{lesson.assistant}</div></div>
             <div className="slot-card__status">
-              <Chip tone={tone}>{label}</Chip>
+              <Chip tone={tone}>{uiT(label)}</Chip>
               <small>{lesson.status === 'attended' ? (lesson.attNote ?? `Có mặt ${lesson.att}`) : sub ?? lesson.reason}</small>
             </div>
             <div className="slot-card__actions" onClick={(e) => e.stopPropagation()}>
-              {lesson.status === 'attended' && <Btn variant="soft" onClick={() => navigate(`/lichphancong/diemdanh/${encodeURIComponent(lesson.id)}`)}>Xem điểm danh</Btn>}
+              {lesson.status === 'attended' && <Btn variant="soft" onClick={() => navigate(`/lichphancong/diemdanh/${encodeURIComponent(lesson.id)}`)}>{uiT("Xem điểm danh")}</Btn>}
               {lesson.status === 'upcoming' && (
                 <>
-                  <Btn onClick={() => navigate(`/lichphancong/diemdanh/${encodeURIComponent(lesson.id)}`)}>Điểm danh</Btn>
-                  <Btn variant="outline-danger" onClick={() => setTarget(lesson)}>Hủy lớp</Btn>
+                  <Btn onClick={() => navigate(`/lichphancong/diemdanh/${encodeURIComponent(lesson.id)}`)}>{uiT("Điểm danh")}</Btn>
+                  <Btn variant="outline-danger" onClick={() => setTarget(lesson)}>{uiT("Hủy lớp")}</Btn>
                 </>
               )}
             </div>

@@ -14,8 +14,12 @@ import {
 } from '../shared/tienIch';
 import DemoPaymentModal from './ThanhToanMau';
 import '../../styles/hoc-phi-thong-bao.css';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 export default function TuitionInvoices() {
+  const { t: uiT } = useUiLanguage()
+
   const { data, student, invoices } = useStudentParent();
   const [searchParams, setSearchParams] = useSearchParams();
   const [error, setError] = useState('');
@@ -59,7 +63,7 @@ export default function TuitionInvoices() {
       label: 'Kỳ học phí',
       render: (invoice) => (
         <Link className="sp-invoice-title" to={`/student/hocphi/${invoice.ma}`}>
-          {getInvoiceTitle(invoice)}
+          {uiT(getInvoiceTitle(invoice))}
           <small>{invoice.tieuDe}</small>
           <small>{getCourseName(data, invoice.maKhoa)}</small>
         </Link>
@@ -72,8 +76,8 @@ export default function TuitionInvoices() {
         const amounts = getInvoiceAmounts(invoice);
         return <div>
           <strong>{formatCurrency(amounts.total)}</strong><br />
-          <small>Đã đóng: {formatCurrency(amounts.paid)}</small><br />
-          <small>Còn phải đóng: {formatCurrency(amounts.remaining)}</small>
+          <small>{uiT("Đã đóng:")}{' '}{formatCurrency(amounts.paid)}</small><br />
+          <small>{uiT("Còn phải đóng:")}{' '}{formatCurrency(amounts.remaining)}</small>
         </div>;
       },
     },
@@ -85,7 +89,7 @@ export default function TuitionInvoices() {
     {
       key: 'phuongThuc',
       label: 'Phương thức',
-      render: (invoice) => (invoice.phuongThuc ? getPaymentMethodLabel(invoice.phuongThuc) : '—'),
+      render: (invoice) => (invoice.phuongThuc ? uiT(getPaymentMethodLabel(invoice.phuongThuc)) : '—'),
     },
     {
       key: 'trangThai',
@@ -97,13 +101,9 @@ export default function TuitionInvoices() {
       label: '',
       render: (invoice) =>
         getInvoiceAmounts(invoice).remaining > 0 && invoice.trangThai !== 'daThanhToan' ? (
-          <Btn size="xs" variant="soft" onClick={() => selectPaymentInvoice(invoice.ma)}>
-            Thanh toán
-          </Btn>
+          <Btn size="xs" variant="soft" onClick={() => selectPaymentInvoice(invoice.ma)}>{uiT("Thanh toán")}</Btn>
         ) : (
-          <Btn size="xs" variant="ghost" to={`/student/hocphi/${invoice.ma}`}>
-            Chi tiết
-          </Btn>
+          <Btn size="xs" variant="ghost" to={`/student/hocphi/${invoice.ma}`}>{uiT("Chi tiết")}</Btn>
         ),
     },
   ];
@@ -113,22 +113,17 @@ export default function TuitionInvoices() {
       {nextDueInvoice ? (
         <Card className="sp-fees-hero">
           <div>
-            <span className="sp-eyebrow">Học phí cần thanh toán</span>
-            <h2>{getInvoiceTitle(nextDueInvoice)} · {nextDueInvoice.tieuDe}</h2>
-            <div className="sp-muted">Còn phải đóng</div>
+            <span className="sp-eyebrow">{uiT("Học phí cần thanh toán")}</span>
+            <h2>{uiT(getInvoiceTitle(nextDueInvoice))} · {nextDueInvoice.tieuDe}</h2>
+            <div className="sp-muted">{uiT("Còn phải đóng")}</div>
             <strong className="sp-fees-amount">{formatCurrency(nextInvoiceAmounts.remaining)}</strong>
             <p>
-              {nextInvoiceAmounts.base !== null && nextInvoiceAmounts.discount > 0 && <>
-                Học phí gốc: {formatCurrency(nextInvoiceAmounts.base)} · Giảm trừ: {formatCurrency(nextInvoiceAmounts.discount)}<br />
-              </>}
-              Học phí: {formatCurrency(nextInvoiceAmounts.total)} · Đã đóng: {formatCurrency(nextInvoiceAmounts.paid)}<br />
-              Hạn thanh toán: {formatDate(nextDueInvoice.hanThanhToan)} ·{' '}
+              {nextInvoiceAmounts.base !== null && nextInvoiceAmounts.discount > 0 && <>{uiT("Học phí gốc:")}{' '}{formatCurrency(nextInvoiceAmounts.base)}{' '}{uiT("· Giảm trừ:")}{' '}{formatCurrency(nextInvoiceAmounts.discount)}<br />
+              </>}{uiT("Học phí:")}{' '}{formatCurrency(nextInvoiceAmounts.total)}{' '}{uiT("· Đã đóng:")}{' '}{formatCurrency(nextInvoiceAmounts.paid)}<br />{uiT("Hạn thanh toán:")}{' '}{formatDate(nextDueInvoice.hanThanhToan)} ·{' '}
               {getCourseName(data, nextDueInvoice.maKhoa)}
             </p>
           </div>
-          <Btn icon={CreditCard} onClick={() => selectPaymentInvoice(nextDueInvoice.ma)}>
-            Thanh toán ngay
-          </Btn>
+          <Btn icon={CreditCard} onClick={() => selectPaymentInvoice(nextDueInvoice.ma)}>{uiT("Thanh toán ngay")}</Btn>
         </Card>
       ) : (
         <Card className="sp-fees-hero sp-fees-hero--paid">
@@ -136,41 +131,39 @@ export default function TuitionInvoices() {
           <div>
             <h2>
               {invoices.length
-                ? 'Học phí đã được thanh toán đầy đủ'
-                : 'Chưa có khoản học phí cần thanh toán'}
+                ? uiT("Học phí đã được thanh toán đầy đủ")
+                : uiT("Chưa có khoản học phí cần thanh toán")}
             </h2>
-            <p>Bạn có thể xem các hóa đơn của {student.ten} bên dưới.</p>
+            <p>{uiT("Bạn có thể xem các hóa đơn của")}{' '}{student.ten}{' '}{uiT("bên dưới.")}</p>
           </div>
         </Card>
       )}
       <div className="sp-grid-3">
-        <MiniStat label="Tổng học phí đã đóng" value={formatCurrency(paidTotal)} />
-        <MiniStat label="Số kỳ đã đóng" value={`${paidInvoices.length}/${invoices.length} kỳ`} />
-        <MiniStat label="Học phí còn phải đóng" value={formatCurrency(outstandingTotal)} />
+        <MiniStat label={uiT("Tổng học phí đã đóng")} value={formatCurrency(paidTotal)} />
+        <MiniStat label={uiT("Số kỳ đã đóng")} value={uiT("{0}/{1} kỳ", undefined, { "0": paidInvoices.length, "1": invoices.length })} />
+        <MiniStat label={uiT("Học phí còn phải đóng")} value={formatCurrency(outstandingTotal)} />
       </div>
       {error && (
         <p className="sp-error" role="alert">
-          {error}
+          {uiT(error)}
         </p>
       )}
       <Card className="sp-invoice-history">
-        <SectionHeader title="Lịch sử hóa đơn" description={`Học phí của ${student.ten}`}>
+        <SectionHeader title={uiT("Lịch sử hóa đơn")} description={uiT("Học phí của {0}", undefined, { "0": student.ten })}>
           <Btn
             variant="ghost"
             size="sm"
             icon={Download}
             onClick={downloadAllInvoices}
             disabled={!invoices.length}
-          >
-            Tải tất cả
-          </Btn>
+          >{uiT("Tải tất cả")}</Btn>
         </SectionHeader>
         {invoices.length ? (
           <DataTable columns={columns} rows={invoices} rowKey="ma" />
         ) : (
           <EmptyState
-            title="Chưa có hóa đơn"
-            description="Hóa đơn học phí của học viên sẽ được hiển thị tại đây."
+            title={uiT("Chưa có hóa đơn")}
+            description={uiT("Hóa đơn học phí của học viên sẽ được hiển thị tại đây.")}
           />
         )}
       </Card>
@@ -179,12 +172,10 @@ export default function TuitionInvoices() {
           <ReceiptText size={18} />
           <span>
             {selectedInvoice
-              ? 'Hóa đơn này đã thanh toán.'
-              : 'Không tìm thấy hóa đơn thuộc học viên đang chọn.'}
+              ? uiT("Hóa đơn này đã thanh toán.")
+              : uiT("Không tìm thấy hóa đơn thuộc học viên đang chọn.")}
           </span>
-          <Btn size="xs" variant="ghost" onClick={() => selectPaymentInvoice(null)}>
-            Đóng
-          </Btn>
+          <Btn size="xs" variant="ghost" onClick={() => selectPaymentInvoice(null)}>{uiT("Đóng")}</Btn>
         </div>
       )}
       {selectedInvoice && selectedInvoice.trangThai !== 'daThanhToan' && getInvoiceAmounts(selectedInvoice).remaining > 0 && (

@@ -9,6 +9,8 @@ import { useManager } from '../../layout/ManagerContext'
 import { getDashboard } from '../../../../api/dashboard'
 import { operationError } from '../../../../api/finance'
 import DataSourceNotice from '../../../../common/DataSourceNotice'
+import { useLanguage as useUiLanguage, Translation as UiTranslation } from "../../../../i18n/LanguageContext";
+
 
 const RECENT_ICONS = { fee: CreditCard, upload: Upload, student: UserCheck, chat: MessageSquare }
 
@@ -22,11 +24,13 @@ const CLASS_COLUMNS = [
     key: 'done',
     label: 'Điểm danh',
     width: '22%',
-    render: (r) => <Chip tone={r.done ? 'green' : 'amber'}>{r.done ? 'Đã điểm danh' : 'Chưa điểm danh'}</Chip>,
+    render: (r) => <UiTranslation>{uiT => (<Chip tone={r.done ? 'green' : 'amber'}>{r.done ? uiT("Đã điểm danh") : uiT("Chưa điểm danh")}</Chip>)}</UiTranslation>,
   },
 ]
 
 export default function TongQuan() {
+  const { t: uiT } = useUiLanguage()
+
   const navigate = useNavigate()
   const { notify } = useManager()
   const [data, setData] = useState({ students: 0, classes: [], overdue: 0, overdueStudents: 0, requests: [], recent: [], alert: null })
@@ -39,47 +43,46 @@ export default function TongQuan() {
     <div className="u-page">
       <DataSourceNotice source={data.dataSource} asOf={data.dataAsOf} />
       <div className="u-grid u-grid--4">
-        <StatCard icon={UserCheck} label="Học viên đang học" value={data.students} deltaIcon={TrendingUp} />
-        <StatCard icon={CalendarDays} tone="blue" accent="blue" label="Lớp học hôm nay" value={`${TODAY_CLASSES.length} lớp`} />
+        <StatCard icon={UserCheck} label={uiT("Học viên đang học")} value={data.students} deltaIcon={TrendingUp} />
+        <StatCard icon={CalendarDays} tone="blue" accent="blue" label={uiT("Lớp học hôm nay")} value={uiT("{0} lớp", undefined, { "0": TODAY_CLASSES.length })} />
         <StatCard
           icon={TriangleAlert}
           tone="red"
           accent="red"
-          label="Học phí quá hạn"
+          label={uiT("Học phí quá hạn")}
           value={`${(data.overdue / 1000000).toFixed(1)}tr`}
-          delta={`${data.overdueStudents} hồ sơ`}
+          delta={uiT("{0} hồ sơ", undefined, { "0": data.overdueStudents })}
           deltaTone="red"
           deltaIcon={TrendingDown}
         />
-        <StatCard icon={ClipboardList} tone="amber" accent="amber" label="Đơn từ chờ duyệt" value={`${REQUESTS.length} đơn`} />
+        <StatCard icon={ClipboardList} tone="amber" accent="amber" label={uiT("Đơn từ chờ duyệt")} value={uiT("{0} đơn", undefined, { "0": REQUESTS.length })} />
       </div>
 
       <div className="dash-ai">
         <span className="dash-ai__icon"><Sparkles size={16} /></span>
         <div>
-          <strong>{data.alert?.title ?? 'Chưa có cảnh báo học phí'}</strong>
-          <small>{data.alert?.detail ?? 'Chưa có dữ liệu cảnh báo cần rà soát'}</small>
+          <strong>{uiT(data.alert?.title ?? 'Chưa có cảnh báo học phí')}</strong>
+          <small>{uiT(data.alert?.detail ?? 'Chưa có dữ liệu cảnh báo cần rà soát')}</small>
         </div>
-        <button type="button" className="u-link dash-ai__link" onClick={() => navigate('/hocphi/nguy-co')}>
-          Xem chi tiết <ChevronRight size={15} />
+        <button type="button" className="u-link dash-ai__link" onClick={() => navigate('/hocphi/nguy-co')}>{uiT("Xem chi tiết")}{' '}<ChevronRight size={15} />
         </button>
       </div>
 
       <div className="dash-cols">
         <Card>
-          <CardHead title="Lớp học hôm nay" action="Xem lịch đầy đủ" to="/lichphancong" />
+          <CardHead title={uiT("Lớp học hôm nay")} action={uiT("Xem lịch đầy đủ")} to="/lichphancong" />
           <DataTable columns={CLASS_COLUMNS} rows={TODAY_CLASSES} chevron={false} maxHeight={290} />
         </Card>
 
         <div className="dash-side">
           <Card>
             <CardHead
-              title="Đơn từ chờ duyệt"
-              action={REQUESTS.length > 0 && REQUESTS.every((r) => String(r.id).startsWith('payment-')) ? 'Xác nhận học phí' : 'Xem tất cả'}
+              title={uiT("Đơn từ chờ duyệt")}
+              action={REQUESTS.length > 0 && REQUESTS.every((r) => String(r.id).startsWith('payment-')) ? uiT("Xác nhận học phí") : uiT("Xem tất cả")}
               to={REQUESTS.length > 0 && REQUESTS.every((r) => String(r.id).startsWith('payment-')) ? '/hocphi/xac-nhan-thanh-toan' : '/dontu'}
             />
             <ul className="u-list u-scroll-y" style={{ maxHeight: 220 }}>
-              {!REQUESTS.length && <li className="u-faint">Chưa có đơn từ chờ duyệt.</li>}
+              {!REQUESTS.length && <li className="u-faint">{uiT("Chưa có đơn từ chờ duyệt.")}</li>}
               {REQUESTS.map((r) => {
                 const targetPath = String(r.id).startsWith('payment-') ? '/hocphi/xac-nhan-thanh-toan' : '/dontu'
                 return (
@@ -93,7 +96,7 @@ export default function TongQuan() {
                   >
                     <Avatar name={r.name} tone="soft" />
                     <strong className="u-grow">{r.name}</strong>
-                    <Chip tone={String(r.id).startsWith('payment-') ? 'amber' : 'green'}>{r.status}</Chip>
+                    <Chip tone={String(r.id).startsWith('payment-') ? 'amber' : 'green'}>{uiT(r.status)}</Chip>
                   </li>
                 )
               })}
@@ -101,9 +104,9 @@ export default function TongQuan() {
           </Card>
 
           <Card>
-            <CardHead title="Thông báo gần đây" />
+            <CardHead title={uiT("Thông báo gần đây")} />
             <ul className="u-list u-scroll-y" style={{ maxHeight: 260 }}>
-              {!RECENT.length && <li className="u-faint">Chưa có thông báo gần đây.</li>}
+              {!RECENT.length && <li className="u-faint">{uiT("Chưa có thông báo gần đây.")}</li>}
               {RECENT.map((n) => {
                 const Icon = RECENT_ICONS[n.icon]
                 return (

@@ -4,6 +4,8 @@ import { Btn, Dialog, SelectField, TextAreaField, TextField } from '../../../../
 import { assistantData } from '../../data/duLieuTroGiang';
 import { useAssistant } from '../../layout/NguCanhTroGiang';
 import { formatDateTime, getErrorMessage } from '../shared/DungChung';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 function inputDateTime(date) {
   if (!date) return '';
@@ -25,10 +27,19 @@ function inputDateTime(date) {
 const parseVietnamDateTime = (value) =>
   new Date(`${value.length === 16 ? `${value}:00` : value}+07:00`);
 
+function openDatePicker(event) {
+  const input = event.currentTarget.querySelector('input');
+  if (!input || input.disabled) return;
+  input.focus();
+  try { input.showPicker?.(); } catch { /* Keyboard entry remains available. */ }
+}
+
 export default function RequestGradingModal({ onClose, initialClassId = '', onSuccess }) {
+  const { t: uiT } = useUiLanguage()
+
   const { data, reloadData } = useAssistant();
   const [form, setForm] = useState({
-    classId: initialClassId,
+    classId: String(initialClassId),
     assessmentId: '',
     startAt: '',
     endAt: '',
@@ -40,12 +51,16 @@ export default function RequestGradingModal({ onClose, initialClassId = '', onSu
 
   const assessments = data.periods.filter(
     (assessment) =>
-      String(assessment.classId) === form.classId &&
-      assessment.status !== 'PUBLISHED' &&
-      new Date(assessment.closesAt) > new Date()
+      String(assessment.classId) === form.classId
   );
+  function unavailableReason(assessment) {
+    if (assessment.status !== 'DRAFT') return 'Đã khóa / công bố';
+    if (!assessment.opensAt || !assessment.closesAt) return 'Manager chưa thiết lập thời gian';
+    if (new Date(assessment.closesAt) <= new Date()) return 'Đã hết hạn nhập điểm';
+    return '';
+  }
   const selectedAssessment = assessments.find(
-    (assessment) => String(assessment.assessmentId) === form.assessmentId
+    (assessment) => String(assessment.assessmentId) === form.assessmentId && !unavailableReason(assessment)
   );
   const selectedClass = data.classes.find((classItem) => String(classItem.id) === form.classId);
 
@@ -124,54 +139,58 @@ export default function RequestGradingModal({ onClose, initialClassId = '', onSu
 
   return (
     <Dialog
-      title="Gửi yêu cầu nhập điểm"
-      subtitle="Đề nghị giảng viên mở quyền nhập điểm cho lớp được phân công"
+      title={uiT("Gửi yêu cầu nhập điểm")}
+      subtitle={uiT("Đề nghị giảng viên mở quyền nhập điểm cho lớp được phân công")}
       onClose={() => !submittingRef.current && onClose()}
       size="md"
     >
       <form onSubmit={submitRequest}>
         <fieldset className="u-form ta-request-form ta-request-fields" disabled={submitting}>
           <SelectField
-            label="Lớp"
+            label={uiT("Lớp")}
             required
             full
             value={form.classId}
-            placeholder="Chọn lớp được phân công"
+            placeholder={uiT("Chọn lớp được phân công")}
             options={data.classes.map((classItem) => ({
               value: String(classItem.id),
               label: classItem.name,
+              translate: false,
             }))}
             onChange={(event) => selectClass(event.target.value)}
           />
           <SelectField
-            label="Kỳ điểm"
+            label={uiT("Kỳ điểm")}
             required
             full
             value={form.assessmentId}
-            placeholder="Chọn kỳ điểm"
+            placeholder={uiT("Chọn kỳ điểm")}
             disabled={!form.classId}
             options={assessments.map((assessment) => ({
               value: String(assessment.assessmentId),
-              label: assessment.title,
+              label: `${assessment.title}${unavailableReason(assessment) ? ` — ${unavailableReason(assessment)}` : ''}`,
+              disabled: Boolean(unavailableReason(assessment)),
             }))}
             onChange={(event) => selectAssessment(event.target.value)}
           />
-          {form.classId && !assessments.length && (
-            <p className="ta-field-note" role="status">
-              Lớp này chưa có kỳ điểm có thể gửi yêu cầu. Vui lòng liên hệ giảng viên phụ trách.
-            </p>
+          {form.classId && !assessments.some(assessment => !unavailableReason(assessment)) && (
+            <p className="ta-field-note" role="status">{uiT("Chưa có kỳ điểm đang cho phép yêu cầu. Manager cần thiết lập thời gian ở mục Điểm số; giảng viên phụ trách cần tạo bài kiểm tra hoặc cấp quyền nhập điểm cho lớp. Ô ngày giờ sẽ mở sau khi bạn chọn được kỳ điểm hợp lệ.")}</p>
+          )}
+          {selectedClass && !selectedClass.assignmentId && (
+            <p className="ta-field-note" role="status">{uiT("Giảng viên cần xác nhận phân công bạn tại mục Trợ giảng của tôi trước khi bạn gửi yêu cầu nhập điểm.")}</p>
           )}
           <TextField
-            label="Giảng viên nhận yêu cầu"
+            label={uiT("Giảng viên nhận yêu cầu")}
             icon={UserRound}
             full
             readOnly
             value={selectedAssessment?.teacher || selectedClass?.teacher || ''}
-            placeholder="Tự động theo lớp và kỳ điểm"
+            placeholder={uiT("Tự động theo lớp và kỳ điểm")}
           />
           <TextField
-            label="Cần nhập từ"
+            label={uiT("Cần nhập từ")}
             type="datetime-local"
+            onControlClick={openDatePicker}
             icon={CalendarClock}
             required
             value={form.startAt}
@@ -181,8 +200,9 @@ export default function RequestGradingModal({ onClose, initialClassId = '', onSu
             max={inputDateTime(selectedAssessment?.closesAt)}
           />
           <TextField
-            label="Đến"
+            label={uiT("Đến")}
             type="datetime-local"
+            onControlClick={openDatePicker}
             icon={CalendarClock}
             required
             value={form.endAt}
@@ -192,32 +212,29 @@ export default function RequestGradingModal({ onClose, initialClassId = '', onSu
             max={inputDateTime(selectedAssessment?.closesAt)}
           />
           {selectedAssessment && (
-            <p className="ta-field-note">
-              Kỳ nhập điểm: {formatDateTime(selectedAssessment.opensAt)} –{' '}
+            <p className="ta-field-note">{uiT("Kỳ nhập điểm:")}{' '}{formatDateTime(selectedAssessment.opensAt)} –{' '}
               {formatDateTime(selectedAssessment.closesAt)}
             </p>
           )}
           <TextAreaField
-            label="Lý do / ghi chú"
+            label={uiT("Lý do / ghi chú")}
             required
             value={form.note}
             onChange={(event) => changeField('note', event.target.value)}
             maxLength={500}
             rows={3}
-            placeholder="Ví dụ: Em hỗ trợ nhập điểm bài kiểm tra giữa kỳ cho lớp."
+            placeholder={uiT("Ví dụ: Em hỗ trợ nhập điểm bài kiểm tra giữa kỳ cho lớp.")}
           />
           {error && (
             <p className="ta-workflow-error" role="alert">
-              {error}
+              {uiT(error)}
             </p>
           )}
         </fieldset>
         <div className="u-modal__foot">
-          <Btn variant="muted" disabled={submitting} onClick={onClose}>
-            Hủy
-          </Btn>
-          <Btn type="submit" icon={Send} disabled={submitting || !selectedAssessment}>
-            {submitting ? 'Đang gửi…' : 'Gửi yêu cầu'}
+          <Btn variant="muted" disabled={submitting} onClick={onClose}>{uiT("Hủy")}</Btn>
+          <Btn type="submit" icon={Send} disabled={submitting || !selectedAssessment || !selectedClass?.assignmentId}>
+            {submitting ? uiT("Đang gửi…") : uiT("Gửi yêu cầu")}
           </Btn>
         </div>
       </form>

@@ -4,8 +4,12 @@ import { BookOpen, FileText, Search } from 'lucide-react';
 import useClickOutside from '../../../common/useClickOutside';
 import { useStudentParent } from './NguCanhHocVien';
 import { filterByQuery } from '../components/shared/tienIch';
+import { useLanguage as useUiLanguage } from "../../../i18n/LanguageContext";
+
 
 export default function GlobalSearch() {
+  const { t: uiT } = useUiLanguage()
+
   const { data, student, enrolledCourses } = useStudentParent();
   const { pathname } = useLocation();
   const [query, setQuery] = useState('');
@@ -30,8 +34,8 @@ export default function GlobalSearch() {
         <Search size={15} />
         <input
           type="search"
-          aria-label="Tìm khóa học, tài liệu"
-          placeholder="Tìm khóa học, tài liệu..."
+          aria-label={uiT("Tìm khóa học, tài liệu")}
+          placeholder={uiT("Tìm khóa học, tài liệu...")}
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -41,7 +45,7 @@ export default function GlobalSearch() {
         />
       </label>
       {isOpen && query.trim() && (
-        <div className="sp-search-results" role="region" aria-label="Kết quả tìm kiếm">
+        <div className="sp-search-results" role="region" aria-label={uiT("Kết quả tìm kiếm")}>
           {matchingCourses.map((course) => (
             <Link
               key={course.ma}
@@ -51,7 +55,7 @@ export default function GlobalSearch() {
               <BookOpen size={17} />
               <span>
                 {course.ten}
-                <small>Khóa học · {course.nhom}</small>
+                <small>{uiT("Khóa học ·")}{' '}{course.nhom}</small>
               </span>
             </Link>
           ))}
@@ -64,12 +68,12 @@ export default function GlobalSearch() {
               <FileText size={17} />
               <span>
                 {file.ten}
-                <small>Tài liệu · {file.loai}</small>
+                <small>{uiT("Tài liệu ·")}{' '}{file.loai}</small>
               </span>
             </Link>
           ))}
           {!matchingCourses.length && !matchingFiles.length && (
-            <p>Không tìm thấy khóa học hoặc tài liệu phù hợp.</p>
+            <p>{uiT("Không tìm thấy khóa học hoặc tài liệu phù hợp.")}</p>
           )}
         </div>
       )}

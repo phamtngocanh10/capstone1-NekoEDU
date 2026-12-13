@@ -12,6 +12,50 @@ from test_integration_lecturer import workflow, set_window, save_grade, scores
 PREFIX = '/api/v1'
 
 
+def test_unconfigured_assessment_is_visible_and_becomes_requestable_after_configuration(client, users, auth_header, workflow):
+    lecturer = auth_header(users['lecturer'])
+    assistant = auth_header(users['assistant'])
+    assert save_grade(client, lecturer, workflow).status_code == 200
+    periods = client.get(f'{PREFIX}/assistant/workspace', headers=assistant).json['periods']
+    assert periods and periods[0]['opensAt'] is None and periods[0]['closesAt'] is None
+    assert set_window(client, auth_header(users['manager']), workflow).status_code == 200
+    periods = client.get(f'{PREFIX}/assistant/workspace', headers=assistant).json['periods']
+    assert periods[0]['opensAt'] and periods[0]['closesAt']
+
+
+def test_assistant_scores_only_enter_class_grades_after_review(app, client, assistant_flow):
+    f = assistant_flow
+    with app.app_context():
+        before = db.session.execute(text('SELECT listening_score FROM assessment_skill_results WHERE class_id=:id ORDER BY student_id'), {'id': f['class_id']}).scalars().all()
+    saved = save_draft(client, f, rows=scores(f, (9, 9, 9, 9)))
+    assert saved.status_code == 200
+    submitted = client.post(f['submit_url'], headers=f['headers'], json={'version': saved.json['version']})
+    assert submitted.status_code == 201
+    with app.app_context():
+        unchanged = db.session.execute(text('SELECT listening_score FROM assessment_skill_results WHERE class_id=:id ORDER BY student_id'), {'id': f['class_id']}).scalars().all()
+        assert unchanged == before
+    url = f"{PREFIX}/lecturer/assistants/{f['assistant']}/review"
+    body = {'classId': f['class_id'], 'approve': True, 'submissionId': '99999999'}
+    assert client.post(url, headers=f['lecturer_headers'], json=body).status_code == 409
+    body['submissionId'] = submitted.json['id']
+    assert client.post(url, headers=f['lecturer_headers'], json=body).status_code == 200
+    with app.app_context():
+        assert db.session.execute(text('SELECT listening_score FROM assessment_skill_results WHERE class_id=:id'), {'id': f['class_id']}).scalars().all() == [9, 9]
+        assert db.session.execute(text('SELECT status FROM assessments WHERE class_id=:id'), {'id': f['class_id']}).scalar_one() == 'DRAFT'
+
+
+def test_lecturer_cannot_grant_expired_or_published_assessment(client, assistant_flow):
+    f = assistant_flow
+    body = {'id': str(f['assistant']), 'classId': str(f['class_id']),
+            'permissions': ['attendance', 'roster'], 'open': True,
+            'start': (f['now']-timedelta(hours=2)).isoformat(),
+            'end': (f['now']-timedelta(hours=1)).isoformat()}
+    assert client.put(f'{PREFIX}/lecturer/assistants', headers=f['lecturer_headers'], json=body).status_code == 422
+    assert save_grade(client, f['lecturer_headers'], f, status='published').status_code == 200
+    body['end'] = (f['now']+timedelta(hours=1)).isoformat()
+    assert client.put(f'{PREFIX}/lecturer/assistants', headers=f['lecturer_headers'], json=body).status_code == 409
+
+
 @pytest.fixture
 def assistant_flow(app, client, users, auth_header, workflow):
     manager = auth_header(users['manager'])

@@ -2,6 +2,8 @@ import { BookOpen, CircleCheck, CreditCard, Lock, Mail, MapPin, Phone, UserCheck
 import { FormModal } from '../../../../common/ui'
 import { toFormValues } from './data'
 import { academicStore } from '../KhoaHoc/data'
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 const GENDERS = ['Nam', 'Nữ', 'Khác']
 
@@ -22,8 +24,8 @@ const buildFields = (editing, values, courses, classes, fees) => [
     { name: 'parentRelationship', label: 'Quan hệ với học viên', type: 'select', icon: Users, options: GUARDIAN_RELATIONSHIPS, placeholder: 'Chọn quan hệ', required: true },
   ] : []),
   { name: 'email', label: 'Email liên hệ', icon: Mail, placeholder: 'email@vidu.com' },
-  { name: 'course', label: 'Khóa học đăng ký', type: 'select', icon: BookOpen, options: courses.map((item) => ({ value: String(item.id), label: item.name })), resets: ['className'] },
-  { name: 'className', label: 'Lớp học', type: 'select', icon: Users, options: classes.filter((item) => String(item.sqlCourseId) === values.course && (item.enrollable || (editing && item.name === values.className))).map((item) => item.name) },
+  { name: 'course', label: 'Khóa học đăng ký', type: 'select', icon: BookOpen, options: courses.map((item) => ({ value: String(item.id), label: item.name, translate: false })), resets: ['className'] },
+  { name: 'className', label: 'Lớp học', type: 'select', icon: Users, translateOptions: false, options: classes.filter((item) => String(item.sqlCourseId) === values.course && (item.enrollable || (editing && item.name === values.className))).map((item) => item.name) },
   { name: 'fee', label: 'Học phí kỳ đầu', type: 'select', icon: CreditCard, options: fees.length ? fees : [{ value: '', label: 'Chưa có chính sách học phí' }] },
   { name: 'password', label: 'Mật khẩu đăng nhập', type: 'password', icon: Lock, placeholder: editing ? 'Để trống nếu không đổi' : 'Tối thiểu 8 ký tự' },
   { name: 'note', label: 'Ghi chú tuyển sinh', type: 'textarea', placeholder: 'Kênh tuyển sinh, người giới thiệu...' },
@@ -31,6 +33,8 @@ const buildFields = (editing, values, courses, classes, fees) => [
 
 // student = undefined → thêm mới (Figma 09.1) ; có student → sửa (Figma 09.7)
 export default function StudentFormModal({ student, onSubmit, onClose }) {
+  const { t: uiT } = useUiLanguage()
+
   const editing = Boolean(student)
   const { courses, classes, catalog } = academicStore.use()
   const firstClass = classes.find((item) => item.enrollable)
@@ -39,11 +43,11 @@ export default function StudentFormModal({ student, onSubmit, onClose }) {
   const initialStudent = student ? { ...toFormValues(student), course: String(selectedCourse ?? ''), className: student.classId ? student.className : '' } : null
   return (
     <FormModal
-      title={editing ? 'Sửa hồ sơ học viên' : 'Thêm học viên mới'}
-      subtitle={editing ? `Cập nhật thông tin của ${student.name} (${student.id})` : 'Tạo hồ sơ tuyển sinh và ghi danh vào lớp học'}
+      title={editing ? uiT("Sửa hồ sơ học viên") : uiT("Thêm học viên mới")}
+      subtitle={editing ? uiT("Cập nhật thông tin của {0} ({1})", undefined, { "0": student.name, "1": student.id }) : uiT("Tạo hồ sơ tuyển sinh và ghi danh vào lớp học")}
       fields={(values) => buildFields(editing, values, catalog.courses, classes, catalog.fees)}
       initial={editing ? initialStudent : { gender: 'Nam', course: String(firstClass?.sqlCourseId ?? catalog.courses[0]?.id ?? ''), className: firstClass?.name ?? '', fee: catalog.fees[0]?.value ?? '' }}
-      submitLabel={editing ? 'Lưu thay đổi' : 'Lưu hồ sơ'}
+      submitLabel={editing ? uiT("Lưu thay đổi") : uiT("Lưu hồ sơ")}
       submitIcon={CircleCheck}
       onSubmit={onSubmit}
       onClose={onClose}

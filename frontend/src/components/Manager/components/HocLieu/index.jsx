@@ -19,6 +19,8 @@ import { norm } from '../../../../common/format'
 import { useManager } from '../../layout/ManagerContext'
 import { apiGiangVien } from '../../../../api/giangvien'
 import { operationError } from '../../../../api/finance'
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 const ACCEPTED = ['pdf', 'docx', 'pptx', 'mp3']
 const MAX_FILE_SIZE = 20 * 1024 * 1024
@@ -35,6 +37,8 @@ function saveBlob(blob, filename) {
 }
 
 export default function HocLieu() {
+  const { t: uiT } = useUiLanguage()
+
   const { notify } = useManager()
   const [documents, setDocuments] = useState([])
   const [classes, setClasses] = useState([])
@@ -128,7 +132,7 @@ export default function HocLieu() {
       render: (r) => (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
           {(r.classIds || []).map((cid) => (
-            <Chip key={cid} tone="blue">{classMap[String(cid)] || `Lớp #${cid}`}</Chip>
+            <Chip key={cid} tone="blue">{classMap[String(cid)] || uiT("Lớp #{0}", undefined, { "0": cid })}</Chip>
           ))}
         </div>
       ),
@@ -147,9 +151,9 @@ export default function HocLieu() {
       width: '12%',
       render: (r) => (
         <div style={{ display: 'flex', gap: 6 }}>
-          <Btn size="sm" variant="soft" icon={Download} disabled={busyId === r.id} onClick={() => handleDownload(r)} aria-label="Tải xuống" />
-          <Btn size="sm" variant="soft" icon={Pencil} disabled={busyId === r.id} onClick={() => setEditing(r)} aria-label="Sửa học liệu" />
-          <Btn size="sm" variant="outline-danger" icon={Trash2} disabled={busyId === r.id} onClick={() => setDeleting(r)} aria-label="Xóa học liệu" />
+          <Btn size="sm" variant="soft" icon={Download} disabled={busyId === r.id} onClick={() => handleDownload(r)} aria-label={uiT("Tải xuống")} />
+          <Btn size="sm" variant="soft" icon={Pencil} disabled={busyId === r.id} onClick={() => setEditing(r)} aria-label={uiT("Sửa học liệu")} />
+          <Btn size="sm" variant="outline-danger" icon={Trash2} disabled={busyId === r.id} onClick={() => setDeleting(r)} aria-label={uiT("Xóa học liệu")} />
         </div>
       ),
     },
@@ -158,34 +162,34 @@ export default function HocLieu() {
   return (
     <div className="u-page">
       <div className="u-toolbar">
-        <SearchBox value={query} onChange={setQuery} placeholder="Tìm theo tên học liệu hoặc tên lớp..." />
+        <SearchBox value={query} onChange={setQuery} placeholder={uiT("Tìm theo tên học liệu hoặc tên lớp...")} />
         <div style={{ minWidth: 210 }}>
           <SelectField
             small
-            aria-label="Lọc theo lớp học"
+            aria-label={uiT("Lọc theo lớp học")}
             value={classFilter}
             onChange={(e) => setClassFilter(e.target.value)}
             options={[
               { value: 'all', label: `Tất cả lớp học (${classes.length})` },
-              ...classes.map((c) => ({ value: String(c.id), label: c.name })),
+              ...classes.map((c) => ({ value: String(c.id), label: c.name, translate: false })),
             ]}
           />
         </div>
         <span className="u-grow" />
-        <Btn icon={Plus} onClick={() => setUploadOpen(true)}>Tải lên học liệu</Btn>
+        <Btn icon={Plus} onClick={() => setUploadOpen(true)}>{uiT("Tải lên học liệu")}</Btn>
       </div>
 
       <Card>
         <CardHead
-          title="Kho học liệu & Bài giảng toàn trung tâm"
-          sub="Quản lý, phân phối bài giảng PDF, DOCX, PPTX, MP3 đến các lớp học và học viên"
+          title={uiT("Kho học liệu & Bài giảng toàn trung tâm")}
+          sub={uiT("Quản lý, phân phối bài giảng PDF, DOCX, PPTX, MP3 đến các lớp học và học viên")}
         />
         <DataTable
           columns={columns}
           rows={rows}
           rowKey="id"
           chevron={false}
-          empty={loading ? 'Đang tải danh sách học liệu...' : 'Chưa có học liệu phù hợp. Bấm "Tải lên học liệu" để thêm mới.'}
+          empty={loading ? uiT("Đang tải danh sách học liệu...") : uiT("Chưa có học liệu phù hợp. Bấm \"Tải lên học liệu\" để thêm mới.")}
         />
       </Card>
 
@@ -216,24 +220,23 @@ export default function HocLieu() {
 
       {deleting && (
         <ConfirmDialog
-          title="Gỡ học liệu khỏi các lớp?"
-          confirmLabel={busyId === deleting.id ? 'Đang xóa…' : 'Gỡ học liệu'}
+          title={uiT("Gỡ học liệu khỏi các lớp?")}
+          confirmLabel={busyId === deleting.id ? uiT("Đang xóa…") : uiT("Gỡ học liệu")}
           confirmIcon={Trash2}
           onConfirm={confirmDelete}
           onClose={() => { if (busyId !== deleting.id) setDeleting(null) }}
-        >
-          Học liệu <strong>{deleting.name}</strong> sẽ bị gỡ khỏi toàn bộ lớp học đang chia sẻ và học viên không thể tải xuống nữa.
-        </ConfirmDialog>
+        >{uiT("Học liệu")}{' '}<strong>{deleting.name}</strong>{' '}{uiT("sẽ bị gỡ khỏi toàn bộ lớp học đang chia sẻ và học viên không thể tải xuống nữa.")}</ConfirmDialog>
       )}
     </div>
   )
 }
 
 function ClassCheckGrid({ classes, selectedIds, onToggle }) {
+  const { t: uiT } = useUiLanguage()
+
   return (
     <div className="u-field u-field--full">
-      <span className="u-field__label">
-        Áp dụng cho lớp ({selectedIds.length} lớp đã chọn)<b> *</b>
+      <span className="u-field__label">{uiT("Áp dụng cho lớp (")}{selectedIds.length}{' '}{uiT("lớp đã chọn)")}<b> *</b>
       </span>
       <div
         style={{
@@ -263,6 +266,8 @@ function ClassCheckGrid({ classes, selectedIds, onToggle }) {
 }
 
 function UploadMaterialModal({ classes, onClose, onDone }) {
+  const { t: uiT } = useUiLanguage()
+
   const [selectedIds, setSelectedIds] = useState(classes[0] ? [String(classes[0].id)] : [])
   const [name, setName] = useState('')
   const [file, setFile] = useState(null)
@@ -314,30 +319,30 @@ function UploadMaterialModal({ classes, onClose, onDone }) {
 
   return (
     <Dialog
-      title="Tải lên học liệu mới"
-      subtitle="Chia sẻ bài giảng, đề ôn tập hoặc tệp nghe cho một hay nhiều lớp"
+      title={uiT("Tải lên học liệu mới")}
+      subtitle={uiT("Chia sẻ bài giảng, đề ôn tập hoặc tệp nghe cho một hay nhiều lớp")}
       onClose={onClose}
       size="md"
     >
       <form onSubmit={submit} noValidate>
         <div className="u-form">
           <TextField
-            label="Tên hiển thị học liệu"
+            label={uiT("Tên hiển thị học liệu")}
             icon={FileText}
             required
             full
             maxLength={200}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="VD: Bài giảng Unit 5 - Listening.pdf"
+            placeholder={uiT("VD: Bài giảng Unit 5 - Listening.pdf")}
           />
           <div className="u-field u-field--full">
-            <span className="u-field__label">Tệp bài giảng<b> *</b></span>
+            <span className="u-field__label">{uiT("Tệp bài giảng")}<b> *</b></span>
             <DropZone
               light
               accept=".pdf,.docx,.pptx,.mp3"
-              title={file ? `Đã chọn: ${file.name}` : 'Kéo thả tệp vào đây hoặc bấm để chọn'}
-              hint="Hỗ trợ PDF, DOCX, PPTX, MP3 · Dung lượng tối đa 20 MB"
+              title={file ? uiT("Đã chọn: {0}", undefined, { "0": file.name }) : uiT("Kéo thả tệp vào đây hoặc bấm để chọn")}
+              hint={uiT("Hỗ trợ PDF, DOCX, PPTX, MP3 · Dung lượng tối đa 20 MB")}
               onFiles={pickFile}
             />
           </div>
@@ -346,16 +351,16 @@ function UploadMaterialModal({ classes, onClose, onDone }) {
 
         {error && (
           <div style={{ marginTop: 12 }}>
-            <Notice tone="red" title="Chưa thể tải lên học liệu">
-              <p role="alert" style={{ margin: 0 }}>{error}</p>
+            <Notice tone="red" title={uiT("Chưa thể tải lên học liệu")}>
+              <p role="alert" style={{ margin: 0 }}>{uiT(error)}</p>
             </Notice>
           </div>
         )}
 
         <div className="u-modal__foot">
-          <Btn variant="muted" size="sq" onClick={onClose}>Hủy</Btn>
+          <Btn variant="muted" size="sq" onClick={onClose}>{uiT("Hủy")}</Btn>
           <Btn type="submit" size="sq" icon={Upload} disabled={saving || !file}>
-            {saving ? 'Đang tải lên...' : 'Tải lên & Chia sẻ'}
+            {saving ? uiT("Đang tải lên...") : uiT("Tải lên & Chia sẻ")}
           </Btn>
         </div>
       </form>
@@ -364,6 +369,8 @@ function UploadMaterialModal({ classes, onClose, onDone }) {
 }
 
 function EditMaterialModal({ doc, classes, onClose, onDone }) {
+  const { t: uiT } = useUiLanguage()
+
   const [name, setName] = useState(doc.name || '')
   const [selectedIds, setSelectedIds] = useState(doc.classIds || [])
   const [saving, setSaving] = useState(false)
@@ -400,15 +407,15 @@ function EditMaterialModal({ doc, classes, onClose, onDone }) {
 
   return (
     <Dialog
-      title="Chỉnh sửa học liệu"
-      subtitle="Đổi tên hiển thị hoặc thay đổi danh sách lớp được chia sẻ"
+      title={uiT("Chỉnh sửa học liệu")}
+      subtitle={uiT("Đổi tên hiển thị hoặc thay đổi danh sách lớp được chia sẻ")}
       onClose={onClose}
       size="md"
     >
       <form onSubmit={submit} noValidate>
         <div className="u-form">
           <TextField
-            label="Tên hiển thị"
+            label={uiT("Tên hiển thị")}
             icon={FileText}
             required
             full
@@ -421,16 +428,16 @@ function EditMaterialModal({ doc, classes, onClose, onDone }) {
 
         {error && (
           <div style={{ marginTop: 12 }}>
-            <Notice tone="red" title="Chưa thể cập nhật">
-              <p role="alert" style={{ margin: 0 }}>{error}</p>
+            <Notice tone="red" title={uiT("Chưa thể cập nhật")}>
+              <p role="alert" style={{ margin: 0 }}>{uiT(error)}</p>
             </Notice>
           </div>
         )}
 
         <div className="u-modal__foot">
-          <Btn variant="muted" size="sq" onClick={onClose}>Hủy</Btn>
+          <Btn variant="muted" size="sq" onClick={onClose}>{uiT("Hủy")}</Btn>
           <Btn type="submit" size="sq" icon={Save} disabled={saving}>
-            {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
+            {saving ? uiT("Đang lưu...") : uiT("Lưu thay đổi")}
           </Btn>
         </div>
       </form>

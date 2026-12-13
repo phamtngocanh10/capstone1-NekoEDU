@@ -42,7 +42,7 @@ class Config:
     # AI Service bridge (FastAPI AI01 · AI02 · AI03 · Drift Monitoring)
     AI_BASE_URL = os.getenv("AI_BASE_URL", "http://127.0.0.1:8001").rstrip("/")
     AI_API_KEY = os.getenv("AI_API_KEY", "")
-    AI_TIMEOUT_SECONDS = float(os.getenv("AI_TIMEOUT_SECONDS", "8.0"))
+    AI_TIMEOUT_SECONDS = float(os.getenv("AI_TIMEOUT_SECONDS", "10.0"))
     AI_CACHE_TTL_SECONDS = int(os.getenv("AI_CACHE_TTL_SECONDS", "60"))
 
     # OpenAPI / Swagger UI (flask-smorest)
@@ -74,11 +74,7 @@ class TestingConfig(Config):
     ENV_NAME = "testing"
     TESTING = True
     SECRET_KEY = "test-secret-key"
-    SQLALCHEMY_DATABASE_URI = os.getenv(
-        "TEST_DATABASE_URL",
-        "mssql+pyodbc://sa:Neko%402026@localhost:1433/neko_edu_test"
-        "?driver=ODBC+Driver+18+for+SQL+Server&Encrypt=yes&TrustServerCertificate=yes",
-    )
+    SQLALCHEMY_DATABASE_URI = os.getenv("TEST_DATABASE_URL")
     JWT_SECRET_KEY = "test-jwt-secret-key-at-least-32-bytes-long"
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(minutes=15)
     BCRYPT_ROUNDS = 4

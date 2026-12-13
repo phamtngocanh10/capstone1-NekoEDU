@@ -1,6 +1,8 @@
+import { translate } from '../../../../i18n/translate'
+
 const METHODS = { CASH: 'Tiền mặt', BANK_TRANSFER: 'Chuyển khoản', MOMO: 'MoMo', VNPAY: 'VNPAY' }
 const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])
-const money = (value) => `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 }).format(value)} đ`
+const money = (value, language = 'vi') => `${new Intl.NumberFormat(language === 'en' ? 'en-US' : 'vi-VN', { maximumFractionDigits: 2 }).format(value)} ${language === 'en' ? 'VND' : 'đ'}`
 const monthKey = (value) => typeof value === 'string' && /^\d{4}-(0[1-9]|1[0-2])(?:$|-)/.test(value) ? value.slice(0, 7) : null
 export const receiptMonthLabel = (value) => monthKey(value)?.split('-').reverse().join('/') ?? 'Chưa có kỳ học phí'
 export const invoiceBillingMonth = (invoice) => monthKey(invoice.billingMonth)
@@ -55,34 +57,38 @@ export const receiptPrintCSS = `
   @media print { body { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
 `
 
-export function paymentReceiptDocument(receipt) {
+export function paymentReceiptDocument(receipt, language = 'vi') {
+  const lang = language === 'en' ? 'en' : 'vi'
+  const label = (key, variables) => escape(translate(lang, key, undefined, variables))
+  const amount = value => escape(money(value, lang))
+  const month = receiptMonthLabel(receipt.month)
   const classes = [...new Set(receipt.transactions.map((payment) => payment.invoice.className).filter(Boolean))]
   const classLabel = classes.length ? classes.join(', ') : receipt.student.className || '—'
   const rows = receipt.transactions.map((payment) => {
     const status = payment.reconciliationStatus === 'VERIFIED' ? 'Đã đối soát' : payment.reconciliationStatus === 'PENDING' ? 'Chờ đối soát' : 'Chưa xác định đối soát'
-    return `<tr><td><strong>${escape(payment.payment_code || `ID ${payment.id}`)}</strong><br><span class="muted">${payment.receipt_no ? `Số biên lai: ${escape(payment.receipt_no)}` : 'Chưa có số biên lai phát hành'}</span></td>
+    return `<tr><td><strong>${escape(payment.payment_code || `ID ${payment.id}`)}</strong><br><span class="muted">${payment.receipt_no ? label('Số biên lai: {0}', { 0: payment.receipt_no }) : label('Chưa có số biên lai phát hành')}</span></td>
       <td>${escape(payment.invoice.id)}<br><span class="muted">${escape(payment.invoice.item)}</span></td>
-      <td>${escape(paidDate(payment.paid_at))}<br><span class="muted">${escape(METHODS[payment.method] || payment.method || '—')}</span></td>
-      <td class="amount">${escape(money(payment.amount))}</td><td>${status}</td></tr>`
+      <td>${escape(paidDate(payment.paid_at))}<br><span class="muted">${label(METHODS[payment.method] || payment.method || '—')}</span></td>
+      <td class="amount">${amount(payment.amount)}</td><td>${label(status)}</td></tr>`
   }).join('')
-  return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Thanh toán học phí ${escape(receiptMonthLabel(receipt.month))} · ${escape(receipt.student.id)}</title><style>${receiptPrintCSS}</style></head><body>
-    <main class="neko-receipt"><header><div><div class="brand">NEKO EDU</div><div class="muted">English Center Platform</div></div><div class="muted">BẢN IN GIAO DỊCH HỌC PHÍ<br>Kỳ học phí ${escape(receiptMonthLabel(receipt.month))}</div></header>
-    <h1>${receipt.singlePayment ? 'XÁC NHẬN GIAO DỊCH HỌC PHÍ' : 'TỔNG HỢP THANH TOÁN HỌC PHÍ'}</h1><p class="period">Tháng học phí: <strong>${escape(receiptMonthLabel(receipt.month))}</strong></p>
-    <dl><div><dt>Học viên</dt><dd>${escape(receipt.student.name)}</dd></div><div><dt>Mã học viên</dt><dd>${escape(receipt.student.id)}</dd></div><div><dt>Lớp học</dt><dd>${escape(classLabel)}</dd></div><div><dt>Phạm vi bản in</dt><dd>${receipt.transactions.length} giao dịch thuộc kỳ học phí đã chọn</dd></div></dl>
-    <table aria-label="Các giao dịch thanh toán"><thead><tr><th>Mã giao dịch / biên lai</th><th>Hóa đơn / khoản thu</th><th>Ngày nhận / hình thức</th><th class="amount">Số tiền</th><th>Đối soát</th></tr></thead><tbody>${rows}</tbody></table>
-    <div class="totals"><p><span>Đã đối soát</span><strong>${escape(money(receipt.verified))}</strong></p>${receipt.pending ? `<p><span>Chờ đối soát</span><strong>${escape(money(receipt.pending))}</strong></p>` : ''}${receipt.unverified ? `<p><span>Chưa xác định đối soát</span><strong>${escape(money(receipt.unverified))}</strong></p>` : ''}<p class="total"><span>Tổng tiền ghi nhận</span><strong>${escape(money(receipt.total))}</strong></p></div>
-    <p class="note">Chỉ tổng hợp các lần thanh toán thuộc hóa đơn của tháng học phí ${escape(receiptMonthLabel(receipt.month))}; ngày nhận tiền có thể khác tháng học phí. Khoản chờ đối soát chưa được xác nhận đã đối soát. Bản tổng hợp không thay thế biên lai chính thức; số biên lai chỉ hiển thị khi đã được phát hành.</p>
-    <div class="signatures"><div><strong>Người nộp tiền</strong><br><span class="muted">Ký, ghi rõ họ tên nếu đối chiếu trực tiếp</span></div><div><strong>Đại diện trung tâm</strong><br><span class="muted">Ký, ghi rõ họ tên nếu xác nhận</span></div></div>
-    <footer>NEKO EDU · Bản in từ các giao dịch đã ghi nhận trong hệ thống.</footer></main></body></html>`
+  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><title>${label('receipt.documentTitle', { month, student: receipt.student.id })}</title><style>${receiptPrintCSS}</style></head><body>
+    <main class="neko-receipt"><header><div><div class="brand">NEKO EDU</div><div class="muted">English Center Platform</div></div><div class="muted">${label('receipt.header')}<br>${label('receipt.period', { month })}</div></header>
+    <h1>${label(receipt.singlePayment ? 'XÁC NHẬN GIAO DỊCH HỌC PHÍ' : 'TỔNG HỢP THANH TOÁN HỌC PHÍ')}</h1><p class="period">${label('receipt.month')} <strong>${escape(month)}</strong></p>
+    <dl><div><dt>${label('receipt.student')}</dt><dd>${escape(receipt.student.name)}</dd></div><div><dt>${label('Mã học viên')}</dt><dd>${escape(receipt.student.id)}</dd></div><div><dt>${label('receipt.class')}</dt><dd>${escape(classLabel)}</dd></div><div><dt>${label('receipt.scope')}</dt><dd>${label(receipt.transactions.length === 1 ? 'receipt.transactionCount.one' : 'receipt.transactionCount', { count: receipt.transactions.length })}</dd></div></dl>
+    <table aria-label="${label('receipt.transactions')}"><thead><tr><th>${label('receipt.transactionId')}</th><th>${label('receipt.invoice')}</th><th>${label('receipt.paymentDate')}</th><th class="amount">${label('Số tiền')}</th><th>${label('receipt.reconciliation')}</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="totals"><p><span>${label('Đã đối soát')}</span><strong>${amount(receipt.verified)}</strong></p>${receipt.pending ? `<p><span>${label('Chờ đối soát')}</span><strong>${amount(receipt.pending)}</strong></p>` : ''}${receipt.unverified ? `<p><span>${label('Chưa xác định đối soát')}</span><strong>${amount(receipt.unverified)}</strong></p>` : ''}<p class="total"><span>${label('receipt.total')}</span><strong>${amount(receipt.total)}</strong></p></div>
+    <p class="note">${label('receipt.note', { month })}</p>
+    <div class="signatures"><div><strong>${label('receipt.payer')}</strong><br><span class="muted">${label('receipt.payerSignature')}</span></div><div><strong>${label('receipt.representative')}</strong><br><span class="muted">${label('receipt.representativeSignature')}</span></div></div>
+    <footer>${label('receipt.footer')}</footer></main></body></html>`
 }
 
 // An isolated iframe prevents navigation, global stats and other months from
 // entering the print tree. The parent application's window.print is never used.
-export function printPaymentReceipt(receipt) {
-  const html = paymentReceiptDocument(receipt)
+export function printPaymentReceipt(receipt, language = 'vi') {
+  const html = paymentReceiptDocument(receipt, language)
   return new Promise((resolve, reject) => {
     const frame = document.createElement('iframe')
-    frame.title = 'Bản in thanh toán học phí'
+    frame.title = translate(language, 'Bản in thanh toán học phí')
     frame.setAttribute('aria-hidden', 'true')
     frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:800px;height:1000px;border:0'
     let cleanupTimer

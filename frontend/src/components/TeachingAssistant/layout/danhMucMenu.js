@@ -31,6 +31,12 @@ export const MENU_ITEMS = [
     icon: Wallet,
     description: 'Theo dõi giờ hỗ trợ đã được xác nhận và lương của bạn',
   },
+  {
+    path: 'chamdiem',
+    label: 'Nhập điểm hỗ trợ',
+    icon: ClipboardCheck,
+    description: 'Nhập điểm trong thời gian được cấp quyền và gửi giảng viên duyệt',
+  },
 ];
 
 const ADDITIONAL_PAGES = {

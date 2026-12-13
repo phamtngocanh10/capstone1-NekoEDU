@@ -19,6 +19,8 @@ import {
   ngayHocKeTiep,
 } from '../dungchung/dungchung';
 import '../../../../styles/giangvien.css';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 const ATTENDANCE_OPTIONS = [
   { value: 'present', label: 'Có mặt' },
@@ -59,7 +61,9 @@ function formatDateTime(value) {
 }
 
 export default function DiemDanhGiangVien({ manager = false }) {
-  useTieuDeTrang('Điểm danh', 'Đánh dấu điểm danh thủ công và theo dõi lịch sử chuyên cần theo buổi học');
+  const { t: uiT } = useUiLanguage()
+
+  useTieuDeTrang(uiT("Điểm danh"), uiT("Đánh dấu điểm danh thủ công và theo dõi lịch sử chuyên cần theo buổi học"));
   const lecturerClasses = useLopGiangDay();
   const { sessionId } = useParams();
   const [params] = useSearchParams();
@@ -165,7 +169,7 @@ export default function DiemDanhGiangVien({ manager = false }) {
 
   if (manager && !managerRequest.data) return <DangTai error={managerRequest.error} retry={managerRequest.reload} />;
   if (!selectedClass || (manager && !lesson)) {
-    return <DangTai error="Không tìm thấy buổi học. Hãy quay lại lịch và chọn buổi học." />;
+    return <DangTai error={uiT("Không tìm thấy buổi học. Hãy quay lại lịch và chọn buổi học.")} />;
   }
 
   let backTo = '/lecturer/lichgiangday';
@@ -179,7 +183,7 @@ export default function DiemDanhGiangVien({ manager = false }) {
     const historySessions = historyData?.sessions ?? [];
     return (
       <div className="u-page lc-page">
-        <BackLink to={backTo}>Quay lại lịch giảng dạy</BackLink>
+        <BackLink to={backTo}>{uiT("Quay lại lịch giảng dạy")}</BackLink>
         <div className="lc-toolbar">
           <Pills items={LECTURER_TABS} value={tab} onChange={setTab} large />
           <span className="u-grow" />
@@ -188,25 +192,23 @@ export default function DiemDanhGiangVien({ manager = false }) {
         <Card pad={false}>
           <div className="lc-toolbar lc-pad">
             <div className="u-grow">
-              <h3>Lịch sử điểm danh lớp {selectedClass.name}</h3>
-              <p className="u-muted" style={{ fontSize: 12, marginTop: 4 }}>
-                Tổng hợp tối đa 20 buổi học gần nhất · CM: Có mặt · Trễ: Đi trễ · CP: Vắng có phép · KP: Vắng không phép
-              </p>
+              <h3>{uiT("Lịch sử điểm danh lớp")}{' '}{selectedClass.name}</h3>
+              <p className="u-muted" style={{ fontSize: 12, marginTop: 4 }}>{uiT("Tổng hợp tối đa 20 buổi học gần nhất · CM: Có mặt · Trễ: Đi trễ · CP: Vắng có phép · KP: Vắng không phép")}</p>
             </div>
             <TimKiem value={search} onChange={setSearch} />
           </div>
           {!historyData && <DangTai error={classHistory.error} retry={classHistory.reload} />}
           {historyData && historySessions.length === 0 && (
-            <p className="lc-empty">Lớp chưa có buổi học nào đã diễn ra hoặc được điểm danh.</p>
+            <p className="lc-empty">{uiT("Lớp chưa có buổi học nào đã diễn ra hoặc được điểm danh.")}</p>
           )}
           {historyData && historySessions.length > 0 && (
             <div className="lc-table-wrap">
               <table className="lc-table">
                 <thead>
                   <tr>
-                    <th>Học viên</th>
-                    <th>Chuyên cần</th>
-                    <th>CM / Trễ / CP / KP</th>
+                    <th>{uiT("Học viên")}</th>
+                    <th>{uiT("Chuyên cần")}</th>
+                    <th>{uiT("CM / Trễ / CP / KP")}</th>
                     {historySessions.map(s => (
                       <th key={s.id} title={`${s.date} (${s.time})`}>
                         <button
@@ -218,7 +220,7 @@ export default function DiemDanhGiangVien({ manager = false }) {
                             navigate(`/lecturer/diemdanh?classId=${classId}&date=${s.date}`);
                           }}
                         >
-                          {s.label}
+                          {uiT(s.label)}
                         </button>
                       </th>
                     ))}
@@ -255,7 +257,7 @@ export default function DiemDanhGiangVien({ manager = false }) {
                   ))}
                 </tbody>
               </table>
-              {historyStudents.length === 0 && <p className="lc-empty">Không tìm thấy học viên phù hợp.</p>}
+              {historyStudents.length === 0 && <p className="lc-empty">{uiT("Không tìm thấy học viên phù hợp.")}</p>}
             </div>
           )}
         </Card>
@@ -266,15 +268,13 @@ export default function DiemDanhGiangVien({ manager = false }) {
   if (!remote.data) {
     return (
       <div className="u-page lc-page">
-        <BackLink to={manager ? '/lichphancong' : '/lecturer/lichgiangday'}>
-          Quay lại lịch giảng dạy
-        </BackLink>
+        <BackLink to={manager ? '/lichphancong' : '/lecturer/lichgiangday'}>{uiT("Quay lại lịch giảng dạy")}</BackLink>
         {!manager && (
           <div className="lc-toolbar">
             <Pills items={LECTURER_TABS} value={tab} onChange={setTab} large />
             <ChonLop value={classId} onChange={changeClass} classes={classes.filter(item => item.canTakeAttendance !== false)} />
             <input
-              aria-label="Ngày điểm danh"
+              aria-label={uiT("Ngày điểm danh")}
               className="lc-select"
               type="date"
               value={date}
@@ -298,7 +298,7 @@ export default function DiemDanhGiangVien({ manager = false }) {
   const unmarkedCount = roster.length - attendanceRecords.filter(record => record.status).length;
 
   let saveMessage = 'Chọn trạng thái cho từng học viên';
-  if (hasChanges) saveMessage = `Có thay đổi chưa lưu${unmarkedCount > 0 ? ` · Còn ${unmarkedCount} chưa chọn` : ''}`;
+  if (hasChanges) saveMessage = uiT('Có thay đổi chưa lưu{0}', undefined, { 0: unmarkedCount > 0 ? uiT(' · Còn {0} chưa chọn', undefined, { 0: unmarkedCount }) : '' });
   else if (saved) saveMessage = 'Đã lưu điểm danh';
 
   function updateRecord(studentId, changes) {
@@ -354,7 +354,7 @@ export default function DiemDanhGiangVien({ manager = false }) {
 
   return (
     <div className="u-page lc-page">
-      <BackLink to={backTo}>Quay lại lịch giảng dạy</BackLink>
+      <BackLink to={backTo}>{uiT("Quay lại lịch giảng dạy")}</BackLink>
       {!manager && <Pills items={LECTURER_TABS} value={tab} onChange={setTab} large />}
       <Card>
         <div className="lc-toolbar">
@@ -362,14 +362,13 @@ export default function DiemDanhGiangVien({ manager = false }) {
             <h2>{selectedClass.name}</h2>
             <p className="u-muted">
               {date.split('-').reverse().join('/')} · {lesson?.time ?? selectedClass.time ?? selectedClass.range}
-              {' · '}{selectedClass.room} · {roster.length} học viên
-            </p>
+              {' · '}{selectedClass.room} · {roster.length}{' '}{uiT("học viên")}</p>
           </div>
           {!manager && (
             <>
               <ChonLop value={classId} onChange={changeClass} classes={classes.filter(item => item.canTakeAttendance !== false)} />
               <input
-                aria-label="Ngày điểm danh"
+                aria-label={uiT("Ngày điểm danh")}
                 className="lc-select"
                 type="date"
                 value={date}
@@ -378,41 +377,37 @@ export default function DiemDanhGiangVien({ manager = false }) {
             </>
           )}
           <Btn icon={Save} disabled={isSaving || isCancelled} onClick={saveAttendance}>
-            {isSaving ? 'Đang lưu…' : 'Lưu điểm danh'}
+            {isSaving ? uiT("Đang lưu…") : uiT("Lưu điểm danh")}
           </Btn>
         </div>
         {manager && saved && (
           <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--border)', display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-            <label htmlFor="att-edit-reason" style={{ fontSize: 12.5, fontWeight: 600 }}>
-              Lý do chỉnh sửa điểm danh (bắt buộc khi sửa bản ghi đã lưu):
-            </label>
+            <label htmlFor="att-edit-reason" style={{ fontSize: 12.5, fontWeight: 600 }}>{uiT("Lý do chỉnh sửa điểm danh (bắt buộc khi sửa bản ghi đã lưu):")}</label>
             <input
               id="att-edit-reason"
               className="lc-input u-grow"
               style={{ minWidth: 260 }}
               maxLength={500}
               disabled={isCancelled}
-              placeholder="VD: Phụ huynh bổ sung đơn xin phép nghỉ ốm..."
+              placeholder={uiT("VD: Phụ huynh bổ sung đơn xin phép nghỉ ốm...")}
               value={editReason}
               onChange={event => setEditReason(event.target.value)}
             />
           </div>
         )}
       </Card>
-      <LoiDuLieu>{error}</LoiDuLieu>
+      <LoiDuLieu>{uiT(error)}</LoiDuLieu>
       <div className="lc-stats">
-        <MiniStat label="Có mặt" value={presentCount} tone="success" />
-        <MiniStat label="Đi trễ" value={lateCount} tone="warning" />
-        <MiniStat label="Vắng có phép" value={excusedCount} />
-        <MiniStat label="Vắng không phép" value={absentCount} tone="danger" />
+        <MiniStat label={uiT("Có mặt")} value={presentCount} tone="success" />
+        <MiniStat label={uiT("Đi trễ")} value={lateCount} tone="warning" />
+        <MiniStat label={uiT("Vắng có phép")} value={excusedCount} />
+        <MiniStat label={uiT("Vắng không phép")} value={absentCount} tone="danger" />
       </div>
       <Card pad={false}>
         <div className="lc-toolbar lc-pad">
           <TimKiem value={search} onChange={setSearch} />
-          <Btn variant="soft" disabled={isCancelled} onClick={markAllPresent}>
-            Tất cả có mặt
-          </Btn>
-          <span className="u-muted">{saveMessage}</span>
+          <Btn variant="soft" disabled={isCancelled} onClick={markAllPresent}>{uiT("Tất cả có mặt")}</Btn>
+          <span className="u-muted">{uiT(saveMessage)}</span>
         </div>
         <BangDuLieu headings={tableHeadings}>
           {filteredStudents.map(student => {
@@ -433,7 +428,7 @@ export default function DiemDanhGiangVien({ manager = false }) {
                           className={`lc-attendance-option is-${option.value} ${isSelected ? 'is-selected' : ''}`}
                           onClick={() => updateRecord(student.id, { status: option.value })}
                         >
-                          {option.label}
+                          {uiT(option.label)}
                         </button>
                       );
                     })}
@@ -442,11 +437,11 @@ export default function DiemDanhGiangVien({ manager = false }) {
                 <td>
                   <input
                     className="lc-input"
-                    aria-label={`Ghi chú ${student.name}`}
+                    aria-label={uiT("Ghi chú {0}", undefined, { "0": student.name })}
                     value={rec?.note ?? ''}
                     onChange={event => updateRecord(student.id, { note: event.target.value })}
                     disabled={isCancelled}
-                    placeholder="Thêm ghi chú…"
+                    placeholder={uiT("Thêm ghi chú…")}
                   />
                 </td>
                 {manager && (
@@ -457,11 +452,9 @@ export default function DiemDanhGiangVien({ manager = false }) {
                         variant="soft"
                         icon={History}
                         onClick={() => openRowHistory(student, rec.attendanceId)}
-                      >
-                        Lịch sử sửa
-                      </Btn>
+                      >{uiT("Lịch sử sửa")}</Btn>
                     ) : (
-                      <span className="u-muted" style={{ fontSize: 12 }}>Chưa lưu</span>
+                      <span className="u-muted" style={{ fontSize: 12 }}>{uiT("Chưa lưu")}</span>
                     )}
                   </td>
                 )}
@@ -469,28 +462,27 @@ export default function DiemDanhGiangVien({ manager = false }) {
             );
           })}
         </BangDuLieu>
-        {filteredStudents.length === 0 && <p className="lc-empty">Không tìm thấy học viên.</p>}
+        {filteredStudents.length === 0 && <p className="lc-empty">{uiT("Không tìm thấy học viên.")}</p>}
       </Card>
 
       {historyModal && (
         <Dialog
-          title={`Lịch sử chỉnh sửa điểm danh — ${historyModal.student.name}`}
-          subtitle={`Lớp ${selectedClass.name} · Buổi ${date.split('-').reverse().join('/')}`}
+          title={uiT("Lịch sử chỉnh sửa điểm danh — {0}", undefined, { "0": historyModal.student.name })}
+          subtitle={uiT("Lớp {0} · Buổi {1}", undefined, { "0": selectedClass.name, "1": date.split('-').reverse().join('/') })}
           onClose={() => setHistoryModal(null)}
           size="md"
         >
           <div className="lc-dialog-body">
-            {historyModal.loading && <p className="u-muted">Đang tải lịch sử chỉnh sửa...</p>}
+            {historyModal.loading && <p className="u-muted">{uiT("Đang tải lịch sử chỉnh sửa...")}</p>}
             {historyModal.error && <p className="lc-error">{historyModal.error}</p>}
             {!historyModal.loading && !historyModal.error && historyModal.data && (
               <>
-                <p style={{ fontSize: 13 }}>
-                  Trạng thái hiện tại:{' '}
+                <p style={{ fontSize: 13 }}>{uiT("Trạng thái hiện tại:")}{' '}
                   <strong>{SQL_STATUS_LABEL[historyModal.data.current_status] || historyModal.data.current_status}</strong>
-                  {historyModal.data.current_note ? ` · Ghi chú: ${historyModal.data.current_note}` : ''}
+                  {historyModal.data.current_note ? uiT(" · Ghi chú: {0}", undefined, { "0": historyModal.data.current_note }) : ''}
                 </p>
                 {historyModal.data.items.length === 0 ? (
-                  <p className="u-muted">Bản ghi điểm danh này chưa có lần chỉnh sửa nào sau khi ghi nhận ban đầu.</p>
+                  <p className="u-muted">{uiT("Bản ghi điểm danh này chưa có lần chỉnh sửa nào sau khi ghi nhận ban đầu.")}</p>
                 ) : (
                   historyModal.data.items.map(item => (
                     <div key={item.id} className="lc-comment-preview">
@@ -500,13 +492,11 @@ export default function DiemDanhGiangVien({ manager = false }) {
                         </strong>
                         <span className="u-muted" style={{ fontSize: 11.5 }}>{formatDateTime(item.changed_at)}</span>
                       </div>
-                      <p style={{ marginTop: 4 }}>
-                        Người sửa: <strong>{item.changed_by?.full_name || item.changed_by?.username || '—'}</strong>
+                      <p style={{ marginTop: 4 }}>{uiT("Người sửa:")}{' '}<strong>{item.changed_by?.full_name || item.changed_by?.username || '—'}</strong>
                       </p>
-                      <p style={{ marginTop: 2 }}>Lý do: {item.reason}</p>
+                      <p style={{ marginTop: 2 }}>{uiT("Lý do:")}{' '}{item.reason}</p>
                       {(item.old_note || item.new_note) && (
-                        <p className="u-muted" style={{ marginTop: 2, fontSize: 11.5 }}>
-                          Ghi chú: {item.old_note || '(trống)'} → {item.new_note || '(trống)'}
+                        <p className="u-muted" style={{ marginTop: 2, fontSize: 11.5 }}>{uiT("Ghi chú:")}{' '}{item.old_note || uiT("(trống)")} → {item.new_note || uiT("(trống)")}
                         </p>
                       )}
                     </div>
@@ -516,7 +506,7 @@ export default function DiemDanhGiangVien({ manager = false }) {
             )}
           </div>
           <div className="lc-dialog-footer">
-            <Btn variant="ghost" onClick={() => setHistoryModal(null)}>Đóng</Btn>
+            <Btn variant="ghost" onClick={() => setHistoryModal(null)}>{uiT("Đóng")}</Btn>
           </div>
         </Dialog>
       )}

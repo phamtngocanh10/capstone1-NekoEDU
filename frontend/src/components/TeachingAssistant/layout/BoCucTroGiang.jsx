@@ -8,12 +8,17 @@ import { MENU_ITEMS, getPageInfo } from './danhMucMenu';
 import NotificationMenu from './MenuThongBao';
 import GlobalSearch from './TimKiemChung';
 import AccountMenu from './MenuTaiKhoan';
+import LanguageToggle from '../../../i18n/LanguageToggle';
 import PasswordModal from '../components/ThongTinCaNhan/DoiMatKhauMau';
 import { getAssistantAccount } from '../data/duLieuTaiKhoan';
 import '../../../styles/assistant-shell.css';
 import '../../../styles/assistant-workflows.css';
+import { useLanguage as useUiLanguage } from "../../../i18n/LanguageContext";
+
 
 function Sidebar({ isOpen }) {
+  const { t: uiT } = useUiLanguage()
+
   return (
     <aside className={`sidebar ta-sidebar ${isOpen ? 'is-open' : ''}`}>
       <Link to="/assistant/tongquan" className="sidebar__brand">
@@ -27,31 +32,29 @@ function Sidebar({ isOpen }) {
       </Link>
       <div className="sidebar__role">
         <strong>Teaching Assistant</strong>
-        <small>Trợ giảng</small>
+        <small>{uiT("Trợ giảng")}</small>
       </div>
-      <nav className="sidebar__nav" aria-label="Điều hướng trợ giảng">
+      <nav className="sidebar__nav" aria-label={uiT("Điều hướng trợ giảng")}>
         {MENU_ITEMS.map(({ path, label, icon: Icon }) => (
           <div key={path}>
             <NavLink to={`/assistant/${path}`} className="nav-item">
               <Icon size={17} />
-              <span>{label}</span>
+              <span>{uiT(label)}</span>
             </NavLink>
           </div>
         ))}
       </nav>
       <div className="ta-sidebar-note">
         <ShieldCheck size={16} />
-        <p>
-          Đồng hành cùng giảng viên,
-          <br />
-          hỗ trợ mỗi buổi học.
-        </p>
+        <p>{uiT("Đồng hành cùng giảng viên,")}<br />{uiT("hỗ trợ mỗi buổi học.")}</p>
       </div>
     </aside>
   );
 }
 
 function AssistantShell() {
+  const { t: uiT } = useUiLanguage()
+
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { pathname: path } = useLocation();
   const { data, reloadData, loading, loadError } = useAssistant();
@@ -63,8 +66,8 @@ function AssistantShell() {
     clearToast,
   } = useManager();
   const pageInfo = getPageInfo(path, data.classes.length);
-  const title = customHeader?.title ?? pageInfo.title;
-  const description = customHeader?.subtitle ?? pageInfo.description;
+  const title = customHeader?.title ?? uiT(pageInfo.title);
+  const description = customHeader?.subtitle ?? uiT(pageInfo.description);
 
   useEffect(() => {
     setIsMenuOpen(false);
@@ -83,7 +86,7 @@ function AssistantShell() {
       {isMenuOpen && (
         <button
           className="ta-nav-backdrop"
-          aria-label="Đóng menu"
+          aria-label={uiT("Đóng menu")}
           onClick={() => setIsMenuOpen(false)}
         />
       )}
@@ -92,7 +95,7 @@ function AssistantShell() {
         <header className="header ta-header">
           <button
             className="ta-menu-button"
-            aria-label={isMenuOpen ? 'Đóng menu' : 'Mở menu'}
+            aria-label={isMenuOpen ? uiT("Đóng menu") : uiT("Mở menu")}
             aria-expanded={isMenuOpen}
             onClick={() => setIsMenuOpen((value) => !value)}
           >
@@ -106,13 +109,14 @@ function AssistantShell() {
           </div>
           <div className="header__right">
             <GlobalSearch />
+            <LanguageToggle />
             <NotificationMenu />
             <AccountMenu />
           </div>
         </header>
         {(loadError || loading) && <div className="ta-demo-note" role={loadError ? 'alert' : 'status'}>
           <span>
-            {loadError || 'Đang tải dữ liệu…'}
+            {loadError || uiT("Đang tải dữ liệu…")}
           </span>
           <button
             className="ta-reset-demo"
@@ -121,7 +125,7 @@ function AssistantShell() {
             onClick={reloadData}
           >
             <RotateCcw size={12} />
-            {loading ? 'Đang tải…' : 'Tải lại'}
+            {loading ? uiT("Đang tải…") : uiT("Tải lại")}
           </button>
         </div>}
         <main className="app-main ta-main">
@@ -129,7 +133,7 @@ function AssistantShell() {
         </main>
       </div>
       {isPasswordModalOpen && <PasswordModal onClose={closePasswordModal} />}
-      {toast && <Toast message={toast} onDone={clearToast} />}
+      {toast && <Toast message={uiT(toast)} onDone={clearToast} />}
     </div>
   );
 }

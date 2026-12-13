@@ -5,6 +5,8 @@ import useClickOutside from '../../../common/useClickOutside.js';
 import { assistantData } from '../data/duLieuTroGiang';
 import { hasPermission, filterByQuery, useAsyncData } from '../components/shared/DungChung';
 import { useAssistant } from './NguCanhTroGiang';
+import { useLanguage as useUiLanguage } from "../../../i18n/LanguageContext";
+
 
 function ClassSearchResult({ classDetails, closeSearch }) {
   return (
@@ -74,6 +76,8 @@ function useStudentSearch(classes, isLoadEnabled) {
 }
 
 export default function GlobalSearch() {
+  const { t: uiT } = useUiLanguage()
+
   const { data, query, setQuery } = useAssistant();
   const [isOpen, setIsOpen] = useState(false);
   const searchRef = useRef(null);
@@ -114,8 +118,8 @@ export default function GlobalSearch() {
       <label className="search">
         <Search size={15} />
         <input
-          placeholder="Tìm học viên, lớp học..."
-          aria-label="Tìm học viên, lớp học"
+          placeholder={uiT("Tìm học viên, lớp học...")}
+          aria-label={uiT("Tìm học viên, lớp học")}
           value={query}
           onChange={handleSearchChange}
           onFocus={() => setIsOpen(true)}
@@ -124,15 +128,15 @@ export default function GlobalSearch() {
           }}
         />
         {query && (
-          <button type="button" onClick={closeSearch} aria-label="Xóa tìm kiếm">
+          <button type="button" onClick={closeSearch} aria-label={uiT("Xóa tìm kiếm")}>
             <X size={13} />
           </button>
         )}
       </label>
 
       {isOpen && hasSearchTerm && (
-        <div className="ta-search-results" role="region" aria-label="Kết quả tìm kiếm">
-          {matchingClasses.length > 0 && <small>Lớp học</small>}
+        <div className="ta-search-results" role="region" aria-label={uiT("Kết quả tìm kiếm")}>
+          {matchingClasses.length > 0 && <small>{uiT("Lớp học")}</small>}
           {matchingClasses.map((classDetails) => (
             <ClassSearchResult
               key={classDetails.id}
@@ -140,7 +144,7 @@ export default function GlobalSearch() {
               closeSearch={closeSearch}
             />
           ))}
-          {matchingStudents.length > 0 && <small>Học viên</small>}
+          {matchingStudents.length > 0 && <small>{uiT("Học viên")}</small>}
           {matchingStudents.map((student) => (
             <StudentSearchResult
               key={`${student.classId}-${student.id}`}
@@ -148,10 +152,10 @@ export default function GlobalSearch() {
               closeSearch={closeSearch}
             />
           ))}
-          {studentList.loading && <p role="status">Đang tìm học viên…</p>}
+          {studentList.loading && <p role="status">{uiT("Đang tìm học viên…")}</p>}
           {studentList.loadError && <p role="alert">{studentList.loadError}</p>}
           {!hasResults && !studentList.loading && !studentList.loadError && (
-            <p>Không tìm thấy học viên hoặc lớp phù hợp.</p>
+            <p>{uiT("Không tìm thấy học viên hoặc lớp phù hợp.")}</p>
           )}
         </div>
       )}

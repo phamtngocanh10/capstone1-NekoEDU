@@ -12,20 +12,26 @@ import {
 } from 'lucide-react';
 import { Btn, Card, CardHead, Chip, TextField, TextAreaField } from '../../../../common/ui';
 import DemoPasswordModal from './DoiMatKhauMau';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 const MAX_AVATAR_SIZE = 1024 * 1024;
 
 function ProfileAvatar({ name, imageUrl }) {
+  const { t: uiT } = useUiLanguage()
+
   const initial = name?.trim().split(/\s+/).at(-1)?.charAt(0) || 'M';
   return (
     <span className="sp-profile-avatar">
-      {imageUrl ? <img src={imageUrl} alt={`Ảnh đại diện ${name}`} /> : initial}
+      {imageUrl ? <img src={imageUrl} alt={uiT("Ảnh đại diện {0}", undefined, { "0": name })} /> : initial}
     </span>
   );
 }
 
 export default function ProfileForm({ account, saveProfile, notify }) {
+  const { t: uiT } = useUiLanguage()
+
   const [profile, setProfile] = useState(() => ({ ...account }));
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -129,53 +135,43 @@ export default function ProfileForm({ account, saveProfile, notify }) {
         <aside className="sp-stack">
           <Card className="sp-profile-summary">
             <ProfileAvatar name={profile.ten} imageUrl={profile.anhDaiDien} />
-            <h2>{profile.ten || 'Hồ sơ phụ huynh'}</h2>
+            <h2>{profile.ten || uiT("Hồ sơ phụ huynh")}</h2>
             <p>{account.email}</p>
-            <Chip tone="blue" icon={Users}>
-              Học viên / Phụ huynh
-            </Chip>
+            <Chip tone="blue" icon={Users}>{uiT("Học viên / Phụ huynh")}</Chip>
             <div className="sp-profile-upload">
               <label className="sp-upload-photo">
                 <Camera size={15} />
-                <span>{readingImage ? 'Đang đọc ảnh…' : 'Chọn ảnh đại diện'}</span>
+                <span>{readingImage ? uiT("Đang đọc ảnh…") : uiT("Chọn ảnh đại diện")}</span>
                 <input
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
-                  aria-label="Chọn ảnh đại diện"
+                  aria-label={uiT("Chọn ảnh đại diện")}
                   onChange={selectAvatar}
                 />
               </label>
               {profile.anhDaiDien && (
-                <Btn variant="ghost" size="sm" icon={Trash2} onClick={removeAvatar}>
-                  Xóa ảnh
-                </Btn>
+                <Btn variant="ghost" size="sm" icon={Trash2} onClick={removeAvatar}>{uiT("Xóa ảnh")}</Btn>
               )}
             </div>
-            <small>
-              PNG, JPEG hoặc WebP · nhỏ hơn 1 MB.
-              <br />
-              Ảnh được lưu cùng thay đổi hồ sơ.
-            </small>
+            <small>{uiT("PNG, JPEG hoặc WebP · nhỏ hơn 1 MB.")}<br />{uiT("Ảnh được lưu cùng thay đổi hồ sơ.")}</small>
           </Card>
           <Card className="sp-profile-security">
             <ShieldCheck size={22} />
-            <h3>Bảo mật tài khoản</h3>
-            <p>Đổi mật khẩu và bảo vệ tài khoản của bạn.</p>
-            <Btn variant="soft" icon={KeyRound} onClick={() => setIsPasswordModalOpen(true)}>
-              Đổi mật khẩu
-            </Btn>
+            <h3>{uiT("Bảo mật tài khoản")}</h3>
+            <p>{uiT("Đổi mật khẩu và bảo vệ tài khoản của bạn.")}</p>
+            <Btn variant="soft" icon={KeyRound} onClick={() => setIsPasswordModalOpen(true)}>{uiT("Đổi mật khẩu")}</Btn>
           </Card>
         </aside>
 
         <Card>
           <CardHead
-            title="Thông tin tài khoản"
-            sub="Quản lý thông tin liên hệ của học viên và phụ huynh"
+            title={uiT("Thông tin tài khoản")}
+            sub={uiT("Quản lý thông tin liên hệ của học viên và phụ huynh")}
           />
           <form onSubmit={submitProfile} className="sp-stack">
             <div className="sp-form-grid">
               <TextField
-                label="Họ và tên"
+                label={uiT("Họ và tên")}
                 icon={User}
                 required
                 value={profile.ten}
@@ -194,7 +190,7 @@ export default function ProfileForm({ account, saveProfile, notify }) {
                 onChange={(event) => changeField('email', event.target.value)}
               />
               <TextField
-                label="Số điện thoại"
+                label={uiT("Số điện thoại")}
                 type="tel"
                 required
                 value={profile.dienThoai}
@@ -202,10 +198,10 @@ export default function ProfileForm({ account, saveProfile, notify }) {
                 autoComplete="tel"
                 onChange={(event) => changeField('dienThoai', event.target.value)}
               />
-              <TextField label="Vai trò" value="Học viên / Phụ huynh" readOnly />
+              <TextField label={uiT("Vai trò")} value="Học viên / Phụ huynh" readOnly />
             </div>
             <TextAreaField
-              label="Địa chỉ liên hệ"
+              label={uiT("Địa chỉ liên hệ")}
               value={profile.diaChi}
               maxLength={255}
               rows={3}
@@ -214,11 +210,11 @@ export default function ProfileForm({ account, saveProfile, notify }) {
             />
             <p className="sp-note sp-profile-local">
               <CheckCircle2 size={17} />
-              <span>Thông tin được lưu vào hồ sơ tài khoản tại trung tâm.</span>
+              <span>{uiT("Thông tin được lưu vào hồ sơ tài khoản tại trung tâm.")}</span>
             </p>
             {error && (
               <p className="sp-error" role="alert">
-                {error}
+                {uiT(error)}
               </p>
             )}
             <div className="sp-profile-actions">
@@ -230,12 +226,8 @@ export default function ProfileForm({ account, saveProfile, notify }) {
                   setProfile({ ...account });
                   setError('');
                 }}
-              >
-                Hủy thay đổi
-              </Btn>
-              <Btn type="submit" icon={Save} disabled={readingImage || submitting}>
-                Lưu thay đổi
-              </Btn>
+              >{uiT("Hủy thay đổi")}</Btn>
+              <Btn type="submit" icon={Save} disabled={readingImage || submitting}>{uiT("Lưu thay đổi")}</Btn>
             </div>
           </form>
         </Card>

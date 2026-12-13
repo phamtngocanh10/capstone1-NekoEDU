@@ -2,6 +2,8 @@ import { MessageSquare, RefreshCw, ShieldCheck, TriangleAlert } from 'lucide-rea
 import { useNavigate } from 'react-router-dom'
 import { Btn, Card, CardHead, Chip, Notice, Progress } from '../../../../common/ui'
 import { ActionInsightBox, TechDetailsButton, cleanBusinessText, riskLevelInfo } from '../../../../common/aiCopy'
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 function retentionMeta(prob, priorityLevel) {
   if (priorityLevel === 'HIGH' || prob < 55) {
@@ -20,16 +22,18 @@ function dropoutToneColor(level, prob) {
 }
 
 export default function StudentAiEvaluationCard({ evaluation, loading, error, onRefresh }) {
+  const { t: uiT } = useUiLanguage()
+
   const navigate = useNavigate()
 
   if (loading && !evaluation) {
-    return <Notice tone="blue" title="Đang phân tích mức độ gắn bó & nguy cơ nghỉ học của học viên…" />
+    return <Notice tone="blue" title={uiT("Đang phân tích mức độ gắn bó & nguy cơ nghỉ học của học viên…")} />
   }
   if (error && !evaluation) {
     return (
-      <Notice tone="amber" title="Chưa tải được đánh giá học viên">
-        <p>{error}</p>
-        <Btn size="sm" onClick={onRefresh}>Thử lại</Btn>
+      <Notice tone="amber" title={uiT("Chưa tải được đánh giá học viên")}>
+        <p>{uiT(error)}</p>
+        <Btn size="sm" onClick={onRefresh}>{uiT("Thử lại")}</Btn>
       </Notice>
     )
   }
@@ -87,27 +91,27 @@ export default function StudentAiEvaluationCard({ evaluation, loading, error, on
   return (
     <Card>
       <CardHead
-        title="Đánh giá duy trì & Nguy cơ nghỉ học"
+        title={uiT("Đánh giá duy trì & Nguy cơ nghỉ học")}
         sub={headerSubtitle}
       >
         <div className="u-row" style={{ gap: 8, flexWrap: 'wrap' }}>
-          {isColdStart && <Chip tone="sky">Học viên mới · Đang tích lũy lịch sử</Chip>}
+          {isColdStart && <Chip tone="sky">{uiT("Học viên mới · Đang tích lũy lịch sử")}</Chip>}
           <Chip tone={available ? 'green' : 'amber'}>
-            {available ? 'Cập nhật theo hồ sơ sống' : 'Đánh giá theo quy tắc nội bộ'}
+            {available ? uiT("Cập nhật theo hồ sơ sống") : uiT("Đánh giá theo quy tắc nội bộ")}
           </Chip>
           <TechDetailsButton
-            title={`Chi tiết kỹ thuật — Hồ sơ ${liveSignals.studentCode || ''}`}
+            title={uiT("Chi tiết kỹ thuật — Hồ sơ {0}", undefined, { "0": liveSignals.studentCode || '' })}
             items={techItems}
           />
           <Btn size="sm" variant="ghost" icon={RefreshCw} disabled={loading} onClick={onRefresh}>
-            {loading ? 'Đang cập nhật…' : 'Cập nhật đánh giá'}
+            {loading ? uiT("Đang cập nhật…") : uiT("Cập nhật đánh giá")}
           </Btn>
         </div>
       </CardHead>
 
       {!available && fallbackReason && (
         <p className="u-faint" style={{ margin: '0 0 12px', fontSize: 12.5 }}>
-          {cleanBusinessText(fallbackReason)}
+          {uiT(cleanBusinessText(fallbackReason))}
         </p>
       )}
 
@@ -116,25 +120,23 @@ export default function StudentAiEvaluationCard({ evaluation, loading, error, on
         <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: 14, display: 'grid', gap: 10 }}>
           <div className="u-row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
             <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14 }}>
-              <ShieldCheck size={16} style={{ color: 'var(--primary)' }} />
-              Khả năng tái đăng ký khóa tiếp
-            </strong>
-            <Chip tone={retInfo.tone}>{retInfo.label}</Chip>
+              <ShieldCheck size={16} style={{ color: 'var(--primary)' }} />{uiT("Khả năng tái đăng ký khóa tiếp")}</strong>
+            <Chip tone={retInfo.tone}>{uiT(retInfo.label)}</Chip>
           </div>
 
           <div className="u-row" style={{ gap: 12, alignItems: 'center' }}>
             <div style={{ flex: 1 }}>
-              <Progress value={retProb} color={retInfo.color} label="Khả năng tái đăng ký" />
+              <Progress value={retProb} color={retInfo.color} label={uiT("Khả năng tái đăng ký")} />
             </div>
             <strong style={{ fontSize: 18, color: retInfo.color }}>{retProb}%</strong>
           </div>
 
           {Array.isArray(retention.reasons) && retention.reasons.length > 0 && (
             <div style={{ fontSize: 12.5 }}>
-              <strong style={{ display: 'block', marginBottom: 4, color: '#334155' }}>Yếu tố ghi nhận:</strong>
+              <strong style={{ display: 'block', marginBottom: 4, color: '#334155' }}>{uiT("Yếu tố ghi nhận:")}</strong>
               <ul style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 3, color: '#475569' }}>
                 {retention.reasons.slice(0, 3).map((reason, idx) => (
-                  <li key={`ret-${idx}`}>{cleanBusinessText(reason)}</li>
+                  <li key={`ret-${idx}`}>{uiT(cleanBusinessText(reason))}</li>
                 ))}
               </ul>
             </div>
@@ -147,9 +149,7 @@ export default function StudentAiEvaluationCard({ evaluation, loading, error, on
                 variant="soft"
                 icon={MessageSquare}
                 onClick={() => navigate('/thongbao/soan', { state: { studentCode: liveSignals.studentCode } })}
-              >
-                Nhắn tin tư vấn phụ huynh
-              </Btn>
+              >{uiT("Nhắn tin tư vấn phụ huynh")}</Btn>
             </div>
           )}
         </div>
@@ -158,25 +158,23 @@ export default function StudentAiEvaluationCard({ evaluation, loading, error, on
         <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: 14, display: 'grid', gap: 10 }}>
           <div className="u-row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
             <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14 }}>
-              <TriangleAlert size={16} style={{ color: dropColor }} />
-              Mức nguy cơ nghỉ học giữa khóa
-            </strong>
-            <Chip tone={dropInfo.tone}>{dropInfo.label}</Chip>
+              <TriangleAlert size={16} style={{ color: dropColor }} />{uiT("Mức nguy cơ nghỉ học giữa khóa")}</strong>
+            <Chip tone={dropInfo.tone}>{uiT(dropInfo.label)}</Chip>
           </div>
 
           <div className="u-row" style={{ gap: 12, alignItems: 'center' }}>
             <div style={{ flex: 1 }}>
-              <Progress value={dropProb} color={dropColor} label="Nguy cơ nghỉ học" />
+              <Progress value={dropProb} color={dropColor} label={uiT("Nguy cơ nghỉ học")} />
             </div>
             <strong style={{ fontSize: 18, color: dropColor }}>{dropProb}%</strong>
           </div>
 
           {Array.isArray(dropout.reasons) && dropout.reasons.length > 0 && (
             <div style={{ fontSize: 12.5 }}>
-              <strong style={{ display: 'block', marginBottom: 4, color: '#334155' }}>Dấu hiệu theo dõi:</strong>
+              <strong style={{ display: 'block', marginBottom: 4, color: '#334155' }}>{uiT("Dấu hiệu theo dõi:")}</strong>
               <ul style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 3, color: '#475569' }}>
                 {dropout.reasons.slice(0, 3).map((reason, idx) => (
-                  <li key={`drop-${idx}`}>{cleanBusinessText(reason)}</li>
+                  <li key={`drop-${idx}`}>{uiT(cleanBusinessText(reason))}</li>
                 ))}
               </ul>
             </div>
@@ -184,10 +182,10 @@ export default function StudentAiEvaluationCard({ evaluation, loading, error, on
 
           {Array.isArray(dropout.interventions) && dropout.interventions.length > 0 && (
             <div style={{ background: '#fff', border: '1px solid #cbd5e1', borderRadius: 8, padding: '8px 10px', fontSize: 12 }}>
-              <strong style={{ display: 'block', marginBottom: 3 }}>Phương án giảm rủi ro hiệu quả nhất:</strong>
+              <strong style={{ display: 'block', marginBottom: 3 }}>{uiT("Phương án giảm rủi ro hiệu quả nhất:")}</strong>
               <div className="u-row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
-                <span>{cleanBusinessText(dropout.interventions[0].intervention)}</span>
-                <Chip tone="green">Giảm {dropout.interventions[0].risk_reduction_pct}%</Chip>
+                <span>{uiT(cleanBusinessText(dropout.interventions[0].intervention))}</span>
+                <Chip tone="green">{uiT("Giảm")}{' '}{dropout.interventions[0].risk_reduction_pct}%</Chip>
               </div>
             </div>
           )}

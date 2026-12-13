@@ -3,8 +3,12 @@ import { useStudentParent } from '../../layout/NguCanhHocVien';
 import { formatDate } from '../shared/tienIch';
 import ProfileForm from './BieuMauHoSo';
 import '../../styles/ca-nhan.css';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 export default function Profile() {
+  const { t: uiT } = useUiLanguage()
+
   const { data, student, saveProfile, notify } = useStudentParent();
   return (
     <div className="sp-page sp-profile">
@@ -16,8 +20,8 @@ export default function Profile() {
       />
       <Card>
         <CardHead
-          title="Học viên liên kết"
-          sub="Tài khoản gia đình dùng chung để theo dõi quá trình học tập"
+          title={uiT("Học viên liên kết")}
+          sub={uiT("Tài khoản gia đình dùng chung để theo dõi quá trình học tập")}
         />
         <div className="sp-profile-children">
           {data.hocVien.map((studentDetails) => (
@@ -39,7 +43,7 @@ export default function Profile() {
                   {studentDetails.gioiTinh} · {formatDate(studentDetails.ngaySinh)}
                 </small>
               </div>
-              {studentDetails.ma === student.ma && <Chip tone="green">Đang xem</Chip>}
+              {studentDetails.ma === student.ma && <Chip tone="green">{uiT("Đang xem")}</Chip>}
             </article>
           ))}
         </div>

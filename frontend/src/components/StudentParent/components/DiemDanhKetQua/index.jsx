@@ -6,6 +6,8 @@ import { SectionHeader, EmptyState } from '../shared/DungChung';
 import { formatDate, todayISO, downloadPdfReport, getCourseName } from '../shared/tienIch';
 import { presentResult } from '../shared/ketQuaHienThi';
 import '../../styles/hoc-tap.css';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 const ATTENDANCE_STATUSES = {
   coMat: { nhan: 'Có mặt', mau: 'green' },
@@ -15,6 +17,8 @@ const ATTENDANCE_STATUSES = {
 };
 
 function AttendanceSummary({ sessions, month: selectedMonth }) {
+  const { t: uiT } = useUiLanguage()
+
   const presentCount = sessions.filter((session) =>
     ['coMat', 'diTre'].includes(session.trangThai)
   ).length;
@@ -26,13 +30,13 @@ function AttendanceSummary({ sessions, month: selectedMonth }) {
 
   return (
     <Card className="sp-attendance-summary">
-      <SectionHeader title={`Chuyên cần tháng ${Number(selectedMonth.slice(5))}`} />
+      <SectionHeader title={uiT("Chuyên cần tháng {0}", undefined, { "0": Number(selectedMonth.slice(5)) })} />
       {sessions.length ? (
         <>
           <div
             className="sp-attendance-donut"
             role="img"
-            aria-label={`Chuyên cần ${attendanceRate}%, có mặt ${presentCount} trên ${sessions.length} buổi`}
+            aria-label={uiT("Chuyên cần {0}%, có mặt {1} trên {2} buổi", undefined, { "0": attendanceRate, "1": presentCount, "2": sessions.length })}
           >
             <svg viewBox="0 0 144 144" aria-hidden="true">
               <circle className="sp-attendance-donut__track" cx="72" cy="72" r="56" />
@@ -48,34 +52,28 @@ function AttendanceSummary({ sessions, month: selectedMonth }) {
             <div>
               <strong>{attendanceRate}%</strong>
               <span>
-                {presentCount}/{sessions.length} buổi
-              </span>
+                {presentCount}/{sessions.length}{' '}{uiT("buổi")}</span>
             </div>
           </div>
           <div className="sp-attendance-counts">
             <span>
-              <i className="is-present" />
-              Có mặt <strong>{presentCount}</strong>
+              <i className="is-present" />{uiT("Có mặt")}{' '}<strong>{presentCount}</strong>
             </span>
             <span>
-              <i className="is-excused" />
-              Vắng có phép <strong>{excusedCount}</strong>
+              <i className="is-excused" />{uiT("Vắng có phép")}{' '}<strong>{excusedCount}</strong>
             </span>
             <span>
-              <i className="is-absent" />
-              Vắng không phép <strong>{absentCount}</strong>
+              <i className="is-absent" />{uiT("Vắng không phép")}{' '}<strong>{absentCount}</strong>
             </span>
           </div>
           {lateCount > 0 && (
-            <p className="sp-muted sp-attendance-late">
-              Có {lateCount} buổi đi trễ, được tính vào số buổi có mặt.
-            </p>
+            <p className="sp-muted sp-attendance-late">{uiT("Có")}{' '}{lateCount}{' '}{uiT("buổi đi trễ, được tính vào số buổi có mặt.")}</p>
           )}
         </>
       ) : (
         <EmptyState
-          title="Chưa có điểm danh"
-          description="Tháng này chưa có dữ liệu điểm danh cho lựa chọn hiện tại."
+          title={uiT("Chưa có điểm danh")}
+          description={uiT("Tháng này chưa có dữ liệu điểm danh cho lựa chọn hiện tại.")}
         />
       )}
     </Card>
@@ -83,6 +81,8 @@ function AttendanceSummary({ sessions, month: selectedMonth }) {
 }
 
 export default function LearningResults() {
+  const { t: uiT } = useUiLanguage()
+
   const { data, student, enrolledCourses } = useStudentParent();
   const [courseId, setCourseId] = useState('');
   const [month, setMonth] = useState(() => todayISO().slice(0, 7));
@@ -162,9 +162,7 @@ export default function LearningResults() {
       label: '',
       width: '16%',
       render: (result) => (
-        <Btn size="sm" variant="soft" icon={Eye} to={`/student/ketqua/${result.ma}`}>
-          Xem chi tiết
-        </Btn>
+        <Btn size="sm" variant="soft" icon={Eye} to={`/student/ketqua/${result.ma}`}>{uiT("Xem chi tiết")}</Btn>
       ),
     },
   ];
@@ -173,16 +171,16 @@ export default function LearningResults() {
     <div className="sp-page sp-study-page">
       <div className="sp-toolbar sp-results-filters">
         <SelectField
-          label="Khóa học"
+          label={uiT("Khóa học")}
           value={validCourseId}
           onChange={(event) => setCourseId(event.target.value)}
           options={[
             { value: '', label: 'Tất cả khóa học' },
-            ...enrolledCourses.map((course) => ({ value: course.ma, label: course.ten })),
+            ...enrolledCourses.map((course) => ({ value: course.ma, label: course.ten, translate: false })),
           ]}
         />
         <SelectField
-          label="Tháng chuyên cần"
+          label={uiT("Tháng chuyên cần")}
           value={validMonth}
           onChange={(event) => setMonth(event.target.value)}
           options={months.map((monthValue) => ({
@@ -195,10 +193,10 @@ export default function LearningResults() {
         <AttendanceSummary sessions={monthSessions} month={validMonth} />
         <Card className="sp-skills-overview">
           <SectionHeader
-            title={latestResult?.kyNang.length ? 'Điểm số theo kỹ năng' : 'Kết quả gần nhất'}
+            title={latestResult?.kyNang.length ? uiT("Điểm số theo kỹ năng") : uiT("Kết quả gần nhất")}
             description={
               latestResult
-                ? `Kết quả gần nhất: ${latestResult.tieuDe} · ${formatDate(latestResult.ngay)}`
+                ? uiT("Kết quả gần nhất: {0} · {1}", undefined, { "0": latestResult.tieuDe, "1": formatDate(latestResult.ngay) })
                 : undefined
             }
           />
@@ -215,32 +213,30 @@ export default function LearningResults() {
                       }}
                     />
                   </div>
-                  <span>{skill.ten}</span>
+                  <span>{uiT(skill.ten)}</span>
                 </div>
               ))}
             </div>
           ) : latestResult ? (
             <div className="sp-stack">
               <strong className="sp-score">{Number(latestResult.diemTong).toFixed(1)} / {latestResult.thangDiem}</strong>
-              <p>{latestResult.nhanXet || 'Chưa có nhận xét.'}</p>
+              <p>{latestResult.nhanXet || uiT("Chưa có nhận xét.")}</p>
             </div>
           ) : (
             <EmptyState
-              title="Chưa có kết quả học tập"
-              description="Kết quả đã công bố của học viên sẽ xuất hiện tại đây."
+              title={uiT("Chưa có kết quả học tập")}
+              description={uiT("Kết quả đã công bố của học viên sẽ xuất hiện tại đây.")}
             />
           )}
           {Boolean(latestResult?.kyNang.length) && <p className="sp-study-meta">
-            <Award size={14} />
-            Thang điểm kỹ năng 0–{Number(latestResult?.thangDiem) || 10} · Kết quả đã công bố
-          </p>}
+            <Award size={14} />{uiT("Thang điểm kỹ năng 0–")}{Number(latestResult?.thangDiem) || 10}{' '}{uiT("· Kết quả đã công bố")}</p>}
         </Card>
       </div>
 
       <Card className="sp-study-results-table">
         <SectionHeader
-          title="Lịch sử kiểm tra & nhận xét"
-          description={`Các bài kiểm tra đã công bố của ${student.ten}`}
+          title={uiT("Lịch sử kiểm tra & nhận xét")}
+          description={uiT("Các bài kiểm tra đã công bố của {0}", undefined, { "0": student.ten })}
         >
           <Btn
             variant="soft"
@@ -248,48 +244,44 @@ export default function LearningResults() {
             icon={Download}
             disabled={!results.length}
             onClick={downloadGradeReport}
-          >
-            Tải bảng điểm (PDF)
-          </Btn>
+          >{uiT("Tải bảng điểm (PDF)")}</Btn>
         </SectionHeader>
         {error && (
           <p className="sp-error" role="alert">
-            {error}
+            {uiT(error)}
           </p>
         )}
         <DataTable
           columns={resultColumns}
           rows={results}
           rowKey="ma"
-          empty="Chưa có bài kiểm tra đã công bố cho lựa chọn hiện tại."
+          empty={uiT("Chưa có bài kiểm tra đã công bố cho lựa chọn hiện tại.")}
         />
       </Card>
 
       <Card className="sp-stack">
         <SectionHeader
-          title="Lịch sử điểm danh"
-          description={`Tháng ${Number(validMonth.slice(5))}/${validMonth.slice(0, 4)}`}
+          title={uiT("Lịch sử điểm danh")}
+          description={uiT("Tháng {0}/{1}", undefined, { "0": Number(validMonth.slice(5)), "1": validMonth.slice(0, 4) })}
         />
         {monthSessions.length ? (
           <details className="sp-attendance-history">
             <summary>
-              <CalendarCheck size={16} />
-              Xem điểm danh {monthSessions.length} buổi học
-            </summary>
+              <CalendarCheck size={16} />{uiT("Xem điểm danh")}{' '}{monthSessions.length}{' '}{uiT("buổi học")}</summary>
             <div className="sp-attendance-history__rows">
               {monthSessions.map((session) => (
                 <div key={session.ma}>
                   <time>{formatDate(session.ngay)}</time>
                   <span>{getCourseName(data, session.maKhoa)}</span>
                   <Chip tone={ATTENDANCE_STATUSES[session.trangThai]?.mau}>
-                    {ATTENDANCE_STATUSES[session.trangThai]?.nhan ?? session.trangThai}
+                    {uiT(ATTENDANCE_STATUSES[session.trangThai]?.nhan ?? session.trangThai)}
                   </Chip>
                 </div>
               ))}
             </div>
           </details>
         ) : (
-          <p className="sp-muted">Chưa có buổi điểm danh trong tháng đã chọn.</p>
+          <p className="sp-muted">{uiT("Chưa có buổi điểm danh trong tháng đã chọn.")}</p>
         )}
       </Card>
     </div>

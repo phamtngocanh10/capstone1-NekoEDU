@@ -452,10 +452,6 @@ def calculate_eight_session_tuition(payload: dict[str, Any]) -> dict[str, Any]:
 def enrich_admissions_overview(data: dict[str, Any]) -> dict[str, Any]:
     """Populate all 7 Tuyển sinh sub-tabs (/khoa, /thang, /nam, /tai-dang-ky, /nghi-hoc) from AI02."""
     client = get_ai_client()
-    if not client.configured:
-        data.setdefault("DATA_STATUS", {})["ai_service_available"] = False
-        return data
-
     _calls = {
         "cf": ("/courses/forecast", None),
         "enr": ("/enrollment/forecast", {"horizon": 3}),
@@ -474,6 +470,15 @@ def enrich_admissions_overview(data: dict[str, Any]) -> dict[str, Any]:
             for key, (path, params) in _calls.items()
         }
         res = {key: fut.result() for key, fut in futs.items()}
+    from app.services.ai_admissions_cache import last_good
+    saved_at = {}
+    from app.services.ai_admissions_cache import valid
+    live_forecasts = all(res[key][0] and valid(key, res[key][1]) for key in ('cf', 'ret', 'enr'))
+    for key in ('cf', 'ret', 'enr'):
+        res[key], timestamp = last_good(key, res[key], base_url=client.base_url,
+            data_as_of=data.get('DATA_STATUS', {}).get('data_as_of'))
+        if timestamp:
+            saved_at[key] = timestamp
     ok_cf, cf_data, _ = res["cf"]
     ok_enr, enr_fc, _ = res["enr"]
     ok_enr_ov, enr_ov, _ = res["enr_ov"]
@@ -893,7 +898,9 @@ def enrich_admissions_overview(data: dict[str, Any]) -> dict[str, Any]:
         {"label": "Tỉ lệ lấp đầy lớp hiện tại", "value": occ_kpi, "accent": colors[1]},
     ]
     data.setdefault("DATA_STATUS", {}).update({
-        "ai_service_available": True,
+        "ai_service_available": live_forecasts and not saved_at,
+        "ai_using_saved_forecast": bool(saved_at),
+        "ai_saved_forecast_at": saved_at,
         "real_data_only": False,
         "published_scopes": ["COURSE", "MONTH", "YEAR"],
     })

@@ -11,11 +11,17 @@ import {
 } from "../../../../common/ui";
 import { useManager } from "../../layout/ManagerContext";
 import { STATE } from "./data";
+import { useLanguage } from '../../../../i18n/LanguageContext';
 import { getGradeWindows, saveGradeWindow } from '../../../../api/grades';
 import { useDuLieu } from '../../../Lecturer/components/dungchung/dungchung';
 import ThietLapModal from "./ThietLapModal";
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 export default function DiemSo() {
+  const { t: uiT } = useUiLanguage()
+
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const { notify } = useManager();
   const remote = useDuLieu(getGradeWindows);
@@ -67,7 +73,7 @@ export default function DiemSo() {
             value={course.published}
             max={course.total}
             color={STATE[course.state].bar}
-            label={`Đã công bố ${course.published}/${course.total}`}
+            label={uiT("Đã công bố {0}/{1}", undefined, { "0": course.published, "1": course.total })}
           />
           <b>
             {course.published}/{course.total}
@@ -80,7 +86,7 @@ export default function DiemSo() {
       label: "Trạng thái",
       width: "12%",
       render: (course) => (
-        <Chip tone={STATE[course.state].tone}>{STATE[course.state].label}</Chip>
+        <Chip tone={STATE[course.state].tone}>{course.state === 'closed' ? t('grading.closed') : uiT(STATE[course.state].label)}</Chip>
       ),
     },
     {
@@ -94,13 +100,9 @@ export default function DiemSo() {
               variant="ghost"
               size="md"
               onClick={() => setSelectedCourse(course)}
-            >
-              Mở lại
-            </Btn>
+            >{uiT("Mở lại")}</Btn>
           ) : (
-            <Btn variant="soft" size="md" onClick={() => setSelectedCourse(course)}>
-              Thiết lập
-            </Btn>
+            <Btn variant="soft" size="md" onClick={() => setSelectedCourse(course)}>{uiT("Thiết lập")}</Btn>
           )}
         </span>
       ),
@@ -124,31 +126,27 @@ export default function DiemSo() {
               </span>
               <div>
                 <strong>{course.name}</strong>
-                <small>{course.meta}</small>
+                <small>{t(course.meta)}</small>
               </div>
             </div>
             <div className="ds-course__row">
-              <Chip tone={STATE[course.state].tone}>{STATE[course.state].label}</Chip>
-              <span>Hạn {course.deadline}</span>
+              <Chip tone={STATE[course.state].tone}>{course.state === 'closed' ? t('grading.closed') : uiT(STATE[course.state].label)}</Chip>
+              <span>{uiT("Hạn")}{' '}{course.deadline}</span>
             </div>
-            <span className="u-muted" style={{ fontSize: 11 }}>
-              Đã công bố {course.published} / {course.total} lớp
-            </span>
+            <span className="u-muted" style={{ fontSize: 11 }}>{uiT("Đã công bố")}{' '}{course.published} / {course.total}{' '}{uiT("lớp")}</span>
             <Progress
               value={course.published}
               max={course.total}
               color={STATE[course.state].bar}
-              label="Tiến độ công bố"
+              label={uiT("Tiến độ công bố")}
             />
           </button>
         ))}
       </div>
 
       <Card>
-        <CardHead title="Lịch nhập điểm theo khóa học">
-          <Btn icon={Plus} size="md" disabled={!cards.length} onClick={() => setSelectedCourse(cards[0])}>
-            Thiết lập thời gian
-          </Btn>
+        <CardHead title={uiT("Lịch nhập điểm theo khóa học")}>
+          <Btn icon={Plus} size="md" disabled={!cards.length} onClick={() => setSelectedCourse(cards[0])}>{uiT("Thiết lập thời gian")}</Btn>
         </CardHead>
         <DataTable
           columns={columns}
@@ -157,10 +155,7 @@ export default function DiemSo() {
           onRowClick={(course) => navigate(`/diemdanh/khoahoc/${course.id}`)}
         />
       </Card>
-      <p className="u-faint" style={{ fontSize: 11.5, padding: "0 8px" }}>
-        Giảng viên tự nhập và xác nhận điểm trong thời gian bạn thiết lập · Nhấn
-        vào khóa học để xem tiến độ từng lớp
-      </p>
+      <p className="u-faint" style={{ fontSize: 11.5, padding: "0 8px" }}>{uiT("Giảng viên tự nhập và xác nhận điểm trong thời gian bạn thiết lập · Nhấn vào khóa học để xem tiến độ từng lớp")}</p>
 
       {selectedCourse && (
         <ThietLapModal

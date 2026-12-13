@@ -8,17 +8,23 @@ import { getPayments, collectPayment as savePayment, encodeFiles, sqlDate, opera
 import DataSourceNotice from '../../../../common/DataSourceNotice'
 import { canCollectPayment, collectableInvoices, hasPendingReconciliation } from './data'
 import { buildPaymentReceipt, invoiceBillingMonth, printPaymentReceipt, receiptMonthLabel, receiptMonths } from './paymentReceipt'
+import { useLanguage } from '../../../../i18n/LanguageContext'
 import './paymentHistory.css'
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 const STATUS = { paid: ['green', 'Đã đóng'], upcoming: ['gray', 'Chưa đến hạn'], soon: ['gray', 'Chưa đến hạn'], overdue: ['red', 'Quá hạn'], pending: ['amber', 'Chờ đối soát'] }
 const money = (s) => Number(String(s).replace(/[^\d-]/g, '')) || 0
 
 // Figma 14.3 (lịch sử thanh toán) + 14.4 (thu tiền học phí)
 export default function LichSuThanhToan() {
+  const { t: uiT } = useUiLanguage()
+
+  const { language } = useLanguage()
   const { state } = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const { notify } = useManager()
-  usePageHeader('Lịch sử thanh toán', 'Hóa đơn và các lần thanh toán của học viên')
+  usePageHeader(uiT("Lịch sử thanh toán"), uiT("Hóa đơn và các lần thanh toán của học viên"))
   const [student, setStudent] = useState(state?.student ?? { name: '—', id: searchParams.get('student') ?? '', className: '—', joined: '—' })
   const studentCode = state?.student?.id ?? searchParams.get('student')
   const [invoices, setInvoices] = useState([])
@@ -55,7 +61,7 @@ export default function LichSuThanhToan() {
   async function printSelection(invoiceId) {
     setPrinting(true)
     try {
-      await printPaymentReceipt(buildPaymentReceipt({ student, invoices, payments, month: selectedMonth, invoiceId }))
+      await printPaymentReceipt(buildPaymentReceipt({ student, invoices, payments, month: selectedMonth, invoiceId }), language)
     } catch (error) { notify(error.message) }
     finally { setPrinting(false) }
   }
@@ -85,7 +91,7 @@ export default function LichSuThanhToan() {
           if (recorded.payment_id == null) throw new Error('Chưa nhận được mã giao dịch vừa thu để in riêng.')
           setSelectedMonth(month)
           await printPaymentReceipt(buildPaymentReceipt({ student: updated.student, invoices: updated.items,
-            payments: updated.payments ?? [], month, invoiceId: paidInvoice.backendId, paymentId: recorded.payment_id }))
+            payments: updated.payments ?? [], month, invoiceId: paidInvoice.backendId, paymentId: recorded.payment_id }), language)
         } catch (error) { notify(`Thanh toán đã được ghi nhận. Chưa in được: ${error.message}`) }
         finally { setPrinting(false) }
       }
@@ -105,8 +111,7 @@ export default function LichSuThanhToan() {
         return (
           <div>
             <strong>{vnd(i.amount)}</strong>
-            <small className="u-faint" style={{ display: 'block', lineHeight: 1.35 }}>
-              Đã đóng: {vnd(i.paid)}{count > 0 ? ` (${count} đợt)` : ''}{i.balance > 0 ? ` · Còn: ${vnd(i.balance)}` : ''}
+            <small className="u-faint" style={{ display: 'block', lineHeight: 1.35 }}>{uiT("Đã đóng:")}{' '}{vnd(i.paid)}{count > 0 ? uiT(" ({0} đợt)", undefined, { "0": count }) : ''}{i.balance > 0 ? uiT(" · Còn: {0}", undefined, { "0": vnd(i.balance) }) : ''}
             </small>
           </div>
         )
@@ -119,7 +124,7 @@ export default function LichSuThanhToan() {
       const status = STATUS[hasPendingReconciliation(i) ? 'pending' : i.status] ?? ['gray', 'Chưa xác định']
       return <Chip tone={status[0]}>{status[1]}</Chip>
     } },
-    { key: 'print', label: 'Bản in', width: '11%', render: (i) => <Btn size="sm" variant="ghost" disabled={printing || !hasPayments(i)} onClick={() => printSelection(i.backendId)}>In hóa đơn này</Btn> },
+    { key: 'print', label: 'Bản in', width: '11%', render: (i) => <Btn size="sm" variant="ghost" disabled={printing || !hasPayments(i)} onClick={() => printSelection(i.backendId)}>{uiT("In hóa đơn này")}</Btn> },
   ]
 
   return (
@@ -129,42 +134,38 @@ export default function LichSuThanhToan() {
       <Card className="hv-profile hp-payment-profile">
         <Avatar name={student.name} size={56} tone="soft" />
         <div className="u-grow">
-          <h2>{student.name}</h2>
-          <p>Mã HV: {student.id} · Lớp {student.className} · Nhập học {student.joined ?? '—'}</p>
-          <Chip tone={debt > 0 ? 'red' : pending.length ? 'amber' : 'green'}>{debt > 0 ? 'Còn công nợ' : pending.length ? 'Đã nhận đủ tiền · chờ đối soát' : 'Đã thanh toán'}</Chip>
+          <h2 translate="no">{student.name}</h2>
+          <p>{uiT("Mã HV:")}{' '}{student.id}{' '}{uiT("· Lớp")}{' '}{student.className}{' '}{uiT("· Nhập học")}{' '}{student.joined ?? '—'}</p>
+          <Chip tone={debt > 0 ? 'red' : pending.length ? 'amber' : 'green'}>{debt > 0 ? uiT("Còn công nợ") : pending.length ? uiT("Đã nhận đủ tiền · chờ đối soát") : uiT("Đã thanh toán")}</Chip>
         </div>
-        <Btn variant="ghost" disabled={printing || !canPrintMonth} onClick={() => printSelection()}>In tháng đã chọn</Btn>
-        <Btn icon={Plus} disabled={!unpaid.length} onClick={() => { paymentRequest.current = crypto.randomUUID(); setCollecting(true) }}>Thu tiền học phí</Btn>
+        <Btn variant="ghost" disabled={printing || !canPrintMonth} onClick={() => printSelection()}>{uiT("In tháng đã chọn")}</Btn>
+        <Btn icon={Plus} disabled={!unpaid.length} onClick={() => { paymentRequest.current = crypto.randomUUID(); setCollecting(true) }}>{uiT("Thu tiền học phí")}</Btn>
       </Card>
 
       <div className="u-grid u-grid--4">
-        <MiniStat label="Tổng đã đóng" value={vnd(totalPaid)} delta={totalInstallments > 0 ? `${totalInstallments} đợt đã thu` : undefined} tone="success" lg />
-        <MiniStat label="Số dư còn phải đóng" value={vnd(debt)} tone={debt > 0 ? 'danger' : undefined} lg />
-        <MiniStat label="Kỳ học phí tiếp theo" value={unpaid[0]?.due ?? '—'} lg />
-        <MiniStat label="Hình thức thường dùng" value={invoices.find((i) => i.method !== '—')?.method ?? '—'} lg />
+        <MiniStat label={uiT("Tổng đã đóng")} value={vnd(totalPaid)} delta={totalInstallments > 0 ? uiT("{0} đợt đã thu", undefined, { "0": totalInstallments }) : undefined} tone="success" lg />
+        <MiniStat label={uiT("Số dư còn phải đóng")} value={vnd(debt)} tone={debt > 0 ? 'danger' : undefined} lg />
+        <MiniStat label={uiT("Kỳ học phí tiếp theo")} value={unpaid[0]?.due ?? '—'} lg />
+        <MiniStat label={uiT("Hình thức thường dùng")} value={invoices.find((i) => i.method !== '—')?.method ?? '—'} lg />
       </div>
 
       <Card className="hp-payment-history">
-        <CardHead title={`Hóa đơn và thanh toán · ${receiptMonthLabel(selectedMonth)}`}>
-          <label className="hp-payment-month">Tháng học phí<select aria-label="Chọn tháng học phí để xem và in" value={selectedMonth} onChange={(event) => setSelectedMonth(event.target.value)}>
-            {!months.length && <option value="">Chưa có tháng học phí</option>}
+        <CardHead title={uiT("Hóa đơn và thanh toán · {0}", undefined, { "0": receiptMonthLabel(selectedMonth) })}>
+          <label className="hp-payment-month">{uiT("Tháng học phí")}<select aria-label={uiT("Chọn tháng học phí để xem và in")} value={selectedMonth} onChange={(event) => setSelectedMonth(event.target.value)}>
+            {!months.length && <option value="">{uiT("Chưa có tháng học phí")}</option>}
             {months.map((month) => <option key={month} value={month}>{receiptMonthLabel(month)}</option>)}
           </select></label>
         </CardHead>
-        <p className="u-faint" style={{ marginBottom: 12, fontSize: 12.5 }}>
-          <strong>Quy định thanh toán:</strong> Quầy giáo vụ hỗ trợ thu học phí <strong>1 lần hoặc chia nhiều đợt</strong> (tự động cộng dồn số đã đóng và cập nhật số dư còn lại). Cổng Học viên / Phụ huynh trực tuyến áp dụng thanh toán <strong>1 lần toàn bộ số dư còn lại</strong>.
-        </p>
-        {pending.length > 0 && <p className="u-faint" style={{ marginBottom: 12 }}>{pending.length} hóa đơn có khoản tiền chờ đối soát. Tiền đã nhận được tính vào tổng đã đóng; không thu lại khoản này.</p>}
-        <DataTable columns={columns} rows={visibleInvoices} chevron={false} empty="Chưa có hóa đơn thuộc tháng học phí đã chọn." />
-        <p className="u-faint" style={{ marginTop: 14, fontSize: 11.5 }}>Bản in chỉ gồm các giao dịch của tháng học phí đã chọn, kể cả các lần trả chậm hoặc trả nhiều lần. Chọn “In hóa đơn này” để giới hạn một hóa đơn.</p>
-        {selectedMonth && !canPrintMonth && <p role="status" className="u-faint">Tháng học phí này chưa có giao dịch thanh toán để in.</p>}
-        {invoices.some((invoice) => !invoiceBillingMonth(invoice)) && <p role="status" className="u-faint">Có hóa đơn chưa có thông tin tháng học phí; cần bổ sung trước khi lập bản in.</p>}
+        {pending.length > 0 && <p className="u-faint" style={{ marginBottom: 12 }}>{pending.length}{' '}{uiT("hóa đơn có khoản tiền chờ đối soát. Tiền đã nhận được tính vào tổng đã đóng; không thu lại khoản này.")}</p>}
+        <DataTable columns={columns} rows={visibleInvoices} chevron={false} empty={uiT("Chưa có hóa đơn thuộc tháng học phí đã chọn.")} />
+        {selectedMonth && !canPrintMonth && <p role="status" className="u-faint">{uiT("Tháng học phí này chưa có giao dịch thanh toán để in.")}</p>}
+        {invoices.some((invoice) => !invoiceBillingMonth(invoice)) && <p role="status" className="u-faint">{uiT("Có hóa đơn chưa có thông tin tháng học phí; cần bổ sung trước khi lập bản in.")}</p>}
       </Card>
 
       {collecting && (
         <FormModal
-          title="Thu tiền học phí"
-          subtitle={`Ghi nhận thanh toán cho học viên ${student.name}`}
+          title={uiT("Thu tiền học phí")}
+          subtitle={uiT("Ghi nhận thanh toán cho học viên {0}", undefined, { "0": student.name })}
           fields={[
             { name: 'invoice', label: 'Khoản cần thu', type: 'select', full: true, options: unpaid.map((i) => ({ value: i.id, label: `${i.id} · ${i.item.split(' · ')[0]} · ${vnd(i.balance)}` })), required: true, resets: ['amount'] },
             { name: 'amount', label: 'Số tiền thu', placeholder: '0đ', required: true, hint: 'Có thể thu 1 lần đủ số dư hoặc nhập số tiền thấp hơn để thu nhiều đợt.' },
@@ -174,7 +175,7 @@ export default function LichSuThanhToan() {
             { name: 'receipt', type: 'check', label: 'In xác nhận giao dịch vừa thu' },
           ]}
           initial={{ invoice: unpaid[0]?.id ?? '', amount: unpaid[0] ? vnd(unpaid[0].balance) : '', date: todayText(), method: 'Chuyển khoản', receipt: true }}
-          submitLabel="Xác nhận thu"
+          submitLabel={uiT("Xác nhận thu")}
           submitIcon={CircleCheck}
           cancelVariant="ghost"
           onSubmit={collectPayment}

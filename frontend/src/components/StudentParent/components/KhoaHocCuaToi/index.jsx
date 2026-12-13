@@ -7,8 +7,12 @@ import { formatDate, formatCurrency, filterByQuery } from '../shared/tienIch';
 import RegistrationModal from './XacNhanDangKy';
 import { formatCourseWeekdays } from './lichHocKhoa';
 import '../../styles/hoc-tap.css';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 export default function MyCourses() {
+  const { t: uiT } = useUiLanguage()
+
   const { data, student, enrolledCourses } = useStudentParent();
   const [query, setQuery] = useState('');
   const [registrationCourse, setRegistrationCourse] = useState(null);
@@ -35,7 +39,7 @@ export default function MyCourses() {
   return (
     <div className="sp-page sp-study-page">
       <section className="sp-stack">
-        <SectionHeader title="Đang theo học" description={`Khóa học hiện tại của ${student.ten}`} />
+        <SectionHeader title={uiT("Đang theo học")} description={uiT("Khóa học hiện tại của {0}", undefined, { "0": student.ten })} />
         {enrolledCourses.length ? (
           enrolledCourses.map((courseDetails) => (
             <Card key={courseDetails.ma} className="sp-enrolled-course">
@@ -55,47 +59,42 @@ export default function MyCourses() {
                 </p>
                 <p className="sp-study-meta">
                   <CalendarDays size={14} />
-                  {formatCourseWeekdays(courseDetails)}
+                  {uiT(formatCourseWeekdays(courseDetails))}
                   <Clock3 size={14} />
                   {courseDetails.gioBatDau} – {courseDetails.gioKetThuc}
                 </p>
                 <div className="sp-course-progress">
-                  <span>
-                    Tiến độ: Tuần {courseDetails.tuanHienTai}/{courseDetails.tongSoTuan}
+                  <span>{uiT("Tiến độ: Tuần")}{' '}{courseDetails.tuanHienTai}/{courseDetails.tongSoTuan}
                   </span>
                   <Progress
                     value={courseDetails.tuanHienTai}
                     max={courseDetails.tongSoTuan}
-                    label={`Tiến độ ${courseDetails.ten}`}
+                    label={uiT("Tiến độ {0}", undefined, { "0": courseDetails.ten })}
                   />
                 </div>
               </div>
-              <Btn to={`/student/khoahoc/${courseDetails.ma}`} variant="soft">
-                Xem chi tiết
-              </Btn>
+              <Btn to={`/student/khoahoc/${courseDetails.ma}`} variant="soft">{uiT("Xem chi tiết")}</Btn>
             </Card>
           ))
         ) : (
           <EmptyState
-            title="Chưa có khóa học đang theo học"
-            description="Chọn một khóa phù hợp ở bên dưới để gửi đăng ký đến trung tâm."
+            title={uiT("Chưa có khóa học đang theo học")}
+            description={uiT("Chọn một khóa phù hợp ở bên dưới để gửi đăng ký đến trung tâm.")}
           />
         )}
       </section>
 
       {pendingRegistrations.length > 0 && (
         <Card className="sp-stack">
-          <SectionHeader title="Đăng ký đang chờ xác nhận" />
+          <SectionHeader title={uiT("Đăng ký đang chờ xác nhận")} />
           {pendingRegistrations.map((enrollment) => (
             <div className="sp-study-title-row" key={enrollment.ma}>
               <div>
                 <strong>
                   {data.khoaHoc.find((course) => course.ma === enrollment.maKhoa)?.ten ??
-                    'Khóa học'}
+                    uiT("Khóa học")}
                 </strong>
-                <p className="sp-muted">
-                  Đăng ký ngày {formatDate(enrollment.ngayDangKy)} · Chờ trung tâm xác nhận
-                </p>
+                <p className="sp-muted">{uiT("Đăng ký ngày")}{' '}{formatDate(enrollment.ngayDangKy)}{' '}{uiT("· Chờ trung tâm xác nhận")}</p>
               </div>
               <StatusBadge status="choXacNhan" />
             </div>
@@ -105,9 +104,9 @@ export default function MyCourses() {
 
       <section className="sp-stack">
         <SectionHeader
-          title="Khóa học có thể đăng ký thêm"
+          title={uiT("Khóa học có thể đăng ký thêm")}
         >
-          <SearchBox value={query} onChange={setQuery} placeholder="Tìm khóa học..." />
+          <SearchBox value={query} onChange={setQuery} placeholder={uiT("Tìm khóa học...")} />
         </SectionHeader>
         {suggestedCourses.length ? (
           <div className="sp-grid-3 sp-course-grid">
@@ -125,19 +124,15 @@ export default function MyCourses() {
                   {courseDetails.moTa && <p>{courseDetails.moTa}</p>}
                   <div className="sp-study-meta">
                     <CalendarDays size={14} />
-                    {courseDetails.soBuoi} buổi
-                    <Users size={14} />
-                    {courseDetails.siSo}/{courseDetails.sucChua} học viên
-                  </div>
+                    {courseDetails.soBuoi}{' '}{uiT("buổi")}<Users size={14} />
+                    {courseDetails.siSo}/{courseDetails.sucChua}{' '}{uiT("học viên")}</div>
                   <div className="sp-course-card__foot">
                     <strong>
-                      <small>Học phí chuẩn / 8 buổi</small>
+                      <small>{uiT("Học phí chuẩn / 8 buổi")}</small>
                       <br />
                       {formatCurrency(courseDetails.hocPhi)}
                     </strong>
-                    <Btn size="sm" onClick={() => setRegistrationCourse(courseDetails)}>
-                      Đăng ký
-                    </Btn>
+                    <Btn size="sm" onClick={() => setRegistrationCourse(courseDetails)}>{uiT("Đăng ký")}</Btn>
                   </div>
                 </div>
               </Card>
@@ -145,11 +140,11 @@ export default function MyCourses() {
           </div>
         ) : (
           <EmptyState
-            title="Không có khóa học phù hợp"
+            title={uiT("Không có khóa học phù hợp")}
             description={
               query
-                ? 'Thử tìm bằng từ khóa khác.'
-                : 'Các đăng ký của học viên đã nằm trong danh sách đang học hoặc chờ xác nhận.'
+                ? uiT("Thử tìm bằng từ khóa khác.")
+                : uiT("Các đăng ký của học viên đã nằm trong danh sách đang học hoặc chờ xác nhận.")
             }
           />
         )}

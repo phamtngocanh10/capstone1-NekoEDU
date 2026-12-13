@@ -1,4 +1,5 @@
-// Export the SQL-fetched rows in the format selected in the existing dialog.
+import { translate } from '../i18n/translate'
+// Export presentation only. Import template column names stay unchanged.
 const csvCell = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`
 const download = (name, bytes, type) => {
   const url = URL.createObjectURL(new Blob([bytes], { type }))
@@ -70,17 +71,17 @@ async function pdfBytes(headers, rows, title) {
   return bytes
 }
 
-export async function exportStudentFile({ name, format, headers, rows, withLogo }) {
-  const title = withLogo ? 'NEKO EDU · Danh sách học viên' : ''
+export async function exportStudentFile({ name, format, headers, rows, withLogo, language = 'vi' }) {
+  const title = `${withLogo ? 'NEKO EDU · ' : ''}${translate(language, 'Danh sách học viên')}`
   if (format === 'xlsx') {
     const module = await import('exceljs')
     const workbook = new module.default.Workbook()
-    const sheet = workbook.addWorksheet('Học viên')
-    if (title) { sheet.addRow([title]); sheet.mergeCells(1, 1, 1, headers.length) }
+    const sheet = workbook.addWorksheet(translate(language, 'Học viên'))
+    if (withLogo) { sheet.addRow([title]); sheet.mergeCells(1, 1, 1, headers.length) }
     sheet.addRow(headers)
     rows.forEach((row) => sheet.addRow(row))
     sheet.columns.forEach((column) => { column.width = 24 })
-    const header = sheet.getRow(title ? 2 : 1)
+    const header = sheet.getRow(withLogo ? 2 : 1)
     header.font = { bold: true }
     download(name, await workbook.xlsx.writeBuffer(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
   } else if (format === 'pdf') {

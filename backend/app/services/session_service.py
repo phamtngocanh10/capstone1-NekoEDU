@@ -191,7 +191,7 @@ def generate_class_sessions(
     for schedule in schedules:
         if schedule["room_status"] != "AVAILABLE":
             raise ConflictError("Lịch định kỳ đang dùng phòng bảo trì")
-        if schedule["capacity"] < class_row["max_students"]:
+        if schedule["capacity"] is not None and schedule["capacity"] < class_row["max_students"]:
             raise ConflictError("Phòng của lịch định kỳ không đủ sức chứa lớp")
 
     existing_keys = set(
@@ -582,7 +582,7 @@ def _validate_exception_session(class_row, values: dict, *, exclude_session_id=N
         raise NotFoundError("Không tìm thấy phòng học")
     if room["status"] != "AVAILABLE":
         raise ConflictError("Phòng học đang bảo trì")
-    if room["capacity"] < active_count:
+    if room["capacity"] is not None and room["capacity"] < active_count:
         raise ConflictError("Sức chứa phòng nhỏ hơn số học sinh ACTIVE của buổi")
     _validate_session_staff(values["lecturer_id"], "LECTURER", "giảng viên")
     if values["assistant_id"] is not None:

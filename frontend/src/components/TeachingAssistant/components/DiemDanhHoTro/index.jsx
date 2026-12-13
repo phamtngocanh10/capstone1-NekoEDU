@@ -36,6 +36,8 @@ import {
   useAsyncData,
 } from '../shared/DungChung';
 import useUnsavedChanges from '../shared/useBaoVeThayDoi';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 const ATTENDANCE_OPTIONS = [
   { value: 'present', label: 'Có mặt', icon: Check },
@@ -75,6 +77,8 @@ function getReadOnlyReason(attendance, session) {
 }
 
 function AttendanceRow({ student, editable, onChange }) {
+  const { t: uiT } = useUiLanguage()
+
   return (
     <tr>
       <td>
@@ -84,7 +88,7 @@ function AttendanceRow({ student, editable, onChange }) {
         <div
           className="ta-attendance-options"
           role="radiogroup"
-          aria-label={`Điểm danh ${student.name}`}
+          aria-label={uiT("Điểm danh {0}", undefined, { "0": student.name })}
         >
           {ATTENDANCE_OPTIONS.map(({ value, label, icon: Icon }) => (
             <button
@@ -97,7 +101,7 @@ function AttendanceRow({ student, editable, onChange }) {
               onClick={() => onChange(student.studentId, { status: value })}
             >
               <Icon size={13} />
-              {label}
+              {uiT(label)}
             </button>
           ))}
         </div>
@@ -105,10 +109,10 @@ function AttendanceRow({ student, editable, onChange }) {
       <td>
         <input
           className="ta-attendance-note"
-          aria-label={`Ghi chú ${student.name}`}
+          aria-label={uiT("Ghi chú {0}", undefined, { "0": student.name })}
           value={student.note}
           maxLength={245}
-          placeholder="Thêm ghi chú…"
+          placeholder={uiT("Thêm ghi chú…")}
           disabled={!editable}
           onChange={(event) => onChange(student.studentId, { note: event.target.value })}
         />
@@ -118,7 +122,9 @@ function AttendanceRow({ student, editable, onChange }) {
 }
 
 export default function Attendance() {
-  usePageHeader('Điểm danh hỗ trợ', 'Hỗ trợ điểm danh thủ công cho các buổi học được phân công');
+  const { t: uiT } = useUiLanguage()
+
+  usePageHeader(uiT("Điểm danh hỗ trợ"), uiT("Hỗ trợ điểm danh thủ công cho các buổi học được phân công"));
   const { data, loading, loadError, reloadData } = useAssistant();
   const { notify } = useManager();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -216,16 +222,16 @@ export default function Attendance() {
     <div className="ta-workflow-page">
       <Card className="ta-attendance-selectors">
         <SelectField
-          label="Lớp hỗ trợ"
+          label={uiT("Lớp hỗ trợ")}
           value={attendance?.classId ?? classId}
           onChange={(event) => changeSession({ classId: event.target.value })}
           options={[
             { value: '', label: 'Tất cả lớp được phân công' },
-            ...classes.map((classItem) => ({ value: String(classItem.id), label: classItem.name })),
+            ...classes.map((classItem) => ({ value: String(classItem.id), label: classItem.name, translate: false })),
           ]}
         />
         <TextField
-          label="Ngày hỗ trợ"
+          label={uiT("Ngày hỗ trợ")}
           type="date"
           icon={CalendarDays}
           value={attendance?.date ?? date}
@@ -233,7 +239,7 @@ export default function Attendance() {
         />
         {sessions.length > 1 && (
           <SelectField
-            label="Buổi học"
+            label={uiT("Buổi học")}
             value={selectedSession?.id ?? ''}
             options={[
               { value: '', label: 'Chọn buổi học' },
@@ -259,14 +265,12 @@ export default function Attendance() {
             icon={ClipboardCheck}
             title={
               classes.length
-                ? 'Không có buổi hỗ trợ trong ngày đã chọn'
-                : 'Bạn chưa được cấp quyền điểm danh lớp nào'
+                ? uiT("Không có buổi hỗ trợ trong ngày đã chọn")
+                : uiT("Bạn chưa được cấp quyền điểm danh lớp nào")
             }
-            description="Chọn ngày khác hoặc mở buổi học từ lịch hỗ trợ để điểm danh đúng lớp."
+            description={uiT("Chọn ngày khác hoặc mở buổi học từ lịch hỗ trợ để điểm danh đúng lớp.")}
           >
-            <Btn to="/assistant/lichhotro" variant="muted" icon={CalendarDays}>
-              Xem lịch hỗ trợ
-            </Btn>
+            <Btn to="/assistant/lichhotro" variant="muted" icon={CalendarDays}>{uiT("Xem lịch hỗ trợ")}</Btn>
           </EmptyState>
         </Card>
       ) : (
@@ -280,8 +284,7 @@ export default function Attendance() {
                   {selectedSession && (
                     <>
                       {' '}
-                      · {selectedSession.time} · <MapPin size={12} /> {selectedSession.room} · Hỗ
-                      trợ {selectedSession.teacher}
+                      · {selectedSession.time} · <MapPin size={12} /> {selectedSession.room}{' '}{uiT("· Hỗ trợ")}{' '}{selectedSession.teacher}
                     </>
                   )}
                 </p>
@@ -291,26 +294,26 @@ export default function Attendance() {
                 onClick={saveAttendance}
                 disabled={!editable || !hasUnsavedChanges || stats.unmarked > 0 || !items.length}
               >
-                {saving ? 'Đang lưu…' : 'Lưu điểm danh'}
+                {saving ? uiT("Đang lưu…") : uiT("Lưu điểm danh")}
               </Btn>
             </div>
             {!attendance.editable && (
               <div className="ta-attendance-readonly" role="status">
                 <Info size={16} />
-                {getReadOnlyReason(attendance, selectedSession)}
+                {uiT(getReadOnlyReason(attendance, selectedSession))}
               </div>
             )}
             <div className="ta-attendance-stats">
-              <MiniStat label="Có mặt" value={stats.present} />
-              <MiniStat label="Đi trễ" value={stats.late} />
-              <MiniStat label="Vắng có phép" value={stats.excused} />
-              <MiniStat label="Vắng không phép" value={stats.absent} />
+              <MiniStat label={uiT("Có mặt")} value={stats.present} />
+              <MiniStat label={uiT("Đi trễ")} value={stats.late} />
+              <MiniStat label={uiT("Vắng có phép")} value={stats.excused} />
+              <MiniStat label={uiT("Vắng không phép")} value={stats.absent} />
             </div>
             <div className="ta-workflow-filters">
               <SearchBox
                 value={query}
                 onChange={setQuery}
-                placeholder="Tìm học viên theo tên hoặc mã…"
+                placeholder={uiT("Tìm học viên theo tên hoặc mã…")}
               />
               <Btn
                 variant="muted"
@@ -320,17 +323,15 @@ export default function Attendance() {
                 onClick={() =>
                   setItems((rows) => rows.map((row) => ({ ...row, status: 'present' })))
                 }
-              >
-                Tất cả có mặt
-              </Btn>
+              >{uiT("Tất cả có mặt")}</Btn>
             </div>
             <div className="ta-grade-table-wrap">
               <table className="ta-attendance-table">
                 <thead>
                   <tr>
-                    <th>HỌC VIÊN</th>
-                    <th>TRẠNG THÁI ĐIỂM DANH</th>
-                    <th>GHI CHÚ</th>
+                    <th>{uiT("HỌC VIÊN")}</th>
+                    <th>{uiT("TRẠNG THÁI ĐIỂM DANH")}</th>
+                    <th>{uiT("GHI CHÚ")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -346,8 +347,8 @@ export default function Attendance() {
                     <tr>
                       <td colSpan={3} className="ta-no-results">
                         {items.length
-                          ? 'Không tìm thấy học viên phù hợp.'
-                          : 'Buổi học chưa có học viên ghi danh.'}
+                          ? uiT("Không tìm thấy học viên phù hợp.")
+                          : uiT("Buổi học chưa có học viên ghi danh.")}
                       </td>
                     </tr>
                   )}
@@ -357,30 +358,27 @@ export default function Attendance() {
             <div className="ta-attendance-footer">
               <span role="status">
                 {hasUnsavedChanges ? (
-                  <Chip tone="amber">Có thay đổi chưa lưu</Chip>
+                  <Chip tone="amber">{uiT("Có thay đổi chưa lưu")}</Chip>
                 ) : attendance.savedAt ? (
                   <>
-                    <Check size={14} /> Đã lưu lúc {formatDateTime(attendance.savedAt)}
+                    <Check size={14} />{' '}{uiT("Đã lưu lúc")}{' '}{formatDateTime(attendance.savedAt)}
                   </>
                 ) : (
-                  'Chọn trạng thái cho từng học viên'
+                  uiT('Chọn trạng thái cho từng học viên')
                 )}
-                {stats.unmarked > 0 && ` · Còn ${stats.unmarked} học viên chưa điểm danh`}
+                {stats.unmarked > 0 && uiT(" · Còn {0} học viên chưa điểm danh", undefined, { "0": stats.unmarked })}
               </span>
-              <span>{items.length} học viên</span>
+              <span>{items.length}{' '}{uiT("học viên")}</span>
             </div>
             {error && (
               <p className="ta-workflow-error" role="alert">
-                {error}
+                {uiT(error)}
               </p>
             )}
           </Card>
           <div className="ta-workflow-note">
             <Info size={16} />
-            <p>
-              Điểm danh được lưu theo từng buổi học để giảng viên và quản lý theo dõi chuyên cần.
-              Trợ giảng không có quyền chấm điểm hay tải file điểm.
-            </p>
+            <p>{uiT("Điểm danh được lưu theo từng buổi học để giảng viên và quản lý theo dõi chuyên cần. Nhập điểm hỗ trợ nằm ở mục riêng, chỉ mở khi giảng viên cấp quyền và phải gửi duyệt.")}</p>
           </div>
         </>
       )}

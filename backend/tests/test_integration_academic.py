@@ -140,6 +140,68 @@ def test_staff_create_edit_assignment_stop_preserves_sessions(client,app,academi
         assert db.session.execute(text('SELECT lecturer_id FROM classes WHERE id=:id'),{'id':cls['backendId']}).scalar_one()==academic['lecturer']
 
 
+@pytest.mark.parametrize("role", ["lecturer", "assistant"])
+def test_delete_inactive_staff_removes_profile_and_revokes_account(client, app, academic, auth_header, role):
+    response = client.post(BASE + '/lecturers', json=staff_form(role=role), headers=academic['headers'])
+    assert response.status_code == 201, response.json
+    staff = response.json
+    path = BASE + f'/lecturers/{staff["id"]}'
+    staff_headers = auth_header(staff['userId'])
+    assert client.delete(path, headers=staff_headers).status_code == 403
+    assert client.delete(path, headers=academic['headers']).status_code == 409
+    assert client.post(path + '/stop', json={'picks': {}, 'notify': False}, headers=academic['headers']).status_code == 200
+    assert client.get('/api/v1/auth/me', headers=staff_headers).status_code == 200
+    assert client.delete(path, headers=academic['headers']).status_code == 204
+    assert client.get(path, headers=academic['headers']).status_code == 404
+    assert all(row['id'] != staff['id'] for row in client.get(BASE + '/lecturers', headers=academic['headers']).json)
+    assert client.get('/api/v1/auth/me', headers=staff_headers).status_code == 401
+    with app.app_context():
+        assert db.session.get(StaffProfile, staff['backendId']) is None
+        user = db.session.get(User, staff['userId'])
+        assert user.status == 'INACTIVE' and user.deleted_at is not None
+        count = db.session.execute(text("""SELECT COUNT(*) FROM audit_logs
+            WHERE action='DELETE' AND entity_name='staff_profiles' AND entity_id=:id"""),
+            {'id': staff['backendId']}).scalar_one()
+        assert count == 1
+
+
+def test_delete_staff_preserves_cancelled_class_assistant_assignment(client, app, academic, auth_header):
+    cls = make_class(client, academic)
+    with app.app_context():
+        assistant = db.session.scalar(select(StaffProfile).where(StaffProfile.user_id == academic['users']['assistant']))
+        staff_id = assistant.id
+        assistant.status = 'INACTIVE'
+        db.session.execute(text("UPDATE classes SET assistant_id=:staff, status='CANCELLED' WHERE id=:id"),
+                           {'staff': staff_id, 'id': cls['backendId']})
+        db.session.commit()
+
+    assert client.delete(BASE + f'/lecturers/{staff_id}', headers=academic['headers']).status_code == 409
+    with app.app_context():
+        kept = db.session.execute(text('SELECT assistant_id FROM classes WHERE id=:id'),
+                                  {'id': cls['backendId']}).scalar_one()
+        assert kept == staff_id
+    assert client.get('/api/v1/auth/me', headers=auth_header(academic['users']['assistant'])).status_code == 200
+
+
+def test_delete_staff_with_payroll_link_rolls_back_account_deactivation(client, app, academic, auth_header):
+    response = client.post(BASE + '/lecturers', json=staff_form(), headers=academic['headers'])
+    assert response.status_code == 201, response.json
+    staff = response.json
+    path = BASE + f'/lecturers/{staff["id"]}'
+    assert client.post(path + '/stop', json={'picks': {}, 'notify': False}, headers=academic['headers']).status_code == 200
+    with app.app_context():
+        db.session.execute(text("""INSERT INTO staff_payroll_settings
+            (staff_id,payroll_month,hourly_rate,bonus,deduction,adjustment_reason,updated_by)
+            VALUES(:staff,'2026-12-01',250000,0,0,'',:manager)"""),
+            {'staff': staff['backendId'], 'manager': academic['users']['manager']})
+        db.session.commit()
+    rejected = client.delete(path, headers=academic['headers'])
+    assert rejected.status_code == 409
+    assert "dữ liệu nghiệp vụ" in rejected.json["message"]
+    assert client.get(path, headers=academic['headers']).status_code == 200
+    assert client.get('/api/v1/auth/me', headers=auth_header(staff['userId'])).status_code == 200
+
+
 def test_accounts_persist_password_lock_metadata_unlock_and_soft_delete(client,app,academic):
     response=client.post(BASE+'/accounts',json={'name':'Tài khoản SQL','email':'account@sql.test','role':'Student / Parent','password':'Neko@2026'},headers=academic['headers'])
     assert response.status_code==201,response.json

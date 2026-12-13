@@ -14,6 +14,7 @@ import { useStudentParent } from '../../layout/NguCanhHocVien';
 import { getInvoiceAmounts, getInvoiceTitle, getNextOutstandingInvoice, getOutstandingInvoices, getScoreChange } from '../../data/xuLyDuLieu';
 import { SectionHeader, EmptyState } from '../shared/DungChung';
 import { presentResult } from '../shared/ketQuaHienThi';
+import { useLanguage } from '../../../../i18n/LanguageContext';
 import {
   startOfWeek,
   addDays,
@@ -23,8 +24,13 @@ import {
   formatWeekday,
   getCourseName,
 } from '../shared/tienIch';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 export default function Home() {
+  const { t: uiT } = useUiLanguage()
+
+  const { t } = useLanguage();
   const { data, student, invoices, notifications } = useStudentParent();
   const today = todayISO();
   const now = Date.now();
@@ -65,51 +71,49 @@ export default function Home() {
       <div className="sp-stat-grid">
         <StatCard
           icon={CalendarDays}
-          label="Buổi học sắp tới"
+          label={uiT("Buổi học sắp tới")}
           value={
             nextSession
               ? `${nextSession.ngay === today ? 'Hôm nay' : formatDate(nextSession.ngay, { year: undefined })} ${nextSession.batDau}`
-              : 'Chưa có lịch'
+              : uiT("Chưa có lịch")
           }
           accent="brand"
         />
         <StatCard
           icon={CreditCard}
-          label="Học phí cần thanh toán"
+          label={uiT("Học phí cần thanh toán")}
           value={
             outstandingTotal
               ? `${(outstandingTotal / 1000000).toLocaleString('vi-VN')}tr`
-              : 'Đã hoàn tất'
+              : uiT("Đã hoàn tất")
           }
           accent="amber"
           tone="blue"
           badge={
             nextInvoice && (
-              <Chip tone="amber">
-                Hạn {formatDate(nextInvoice.hanThanhToan, { year: undefined })}
+              <Chip tone="amber">{uiT("Hạn")}{' '}{formatDate(nextInvoice.hanThanhToan, { year: undefined })}
               </Chip>
             )
           }
         />
         <StatCard
           icon={Award}
-          label="Kết quả gần nhất"
-          value={results.length ? `${Number(results[0].diemTong).toFixed(1)}/${results[0].thangDiem}` : 'Chưa có điểm'}
+          label={uiT("Kết quả gần nhất")}
+          value={results.length ? `${Number(results[0].diemTong).toFixed(1)}/${results[0].thangDiem}` : uiT("Chưa có điểm")}
           accent="blue"
           tone="blue"
           delta={getScoreChange(results[0], results[1])}
         />
         <StatCard
           icon={CheckCheck}
-          label="Điểm danh tháng này"
-          value={attendanceRate === null ? 'Chưa có dữ liệu' : `${attendanceRate}%`}
+          label={uiT("Điểm danh tháng này")}
+          value={attendanceRate === null ? uiT("Chưa có dữ liệu") : `${attendanceRate}%`}
           accent="green"
           tone="green"
           badge={
             attendanceRate !== null && (
               <Chip tone="green">
-                {presentCount}/{attendanceRecords.length} buổi
-              </Chip>
+                {presentCount}/{attendanceRecords.length}{' '}{uiT("buổi")}</Chip>
             )
           }
         />
@@ -118,8 +122,8 @@ export default function Home() {
         <div>
           <MessageSquare size={23} />
           <div>
-            <h2>Buổi học vừa qua của {student.ten.split(' ').slice(-2).join(' ')} thế nào?</h2>
-            <p>Đánh giá giảng viên và chất lượng lớp học giúp trung tâm cải thiện tốt hơn.</p>
+            <h2 translate="no">{t('home.feedbackPrompt', undefined, { name: student.ten.split(' ').slice(-2).join(' ') })}</h2>
+            <p>{uiT("Đánh giá giảng viên và chất lượng lớp học giúp trung tâm cải thiện tốt hơn.")}</p>
           </div>
         </div>
         <Btn to="/student/danhgia" variant="soft">
@@ -127,18 +131,15 @@ export default function Home() {
             {[1, 2, 3, 4, 5].map((score) => (
               <Star key={score} size={16} />
             ))}
-          </span>
-          Đánh giá lớp học
-        </Btn>
+          </span>{uiT("Đánh giá lớp học")}</Btn>
       </div>
       <div className="sp-split">
         <Card>
           <SectionHeader
-            title="Lịch học tuần này"
+            title={uiT("Lịch học tuần này")}
             description={`${formatDate(currentWeek)} – ${formatDate(addDays(currentWeek, 6))}`}
           >
-            <Btn size="xs" variant="ghost" to="/student/lichhoc">
-              Xem lịch học <ChevronRight size={13} />
+            <Btn size="xs" variant="ghost" to="/student/lichhoc">{uiT("Xem lịch học")}{' '}<ChevronRight size={13} />
             </Btn>
           </SectionHeader>
           <div className="sp-home-schedule">
@@ -146,7 +147,7 @@ export default function Home() {
               weekSessions.map((session) => (
                 <div className="sp-home-session" key={session.ma}>
                   <span className="sp-home-day">
-                    <strong>{formatWeekday(session.ngay)}</strong>
+                    <strong>{uiT(formatWeekday(session.ngay))}</strong>
                     <small>
                       {session.ngay.slice(8)}/{session.ngay.slice(5, 7)}
                     </small>
@@ -157,44 +158,37 @@ export default function Home() {
                       {session.batDau} – {session.ketThuc} · {session.phong} · {session.giangVien}
                     </p>
                     <Chip tone={session.trangThai === 'daHoc' ? 'green' : 'blue'}>
-                      {session.trangThai === 'daHoc' ? 'Đã học' : 'Sắp học'}
+                      {session.trangThai === 'daHoc' ? uiT("Đã học") : uiT("Sắp học")}
                     </Chip>
                   </div>
                 </div>
               ))
             ) : (
               <EmptyState
-                title="Tuần này chưa có lịch học"
-                description="Các buổi học mới sẽ hiển thị khi lịch được cập nhật."
+                title={uiT("Tuần này chưa có lịch học")}
+                description={uiT("Các buổi học mới sẽ hiển thị khi lịch được cập nhật.")}
               />
             )}
           </div>
         </Card>
         <Card>
-          <SectionHeader title="Học phí & Hóa đơn" />
+          <SectionHeader title={uiT("Học phí & Hóa đơn")} />
           {nextInvoice ? (
             <div className="sp-home-invoice">
-              <small>{getInvoiceTitle(nextInvoice)} · {nextInvoice.tieuDe}</small><br />
-              <small>Còn phải đóng</small>
+              <small>{uiT(getInvoiceTitle(nextInvoice))} · {nextInvoice.tieuDe}</small><br />
+              <small>{uiT("Còn phải đóng")}</small>
               <strong className="sp-home-amount">{formatCurrency(nextInvoiceAmounts.remaining)}</strong>
               <p>
-                {nextInvoiceAmounts.base !== null && nextInvoiceAmounts.discount > 0 && <>
-                  Học phí gốc: {formatCurrency(nextInvoiceAmounts.base)} · Giảm trừ: {formatCurrency(nextInvoiceAmounts.discount)}<br />
-                </>}
-                Học phí: {formatCurrency(nextInvoiceAmounts.total)} · Đã đóng: {formatCurrency(nextInvoiceAmounts.paid)}<br />
-                Hạn thanh toán: {formatDate(nextInvoice.hanThanhToan)}
+                {nextInvoiceAmounts.base !== null && nextInvoiceAmounts.discount > 0 && <>{uiT("Học phí gốc:")}{' '}{formatCurrency(nextInvoiceAmounts.base)}{' '}{uiT("· Giảm trừ:")}{' '}{formatCurrency(nextInvoiceAmounts.discount)}<br />
+                </>}{uiT("Học phí:")}{' '}{formatCurrency(nextInvoiceAmounts.total)}{' '}{uiT("· Đã đóng:")}{' '}{formatCurrency(nextInvoiceAmounts.paid)}<br />{uiT("Hạn thanh toán:")}{' '}{formatDate(nextInvoice.hanThanhToan)}
               </p>
-              <Btn to={`/student/hocphi?thanhToan=${nextInvoice.ma}`} icon={CreditCard}>
-                Thanh toán ngay
-              </Btn>
+              <Btn to={`/student/hocphi?thanhToan=${nextInvoice.ma}`} icon={CreditCard}>{uiT("Thanh toán ngay")}</Btn>
             </div>
           ) : (
             <div className="sp-home-invoice">
-              <strong className="sp-home-amount">Đã hoàn tất</strong>
-              <p>Hiện không có học phí cần thanh toán.</p>
-              <Btn to="/student/hocphi" variant="soft">
-                Xem hóa đơn
-              </Btn>
+              <strong className="sp-home-amount">{uiT("Đã hoàn tất")}</strong>
+              <p>{uiT("Hiện không có học phí cần thanh toán.")}</p>
+              <Btn to="/student/hocphi" variant="soft">{uiT("Xem hóa đơn")}</Btn>
             </div>
           )}
           {invoices
@@ -202,17 +196,16 @@ export default function Home() {
             .slice(0, 2)
             .map((invoice) => (
               <Link className="sp-home-paid" key={invoice.ma} to={`/student/hocphi/${invoice.ma}`}>
-                <span>{getInvoiceTitle(invoice)}</span>
-                <Chip tone="green">Đã thanh toán</Chip>
+                <span>{uiT(getInvoiceTitle(invoice))}</span>
+                <Chip tone="green">{uiT("Đã thanh toán")}</Chip>
               </Link>
             ))}
         </Card>
       </div>
       <div className="sp-split">
         <Card>
-          <SectionHeader title="Kết quả & nhận xét gần đây">
-            <Btn variant="ghost" size="xs" to="/student/ketqua">
-              Xem tất cả <ChevronRight size={13} />
+          <SectionHeader title={uiT("Kết quả & nhận xét gần đây")}>
+            <Btn variant="ghost" size="xs" to="/student/ketqua">{uiT("Xem tất cả")}{' '}<ChevronRight size={13} />
             </Btn>
           </SectionHeader>
           {results.slice(0, 2).map((result) => (
@@ -228,16 +221,14 @@ export default function Home() {
           ))}
           {!results.length && (
             <EmptyState
-              title="Chưa có kết quả công bố"
-              description="Điểm và nhận xét của giảng viên sẽ hiển thị tại đây."
+              title={uiT("Chưa có kết quả công bố")}
+              description={uiT("Điểm và nhận xét của giảng viên sẽ hiển thị tại đây.")}
             />
           )}
         </Card>
         <Card>
-          <SectionHeader title="Thông báo mới">
-            <Btn variant="ghost" size="xs" to="/student/thongbao">
-              Xem tất cả
-            </Btn>
+          <SectionHeader title={uiT("Thông báo mới")}>
+            <Btn variant="ghost" size="xs" to="/student/thongbao">{uiT("Xem tất cả")}</Btn>
           </SectionHeader>
           {notifications.slice(0, 3).map((notification) => (
             <Link
@@ -252,7 +243,7 @@ export default function Home() {
                 <strong>{notification.tieuDe}</strong>
                 <small>
                   {formatDate(notification.ngayGui)}
-                  {!notification.daDoc && ' · Chưa đọc'}
+                  {!notification.daDoc && uiT("· Chưa đọc")}
                 </small>
               </div>
             </Link>

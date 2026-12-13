@@ -9,8 +9,12 @@ import { useManager } from '../../layout/ManagerContext'
 import { FILTERS } from './data'
 import StudentFormModal from './StudentFormModal'
 import ExportModal from './ExportModal'
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 export default function HocVien() {
+  const { t: uiT } = useUiLanguage()
+
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { notify } = useManager()
@@ -100,16 +104,16 @@ export default function HocVien() {
     {
       key: 'tuition', label: 'Học phí', width: '15%',
       render: (student) => student.tuition === 'pending'
-        ? <span>Chưa thanh toán</span>
-        : <Chip tone={student.tuition === 'paid' ? 'green' : 'red'}>{student.tuition === 'paid' ? 'Đã thanh toán' : 'Quá hạn'}</Chip>,
+        ? <span>{uiT("Chưa thanh toán")}</span>
+        : <Chip tone={student.tuition === 'paid' ? 'green' : 'red'}>{student.tuition === 'paid' ? uiT("Đã thanh toán") : uiT("Quá hạn")}</Chip>,
     },
-    { key: 'status', label: 'Trạng thái', width: '10%', render: (student) => <strong>{student.statusLabel ?? (student.status === 'studying' ? 'Đang học' : 'Ngừng học')}</strong> },
+    { key: 'status', label: 'Trạng thái', width: '10%', render: (student) => <strong>{uiT(student.statusLabel ?? (student.status === 'studying' ? 'Đang học' : 'Ngừng học'))}</strong> },
     {
       key: 'actions', label: 'Thao tác', width: '19%',
       render: (student) => (
         <div className="hv-actions" onClick={(e) => e.stopPropagation()}>
-          <Btn variant="soft" size="sm" icon={Pencil} onClick={() => setModal({ type: 'edit', student: student })}>Sửa</Btn>
-          <Btn variant="danger-soft" size="sm" icon={Trash2} onClick={() => setModal({ type: 'delete', student: student })}>Xóa</Btn>
+          <Btn variant="soft" size="sm" icon={Pencil} onClick={() => setModal({ type: 'edit', student: student })}>{uiT("Sửa")}</Btn>
+          <Btn variant="danger-soft" size="sm" icon={Trash2} onClick={() => setModal({ type: 'delete', student: student })}>{uiT("Xóa")}</Btn>
         </div>
       ),
     },
@@ -118,18 +122,18 @@ export default function HocVien() {
   return (
     <div className="u-page">
       <div className="u-grid u-grid--2">
-        <StatCard icon={UserCheck} label="Tổng học viên" value={String(students.length)} />
-        <StatCard icon={CirclePlus} tone="green" accent="green" label={`Tuyển sinh mới (tháng ${new Date().getMonth() + 1})`} value={students.filter((item) => item.enrolledAt?.slice(0, 7) === new Date().toISOString().slice(0, 7)).length} deltaIcon={TrendingUp} />
+        <StatCard icon={UserCheck} label={uiT("Tổng học viên")} value={String(students.length)} />
+        <StatCard icon={CirclePlus} tone="green" accent="green" label={uiT("Tuyển sinh mới (tháng {0})", undefined, { "0": new Date().getMonth() + 1 })} value={students.filter((item) => item.enrolledAt?.slice(0, 7) === new Date().toISOString().slice(0, 7)).length} deltaIcon={TrendingUp} />
       </div>
 
       <div className="u-toolbar">
-        <SearchBox value={query} onChange={setQuery} placeholder="Tìm theo tên, mã học viên, SĐT..." />
+        <SearchBox value={query} onChange={setQuery} placeholder={uiT("Tìm theo tên, mã học viên, SĐT...")} />
         <Pills items={FILTERS} value={filter} onChange={setFilter} />
         <span className="u-grow" />
-        <Btn variant="icon" aria-label="Xuất danh sách" onClick={() => setModal({ type: 'export' })} icon={Download} />
-        <Btn variant="icon" aria-label="Nhập danh sách từ file" onClick={() => fileRef.current?.click()} icon={Upload} />
+        <Btn variant="icon" aria-label={uiT("Xuất danh sách")} onClick={() => setModal({ type: 'export' })} icon={Download} />
+        <Btn variant="icon" aria-label={uiT("Nhập danh sách từ file")} onClick={() => fileRef.current?.click()} icon={Upload} />
         <input ref={fileRef} type="file" accept=".xlsx,.csv" hidden onChange={handleFileChange} />
-        <Btn icon={Plus} onClick={() => setModal({ type: 'add' })}>Thêm học viên</Btn>
+        <Btn icon={Plus} onClick={() => setModal({ type: 'add' })}>{uiT("Thêm học viên")}</Btn>
       </div>
 
       <Card>
@@ -137,12 +141,12 @@ export default function HocVien() {
           columns={columns}
           rows={pagedRows}
           onRowClick={(student) => navigate(`/hocvien/${student.id}`, { state: { backTo: '/hocvien', backLabel: 'Học viên' } })}
-          empty="Không có học viên phù hợp"
+          empty={uiT("Không có học viên phù hợp")}
         />
         <Pager
           text={rows.length
-            ? `Hiển thị ${(safePage - 1) * PAGE_SIZE + 1}–${Math.min(safePage * PAGE_SIZE, rows.length)} / ${rows.length} học viên`
-            : 'Không có học viên phù hợp'}
+            ? uiT("Hiển thị {0}–{1} / {2} học viên", undefined, { "0": (safePage - 1) * PAGE_SIZE + 1, "1": Math.min(safePage * PAGE_SIZE, rows.length), "2": rows.length })
+            : uiT("Không có học viên phù hợp")}
           pages={totalPages}
           page={safePage}
           onPage={setPage}
@@ -159,14 +163,13 @@ export default function HocVien() {
       )}
       {modal?.type === 'delete' && (
         <ConfirmDialog
-          title="Xóa hồ sơ học viên?"
-          confirmLabel="Ngừng học"
+          title={uiT("Xóa hồ sơ học viên?")}
+          confirmLabel={uiT("Ngừng học")}
           confirmIcon={Trash2}
           notice={{ title: 'Lưu trữ hồ sơ', text: 'Học viên ngừng học; điểm danh, điểm số và lịch sử học phí được giữ nguyên.' }}
           onConfirm={removeStudent}
           onClose={closeModal}
-        >
-          Bạn sắp ngừng học hồ sơ của <b>{modal.student.name} ({modal.student.id})</b>.
+        >{uiT("Bạn sắp ngừng học hồ sơ của")}{' '}<b>{modal.student.name} ({modal.student.id})</b>.
         </ConfirmDialog>
       )}
       {modal?.type === 'export' && (

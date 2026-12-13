@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { CalendarCheck, Plus, Save } from 'lucide-react'
-import { Btn, Card, CardHead, SelectField, TextField } from '../../../../common/ui'
+import { Btn, Card, CardHead, Dialog, SelectField, TextField } from '../../../../common/ui'
 import { useManager } from '../../layout/ManagerContext'
 import { operationError } from '../../../../api/finance'
 import { activateForeignTeachingPlan, createForeignTeachingPlan, getForeignTeaching, updateForeignTeachingRule } from '../../../../api/foreignTeaching'
 import './foreignAssignments.css'
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 const dayLabel = (day) => Number(day) === 7 ? 'Chủ nhật' : `Thứ ${Number(day) + 1}`
 const clock = (value) => String(value || '').slice(0, 5)
@@ -19,6 +21,8 @@ function lastStart(value) {
 }
 
 export default function ForeignAssignmentsPanel() {
+  const { t: uiT } = useUiLanguage()
+
   const { notify } = useManager()
   const [catalog, setCatalog] = useState(null)
   const [selectedId, setSelectedId] = useState('')
@@ -69,47 +73,61 @@ export default function ForeignAssignmentsPanel() {
   }
 
   return <Card>
-    <CardHead title="Phân công giáo viên nước ngoài" sub="Mỗi lớp 30 phút mỗi tuần, giữ cố định cho đến khi có thay đổi.">
-      <Btn size="sm" variant="soft" icon={Plus} disabled={busy || loading || !catalog} onClick={() => { setShowCreate((value) => !value); setEditor(null); setConfirmed(false) }}>Lập phương án</Btn>
+    <CardHead title={uiT("Phân công giáo viên nước ngoài")} sub={uiT("Mỗi lớp được phân công 30 phút mỗi tuần.")}>
+      <Btn size="sm" variant="soft" icon={Plus} disabled={busy || loading || !catalog} onClick={() => { setShowCreate((value) => !value); setEditor(null); setConfirmed(false) }}>{uiT("Lập phương án")}</Btn>
     </CardHead>
-    {error && <div className="foreign-feedback foreign-feedback--error" role="alert">{error}{!catalog && <Btn size="sm" variant="soft" disabled={loading} onClick={load}>Thử lại</Btn>}</div>}
-    {loading ? <p className="foreign-note">Đang tải phân công…</p> : catalog && <>
+    {error && <div className="foreign-feedback foreign-feedback--error" role="alert">{uiT(error)}{!catalog && <Btn size="sm" variant="soft" disabled={loading} onClick={load}>{uiT("Thử lại")}</Btn>}</div>}
+    {loading ? <p className="foreign-note">{uiT("Đang tải phân công…")}</p> : catalog && <>
       {showCreate && <form className="foreign-editor" onSubmit={(event) => {
         event.preventDefault(); mutate(() => createForeignTeachingPlan({ effectiveFrom: createDate }), 'Đã lập phương án để kiểm tra trước khi áp dụng', { chooseNew: true })
       }}>
-        <TextField label="Ngày dự kiến bắt đầu" type="date" required min={catalog.today} value={createDate} disabled={busy} onChange={(event) => setCreateDate(event.target.value)} />
-        <p className="foreign-note">Phương án được phân bổ đều theo lịch của các lớp. Kiểm tra và điều chỉnh trước khi áp dụng.</p>
-        <div className="foreign-actions"><Btn variant="ghost" disabled={busy} onClick={() => setShowCreate(false)}>Hủy</Btn><Btn type="submit" icon={Plus} disabled={busy}>{busy ? 'Đang lập…' : 'Tạo phương án dự thảo'}</Btn></div>
+        <TextField label={uiT("Ngày dự kiến bắt đầu")} type="date" required min={catalog.today} value={createDate} disabled={busy} onChange={(event) => setCreateDate(event.target.value)} />
+        <div className="foreign-actions"><Btn variant="ghost" disabled={busy} onClick={() => setShowCreate(false)}>{uiT("Hủy")}</Btn><Btn type="submit" icon={Plus} disabled={busy}>{busy ? uiT("Đang lập…") : uiT("Tạo phương án dự thảo")}</Btn></div>
       </form>}
-      {(catalog.plans || []).length > 1 && <div className="foreign-plan-select"><SelectField label="Phương án" disabled={busy} value={selectedId} options={catalog.plans.map((item) => ({ value: String(item.id), label: `${item.code} · ${item.status === 'DRAFT' ? 'Dự thảo' : item.status === 'ACTIVE' ? 'Đang áp dụng' : 'Đã lưu'}` }))} onChange={(event) => {
+      {(catalog.plans || []).length > 1 && <div className="foreign-plan-select"><SelectField label={uiT("Phương án")} disabled={busy} value={selectedId} options={catalog.plans.map((item) => ({ value: String(item.id), label: `Phương án ${item.id} · Từ ${dateLabel(item.effectiveFrom)} · ${item.status === 'DRAFT' ? 'Dự thảo' : item.status === 'ACTIVE' ? 'Đang áp dụng' : 'Đã lưu'}` }))} onChange={(event) => {
         const selected = catalog.plans.find((item) => String(item.id) === event.target.value)
         setSelectedId(event.target.value); setActivationDate(clampDate(selected?.effectiveFrom, catalog.today)); setConfirmed(false); setEditor(null)
       }} /></div>}
       {plan ? <>
-        <div className="foreign-status"><strong>{draft ? 'Dự thảo · Chờ kiểm tra và xác nhận' : plan.status === 'ACTIVE' ? 'Đang áp dụng' : 'Đã lưu'}</strong><span>{draft ? 'Dự kiến từ' : 'Áp dụng từ'} {dateLabel(plan.effectiveFrom)}</span></div>
-        <div className="foreign-loads">{(plan.teacherLoads || []).map((teacher) => <div key={teacher.staffId}><strong>{teacher.name}</strong><span>{teacher.classCount} lớp · {durationText(teacher.weeklyMinutes)}/tuần</span></div>)}</div>
-        <div className="u-table-wrap"><table className="u-table foreign-table"><thead><tr><th>Lớp</th><th>Giáo viên</th><th>Ngày cố định</th><th>Khung giờ</th><th /></tr></thead><tbody>
-          {(plan.assignments || []).map((rule) => <tr key={rule.id}><td><strong>{rule.className}</strong></td><td>{rule.teacherName}</td><td>{dayLabel(rule.dayOfWeek)}</td><td>{clock(rule.startTime)}–{clock(rule.endTime)}</td><td>{draft && <Btn size="sm" variant="soft" disabled={busy} onClick={() => { setConfirmed(false); setShowCreate(false); setEditor({ ...rule, staffId: String(rule.staffId), scheduleId: String(rule.scheduleId), startTime: clock(rule.startTime) }) }}>Điều chỉnh</Btn>}</td></tr>)}
+        <div className="foreign-status"><strong>{draft ? uiT("Dự thảo · Chờ kiểm tra và xác nhận") : plan.status === 'ACTIVE' ? uiT("Đang áp dụng") : uiT("Đã lưu")}</strong><span>{draft ? uiT("Dự kiến từ") : uiT("Áp dụng từ")} {dateLabel(plan.effectiveFrom)}</span></div>
+        {(plan.missingClasses || []).length > 0 && <div className="foreign-feedback" role="status">{uiT("Chưa phân công:")}{' '}{plan.missingClasses.map((item) => item.name).join(', ')}</div>}
+        <div className="foreign-loads">{(plan.teacherLoads || []).map((teacher) => <div key={teacher.staffId}><strong>{teacher.name}</strong><span>{teacher.classCount}{' '}{uiT("lớp ·")}{' '}{uiT(durationText(teacher.weeklyMinutes))}{uiT("/tuần")}</span>{teacher.upcomingClassCount > 0 && <span>+{teacher.upcomingClassCount}{' '}{uiT("lớp sắp khai giảng")}</span>}</div>)}</div>
+        <div className="u-table-wrap"><table className="u-table foreign-table"><thead><tr><th>{uiT("Lớp")}</th><th>{uiT("Giáo viên")}</th><th>{uiT("Ngày cố định")}</th><th>{uiT("Khung giờ")}</th><th /></tr></thead><tbody>
+          {(() => {
+            const groups = [
+              ['current', 'Lớp trong kỳ phân công'],
+              ['upcoming', 'Lớp sắp khai giảng'],
+              ['ended', 'Lớp đã kết thúc'],
+            ].map(([timing, label]) => ({ timing, label, assignments: (plan.assignments || []).filter((rule) => rule.timing === timing) }))
+              .filter((group) => group.assignments.length > 0)
+            const showGroupHeader = groups.length > 1 || (groups[0] && groups[0].timing !== 'current')
+            return groups.map(({ timing, label, assignments }) => <Fragment key={timing}>
+              {showGroupHeader && <tr><th colSpan={5}>{uiT(label)}</th></tr>}
+              {assignments.map((rule) => <tr key={rule.id}><td><strong>{rule.className}</strong><small style={{ display: 'block' }}>{dateLabel(rule.teachingFrom)} – {dateLabel(rule.teachingUntil)}</small></td><td>{rule.teacherName}</td><td>{uiT(dayLabel(rule.dayOfWeek))}</td><td>{clock(rule.startTime)}–{clock(rule.endTime)}</td><td>{draft && timing !== 'ended' && <Btn size="sm" variant="soft" disabled={busy} onClick={() => { setError(''); setConfirmed(false); setShowCreate(false); setEditor({ ...rule, staffId: String(rule.staffId), scheduleId: String(rule.scheduleId), startTime: clock(rule.startTime) }) }}>{uiT("Điều chỉnh")}</Btn>}</td></tr>)}
+            </Fragment>)
+          })()}
         </tbody></table></div>
-        {editor && draft && <form className="foreign-editor" onSubmit={(event) => {
+        {(plan.upcomingClasses || []).length > 0 && <div className="foreign-feedback"><div><strong>{uiT("Lớp sắp khai giảng chưa phân công")}</strong><ul>{plan.upcomingClasses.map((item) => <li key={item.id}>{item.name}{' '}{uiT("· Khai giảng")}{' '}{dateLabel(item.startDate)}</li>)}</ul></div></div>}
+        {editor && draft && <Dialog title={uiT("Điều chỉnh · {0}", undefined, { "0": editor.className })} subtitle={uiT("Chọn giáo viên và khung giờ dạy 30 phút cho lớp.")} onClose={() => { if (!busy) { setEditor(null); setError('') } }}>
+        {error && <div className="foreign-feedback foreign-feedback--error" role="alert">{uiT(error)}</div>}
+        <form className="foreign-editor" onSubmit={(event) => {
           event.preventDefault(); mutate(() => updateForeignTeachingRule(plan.id, editor.id, { staffId: Number(editor.staffId), scheduleId: Number(editor.scheduleId), startTime: editor.startTime }), 'Đã điều chỉnh phương án phân công')
         }}>
-          <h4>Điều chỉnh · {editor.className}</h4>
           <div className="foreign-form-grid">
-            <SelectField label="Giáo viên" required disabled={busy} value={editor.staffId} onChange={(event) => setEditor({ ...editor, staffId: event.target.value })} options={(catalog.teachers || []).map((teacher) => ({ value: String(teacher.id), label: teacher.name }))} />
-            <SelectField label="Buổi học trong tuần" required disabled={busy} value={editor.scheduleId} onChange={(event) => { const schedule = schedules.find((item) => String(item.id) === event.target.value); setEditor({ ...editor, scheduleId: event.target.value, startTime: clock(schedule?.startTime) }) }} options={schedules.map((schedule) => ({ value: String(schedule.id), label: `${dayLabel(schedule.dayOfWeek)} · ${clock(schedule.startTime)}–${clock(schedule.endTime)}` }))} />
-            <TextField label="Giờ bắt đầu (30 phút)" type="time" required disabled={busy} min={editedSchedule ? clock(editedSchedule.startTime) : undefined} max={editedSchedule ? lastStart(editedSchedule.endTime) : undefined} value={editor.startTime} onChange={(event) => setEditor({ ...editor, startTime: event.target.value })} />
+            <SelectField label={uiT("Giáo viên")} required disabled={busy} value={editor.staffId} onChange={(event) => setEditor({ ...editor, staffId: event.target.value })} options={(catalog.teachers || []).map((teacher) => ({ value: String(teacher.id), label: teacher.name, translate: false }))} />
+            <SelectField label={uiT("Buổi học trong tuần")} required disabled={busy} value={editor.scheduleId} onChange={(event) => { const schedule = schedules.find((item) => String(item.id) === event.target.value); setEditor({ ...editor, scheduleId: event.target.value, startTime: clock(schedule?.startTime) }) }} options={schedules.map((schedule) => ({ value: String(schedule.id), label: `${dayLabel(schedule.dayOfWeek)} · ${clock(schedule.startTime)}–${clock(schedule.endTime)}` }))} />
+            <TextField label={uiT("Giờ bắt đầu (30 phút)")} type="time" required disabled={busy} min={editedSchedule ? clock(editedSchedule.startTime) : undefined} max={editedSchedule ? lastStart(editedSchedule.endTime) : undefined} value={editor.startTime} onChange={(event) => setEditor({ ...editor, startTime: event.target.value })} />
           </div>
-          <div className="foreign-actions"><Btn variant="ghost" disabled={busy} onClick={() => setEditor(null)}>Hủy</Btn><Btn type="submit" icon={Save} disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu điều chỉnh'}</Btn></div>
-        </form>}
+          <div className="foreign-actions"><Btn variant="ghost" disabled={busy} onClick={() => { setEditor(null); setError('') }}>{uiT("Hủy")}</Btn><Btn type="submit" icon={Save} disabled={busy}>{busy ? uiT("Đang lưu…") : uiT("Lưu điều chỉnh")}</Btn></div>
+        </form></Dialog>}
         {draft && !editor && !showCreate && <form className="foreign-activation" onSubmit={(event) => {
           event.preventDefault(); if (confirmed) mutate(() => activateForeignTeachingPlan(plan.id, { effectiveFrom: activationDate }), 'Đã áp dụng lịch giáo viên nước ngoài')
         }}>
-          <TextField label="Ngày chính thức bắt đầu" type="date" required min={catalog.today} value={activationDate} disabled={busy} onChange={(event) => { setActivationDate(event.target.value); setConfirmed(false) }} />
-          <label className="foreign-confirm"><input type="checkbox" required disabled={busy} checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />Tôi đã kiểm tra giáo viên, lớp và khung giờ trong phương án này.</label>
-          <div className="foreign-actions"><Btn type="submit" icon={CalendarCheck} disabled={busy || !confirmed || !activationDate}>{busy ? 'Đang áp dụng…' : 'Xác nhận áp dụng lịch định kỳ'}</Btn></div>
+          <TextField label={uiT("Ngày chính thức bắt đầu")} type="date" required min={catalog.today} value={activationDate} disabled={busy} onChange={(event) => { setActivationDate(event.target.value); setConfirmed(false) }} />
+          <label className="foreign-confirm"><input type="checkbox" required disabled={busy} checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />{uiT("Tôi đã kiểm tra giáo viên, lớp và khung giờ trong phương án này.")}</label>
+          <div className="foreign-actions"><Btn type="submit" icon={CalendarCheck} disabled={busy || !confirmed || !activationDate}>{busy ? uiT("Đang áp dụng…") : uiT("Xác nhận áp dụng lịch định kỳ")}</Btn></div>
         </form>}
-      </> : <p className="foreign-note">Chưa có phương án phân công. Chọn “Lập phương án” để sắp lịch cho các lớp.</p>}
+      </> : <p className="foreign-note">{uiT("Chưa có phương án phân công. Chọn “Lập phương án” để sắp lịch cho các lớp.")}</p>}
     </>}
   </Card>
 }

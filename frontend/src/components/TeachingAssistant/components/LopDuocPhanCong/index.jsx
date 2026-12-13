@@ -26,8 +26,12 @@ import {
   useAsyncData,
 } from '../shared/DungChung';
 import { formatWeekdays } from '../LichHoTro/hienThiLich';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 function ClassCard({ classDetails, index, selected }) {
+  const { t: uiT } = useUiLanguage()
+
   const details = [
     { icon: Users, content: `${classDetails.size ?? 0} học viên` },
     { icon: MapPin, content: classDetails.room || 'Chưa xếp phòng' },
@@ -57,7 +61,7 @@ function ClassCard({ classDetails, index, selected }) {
       <h2>
         <Link to={classPath}>{classDetails.name}</Link>
       </h2>
-      <p className="ta-class-teacher">Hỗ trợ {classDetails.teacher || 'giảng viên phụ trách'}</p>
+      <p className="ta-class-teacher">{uiT("Hỗ trợ")}{' '}{classDetails.teacher || uiT("giảng viên phụ trách")}</p>
       <div className="ta-class-meta">
         {details.map(({ icon: Icon, content }, position) => (
           <span key={position}>
@@ -68,16 +72,13 @@ function ClassCard({ classDetails, index, selected }) {
       </div>
       <div className="ta-class-card__actions">
         <Btn size="sm" variant={selected ? 'soft' : 'ghost'} to={classPath}>
-          {selected && <Check size={13} />}Danh sách lớp
-        </Btn>
+          {selected && <Check size={13} />}{uiT("Danh sách lớp")}</Btn>
         {hasPermission(classDetails, 'attendance') && (
           <Btn
             size="sm"
             icon={ClipboardCheck}
             to={`/assistant/diemdanh?classId=${classDetails.id}`}
-          >
-            Điểm danh
-          </Btn>
+          >{uiT("Điểm danh")}</Btn>
         )}
       </div>
     </Card>
@@ -125,6 +126,8 @@ const STUDENT_COLUMNS = [
 ];
 
 function StudentRoster({ classDetails, initialQuery }) {
+  const { t: uiT } = useUiLanguage()
+
   const [query, setQuery] = useState(initialQuery);
   const canViewRoster = hasPermission(classDetails, 'roster');
   const studentResource = useAsyncData(
@@ -158,16 +161,14 @@ function StudentRoster({ classDetails, initialQuery }) {
       return (
         <EmptyState
           icon={LockKeyhole}
-          title="Chưa có quyền xem danh sách"
-          description="Giảng viên chưa cấp quyền xem danh sách học viên cho phân công này."
+          title={uiT("Chưa có quyền xem danh sách")}
+          description={uiT("Giảng viên chưa cấp quyền xem danh sách học viên cho phân công này.")}
         />
       );
     }
     if (studentResource.loading) {
       return (
-        <div className="ta-inline-status" role="status">
-          Đang tải danh sách học viên…
-        </div>
+        <div className="ta-inline-status" role="status">{uiT("Đang tải danh sách học viên…")}</div>
       );
     }
     if (studentResource.error) {
@@ -177,24 +178,20 @@ function StudentRoster({ classDetails, initialQuery }) {
     return (
       <>
         <div className="ta-roster-toolbar">
-          <SearchBox value={query} onChange={setQuery} placeholder="Tìm tên hoặc mã học viên..." />
+          <SearchBox value={query} onChange={setQuery} placeholder={uiT("Tìm tên hoặc mã học viên...")} />
           <Btn
             variant="soft"
             icon={Download}
             disabled={!displayedStudents.length}
             onClick={exportRoster}
-          >
-            Xuất danh sách
-          </Btn>
+          >{uiT("Xuất danh sách")}</Btn>
         </div>
         <DataTable
           columns={STUDENT_COLUMNS}
           rows={displayedStudents}
-          empty={query ? 'Không tìm thấy học viên phù hợp.' : 'Lớp chưa có học viên.'}
+          empty={query ? uiT("Không tìm thấy học viên phù hợp.") : uiT("Lớp chưa có học viên.")}
         />
-        <div className="ta-table-footer">
-          Hiển thị {displayedStudents.length} / {allItems.length} học viên
-        </div>
+        <div className="ta-table-footer">{uiT("Hiển thị")}{' '}{displayedStudents.length} / {allItems.length}{' '}{uiT("học viên")}</div>
       </>
     );
   }
@@ -203,16 +200,15 @@ function StudentRoster({ classDetails, initialQuery }) {
     <Card pad={false} className="ta-roster-card">
       <div className="ta-roster-heading">
         <div>
-          <span className="ta-eyebrow">DANH SÁCH HỌC VIÊN</span>
+          <span className="ta-eyebrow">{uiT("DANH SÁCH HỌC VIÊN")}</span>
           <h2>{classDetails.name}</h2>
           <p>
-            {classDetails.teacher} · {classDetails.room || 'Chưa xếp phòng'}
+            {classDetails.teacher} · {classDetails.room || uiT("Chưa xếp phòng")}
           </p>
         </div>
         <span className="ta-roster-count">
           <Users size={15} />
-          {studentResource.data?.length ?? classDetails.size ?? 0} học viên
-        </span>
+          {studentResource.data?.length ?? classDetails.size ?? 0}{' '}{uiT("học viên")}</span>
       </div>
       {renderRosterContent()}
     </Card>
@@ -220,6 +216,8 @@ function StudentRoster({ classDetails, initialQuery }) {
 }
 
 export default function AssignedClasses() {
+  const { t: uiT } = useUiLanguage()
+
   const { classId } = useParams();
   const [searchParams] = useSearchParams();
   const { data, loading, loadError, reloadData, query } = useAssistant();
@@ -239,8 +237,8 @@ export default function AssignedClasses() {
       <Card>
         <EmptyState
           icon={BookOpen}
-          title="Bạn chưa được phân công lớp"
-          description="Danh sách lớp và học viên sẽ xuất hiện sau khi trung tâm hoặc giảng viên phân công cho bạn."
+          title={uiT("Bạn chưa được phân công lớp")}
+          description={uiT("Danh sách lớp và học viên sẽ xuất hiện sau khi trung tâm hoặc giảng viên phân công cho bạn.")}
         />
       </Card>
     );
@@ -262,8 +260,8 @@ export default function AssignedClasses() {
         <Card>
           <EmptyState
             icon={Search}
-            title="Không tìm thấy lớp học"
-            description="Thử tìm theo tên lớp, mã lớp hoặc giảng viên khác."
+            title={uiT("Không tìm thấy lớp học")}
+            description={uiT("Thử tìm theo tên lớp, mã lớp hoặc giảng viên khác.")}
           />
         </Card>
       )}
@@ -271,8 +269,8 @@ export default function AssignedClasses() {
         <Card>
           <EmptyState
             icon={BookOpen}
-            title="Không tìm thấy lớp được phân công"
-            description="Lớp này không tồn tại hoặc bạn không còn được phân công hỗ trợ."
+            title={uiT("Không tìm thấy lớp được phân công")}
+            description={uiT("Lớp này không tồn tại hoặc bạn không còn được phân công hỗ trợ.")}
           />
         </Card>
       )}

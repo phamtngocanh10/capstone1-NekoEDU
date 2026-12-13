@@ -2,24 +2,28 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { GraduationCap, RotateCcw } from 'lucide-react';
 import { studentPortalApi } from '../../../api/studentPortal';
 import { getEnrolledCourses, getInvoices, getNotifications } from '../data/xuLyDuLieu';
+import { useLanguage as useUiLanguage } from "../../../i18n/LanguageContext";
+
 
 const StudentParentContext = createContext(null);
 const message = (error) => error.response?.data?.message || error.message || 'Không thể tải dữ liệu. Vui lòng thử lại.';
 
 export function StudentPortalStatus({ loading = false, title, description, onRetry }) {
+  const { t: uiT } = useUiLanguage()
+
   return (
     <main className="sp-access-state">
       <section className="sp-access-card" aria-busy={loading}>
         <div className="sp-access-brand"><GraduationCap size={25} aria-hidden="true" /><strong>NEKO EDU</strong></div>
         <div role={loading ? 'status' : 'alert'}>
-          <h1>{loading ? 'Đang tải thông tin học viên' : title}</h1>
-          <p>{loading ? 'Vui lòng chờ trong giây lát.' : description}</p>
+          <h1>{loading ? uiT("Đang tải thông tin học viên") : title}</h1>
+          <p>{loading ? uiT("Vui lòng chờ trong giây lát.") : description}</p>
         </div>
         <div className="sp-access-actions">
           <button type="button" className="u-btn u-btn--primary" onClick={onRetry} disabled={loading}>
-            <RotateCcw size={16} aria-hidden="true" />{loading ? 'Đang tải…' : 'Thử lại'}
+            <RotateCcw size={16} aria-hidden="true" />{loading ? uiT("Đang tải…") : uiT("Thử lại")}
           </button>
-          <a href="/login">Về đăng nhập</a>
+          <a href="/login">{uiT("Về đăng nhập")}</a>
         </div>
       </section>
     </main>
@@ -27,6 +31,8 @@ export function StudentPortalStatus({ loading = false, title, description, onRet
 }
 
 export function StudentParentProvider({ children }) {
+  const { t: uiT } = useUiLanguage()
+
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -117,10 +123,10 @@ export function StudentParentProvider({ children }) {
     submitLeaveRequest, submitFeedback, saveProfile };
   return (
     <StudentParentContext.Provider value={context}>
-      {!data ? <StudentPortalStatus loading={loading} title="Chưa tải được thông tin học viên" description={error} onRetry={retry} />
-        : !student ? <StudentPortalStatus loading={loading} title="Chưa liên kết hồ sơ học viên"
-          description="Vui lòng liên hệ trung tâm để liên kết hồ sơ với tài khoản của bạn." onRetry={retry} />
-          : <>{error && <div className="sp-note" role="alert">{error} <button type="button" onClick={retry} disabled={loading}>{loading ? 'Đang tải…' : 'Tải lại'}</button></div>}{children}</>}
+      {!data ? <StudentPortalStatus loading={loading} title={uiT("Chưa tải được thông tin học viên")} description={uiT(error)} onRetry={retry} />
+        : !student ? <StudentPortalStatus loading={loading} title={uiT("Chưa liên kết hồ sơ học viên")}
+          description={uiT("Vui lòng liên hệ trung tâm để liên kết hồ sơ với tài khoản của bạn.")} onRetry={retry} />
+          : <>{error && <div className="sp-note" role="alert">{uiT(error)} <button type="button" onClick={retry} disabled={loading}>{loading ? uiT("Đang tải…") : uiT("Tải lại")}</button></div>}{children}</>}
     </StudentParentContext.Provider>
   );
 }

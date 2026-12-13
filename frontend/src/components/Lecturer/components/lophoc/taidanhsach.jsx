@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Btn, Dialog } from '../../../../common/ui/index';
 import { LoiDuLieu, taiTep } from '../dungchung/dungchung';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 const FIELDS = [
   ['id', 'Mã học viên'],
@@ -71,6 +73,8 @@ export async function xuatExcel(name, headers, rows) {
 }
 
 export function TaiDanhSach({ cls, roster, onClose }) {
+  const { t: uiT } = useUiLanguage()
+
   const [template, setTemplate] = useState(false);
   const [fields, setFields] = useState(FIELDS.map(([key]) => key));
   const [format, setFormat] = useState('xlsx');
@@ -119,33 +123,33 @@ export function TaiDanhSach({ cls, roster, onClose }) {
   }
 
   return (
-    <Dialog title="Tải danh sách học viên" subtitle={`${cls.name} · ${roster.length} học viên`} onClose={onClose}>
+    <Dialog title={uiT("Tải danh sách học viên")} subtitle={uiT("{0} · {1} học viên", undefined, { "0": cls.name, "1": roster.length })} onClose={onClose}>
       <div className="lc-dialog-body">
-        <h3>1. Chọn loại tệp</h3>
-        <label className="lc-check"><input type="radio" checked={!template} onChange={() => setTemplate(false)} />Danh sách học viên</label>
-        <label className="lc-check"><input type="radio" checked={template} onChange={() => setTemplate(true)} />Mẫu nhập điểm — điền sẵn danh sách lớp</label>
-        <h3>2. Nội dung xuất</h3>
+        <h3>{uiT("1. Chọn loại tệp")}</h3>
+        <label className="lc-check"><input type="radio" checked={!template} onChange={() => setTemplate(false)} />{uiT("Danh sách học viên")}</label>
+        <label className="lc-check"><input type="radio" checked={template} onChange={() => setTemplate(true)} />{uiT("Mẫu nhập điểm — điền sẵn danh sách lớp")}</label>
+        <h3>{uiT("2. Nội dung xuất")}</h3>
         <div className="lc-grid lc-grid--two">
           {FIELDS.map(([key, label]) => (
             <label key={key} className="lc-check">
               <input type="checkbox" checked={template ? ['id', 'name'].includes(key) : fields.includes(key)} disabled={template} onChange={event => toggleField(key, event.target.checked)} />
-              {label}
+              {uiT(label)}
             </label>
           ))}
         </div>
-        <h3>3. Định dạng & phạm vi</h3>
-        <select className="lc-select" value={format} onChange={event => setFormat(event.target.value)} aria-label="Định dạng xuất">
+        <h3>{uiT("3. Định dạng & phạm vi")}</h3>
+        <select className="lc-select" value={format} onChange={event => setFormat(event.target.value)} aria-label={uiT("Định dạng xuất")}>
           <option value="xlsx">Excel (.xlsx)</option>
           <option value="csv">CSV (.csv)</option>
-          <option value="pdf">PDF (In / Lưu PDF)</option>
+          <option value="pdf">{uiT("PDF (In / Lưu PDF)")}</option>
         </select>
-        <p className="u-muted">Cả lớp ({roster.length} học viên)</p>
-        <label className="lc-check"><input type="checkbox" checked={sort} onChange={event => setSort(event.target.checked)} />Sắp xếp họ tên A → Z</label>
-        <LoiDuLieu>{error}</LoiDuLieu>
+        <p className="u-muted">{uiT("Cả lớp (")}{roster.length}{' '}{uiT("học viên)")}</p>
+        <label className="lc-check"><input type="checkbox" checked={sort} onChange={event => setSort(event.target.checked)} />{uiT("Sắp xếp họ tên A → Z")}</label>
+        <LoiDuLieu>{uiT(error)}</LoiDuLieu>
       </div>
       <div className="lc-dialog-footer">
-        <Btn variant="ghost" onClick={onClose}>Hủy</Btn>
-        <Btn disabled={isDownloading} onClick={download}>{isDownloading ? 'Đang tạo tệp…' : 'Tải xuống'}</Btn>
+        <Btn variant="ghost" onClick={onClose}>{uiT("Hủy")}</Btn>
+        <Btn disabled={isDownloading} onClick={download}>{isDownloading ? uiT("Đang tạo tệp…") : uiT("Tải xuống")}</Btn>
       </div>
     </Dialog>
   );

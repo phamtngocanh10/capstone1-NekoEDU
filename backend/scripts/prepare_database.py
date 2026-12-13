@@ -180,6 +180,7 @@ def expected_schema() -> tuple[set[str], set[str]]:
     """Read SQL and upgrade AST literals; never count downgrade-only objects."""
     sources = [(BACKEND / "migrations/sql/0001_initial_schema.sql").read_text(encoding="utf-8")]
     names = {"alembic_version"}
+    removed_names = set()
     for migration in (BACKEND / "migrations/versions").glob("*.py"):
         module = ast.parse(migration.read_text(encoding="utf-8"))
         for function in module.body:
@@ -193,8 +194,14 @@ def expected_schema() -> tuple[set[str], set[str]]:
                         and isinstance(node.args[0], ast.Constant)
                         and isinstance(node.args[0].value, str)):
                     names.add(node.args[0].value)
+                if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                        and node.func.attr == "drop_table" and node.args
+                        and isinstance(node.args[0], ast.Constant)
+                        and isinstance(node.args[0].value, str)):
+                    removed_names.add(node.args[0].value)
     schema = "\n".join(sources)
     names.update(re.findall(r"CREATE\s+TABLE\s+(?:dbo\.)?\[?(\w+)", schema, re.I))
+    names.difference_update(removed_names)
     foreign_keys = set(re.findall(r"CONSTRAINT\s+\[?(\w+)\]?\s+FOREIGN\s+KEY", schema, re.I))
     return names, foreign_keys
 

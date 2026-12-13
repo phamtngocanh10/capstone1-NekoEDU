@@ -1,4 +1,5 @@
 import { formatDate, todayISO } from './dinhDang.js';
+import { downloadPortalFile } from '../../../../api/studentPortal';
 
 function downloadBlob(filename, content, mimeType) {
   const objectUrl = URL.createObjectURL(new Blob([content], { type: mimeType }));
@@ -119,7 +120,6 @@ export function downloadPdfReport(filename, title, lines) {
 }
 
 export async function downloadMaterial(file) {
-  const { downloadPortalFile } = await import('../../../../api/studentPortal');
   return downloadPortalFile(file);
 }
 

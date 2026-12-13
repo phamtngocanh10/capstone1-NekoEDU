@@ -212,7 +212,7 @@ def change_password(
     current_password: str,
     new_password: str,
     ip_address: str | None,
-) -> None:
+) -> dict:
     if not verify_password(current_password, user.password_hash):
         raise AppError("Mật khẩu hiện tại không đúng")
     if verify_password(new_password, user.password_hash):
@@ -221,6 +221,10 @@ def change_password(
     user.password_hash = hash_password(new_password)
     user.auth_version += 1
     user.updated_at = datetime.now(timezone.utc)
+    # Replace only the caller's token; every token carrying the old version expires.
+    access_token = create_access_token(identity=user, additional_claims={
+        "username": user.username, "role": user.role.code, "ver": user.auth_version,
+    })
     db.session.add(
         AuditLog(
             actor_user_id=user.id,
@@ -233,3 +237,4 @@ def change_password(
         )
     )
     db.session.commit()
+    return {"access_token": access_token, "token_type": "Bearer"}

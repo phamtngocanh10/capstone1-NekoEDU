@@ -1,11 +1,15 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { apiGiangVien } from '../../../api/giangvien';
+import { useLanguage as useUiLanguage } from "../../../i18n/LanguageContext";
+
 
 const NguCanhLopHoc = createContext([]);
 export function useLopGiangDay() {
   return useContext(NguCanhLopHoc);
 }
 export function CungCapLopHoc({ children }) {
+  const { t: uiT } = useUiLanguage()
+
   const [classes, setClasses] = useState(null);
   const [error, setError] = useState('');
   const [version, setVersion] = useState(0);
@@ -26,10 +30,10 @@ export function CungCapLopHoc({ children }) {
   if (error) {
     return (
       <div className="lc-pad" role="alert">
-        {error}<button onClick={() => setVersion(current => current + 1)}>Thử lại</button>
+        {uiT(error)}<button onClick={() => setVersion(current => current + 1)}>{uiT("Thử lại")}</button>
       </div>
     );
   }
-  if (!classes) return <p className="lc-pad" role="status">Đang tải lớp học…</p>;
+  if (!classes) return <p className="lc-pad" role="status">{uiT("Đang tải lớp học…")}</p>;
   return <NguCanhLopHoc.Provider value={classes}>{children}</NguCanhLopHoc.Provider>;
 }

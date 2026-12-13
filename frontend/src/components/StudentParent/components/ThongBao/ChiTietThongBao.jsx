@@ -6,6 +6,8 @@ import { useStudentParent } from '../../layout/NguCanhHocVien';
 import { FileAttachment, SectionHeader, EmptyState } from '../shared/DungChung';
 import { formatDateTime, downloadMaterial } from '../shared/tienIch';
 import '../../styles/hoc-phi-thong-bao.css';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 const NOTIFICATION_LABELS = {
   hocPhi: 'Học phí',
@@ -15,6 +17,8 @@ const NOTIFICATION_LABELS = {
 };
 
 export default function NotificationDetails() {
+  const { t: uiT } = useUiLanguage()
+
   const { maThongBao: notificationId } = useParams();
   const { student, notifications, markNotificationRead, notify } = useStudentParent();
   const [error, setError] = useState('');
@@ -36,12 +40,10 @@ export default function NotificationDetails() {
   if (!notification)
     return (
       <EmptyState
-        title="Không tìm thấy thông báo"
-        description="Thông báo không tồn tại hoặc không thuộc học viên đang chọn."
+        title={uiT("Không tìm thấy thông báo")}
+        description={uiT("Thông báo không tồn tại hoặc không thuộc học viên đang chọn.")}
       >
-        <Btn to="/student/thongbao" variant="soft">
-          Về danh sách thông báo
-        </Btn>
+        <Btn to="/student/thongbao" variant="soft">{uiT("Về danh sách thông báo")}</Btn>
       </EmptyState>
     );
 
@@ -85,14 +87,14 @@ export default function NotificationDetails() {
   return (
     <div className="sp-page sp-notification-detail">
       <div className="sp-toolbar">
-        <BackLink to="/student/thongbao">Quay lại danh sách thông báo</BackLink>
+        <BackLink to="/student/thongbao">{uiT("Quay lại danh sách thông báo")}</BackLink>
         <div className="sp-notification-paging">
           <Btn
             variant="icon"
             icon={ChevronLeft}
             to={previousNotification ? `/student/thongbao/${previousNotification.ma}` : undefined}
             disabled={!previousNotification}
-            aria-label="Thông báo trước"
+            aria-label={uiT("Thông báo trước")}
           />
           <span>
             {index + 1} / {notifications.length}
@@ -102,13 +104,13 @@ export default function NotificationDetails() {
             icon={ChevronRight}
             to={nextNotification ? `/student/thongbao/${nextNotification.ma}` : undefined}
             disabled={!nextNotification}
-            aria-label="Thông báo sau"
+            aria-label={uiT("Thông báo sau")}
           />
         </div>
       </div>
       {error && (
         <p className="sp-error" role="alert">
-          {error}
+          {uiT(error)}
         </p>
       )}
       <div className="sp-split">
@@ -117,29 +119,27 @@ export default function NotificationDetails() {
             <Chip tone="blue">
               {NOTIFICATION_LABELS[notification.loai] || NOTIFICATION_LABELS.chung}
             </Chip>
-            {notification.quanTrong && <Chip tone="amber">Quan trọng</Chip>}
+            {notification.quanTrong && <Chip tone="amber">{uiT("Quan trọng")}</Chip>}
           </div>
-          <h2>{notification.tieuDe}</h2>
+          <h2 translate="no">{notification.tieuDe}</h2>
           <div className="sp-notification-sender">
             <span className="sp-sender-avatar">{notification.nguoiGui?.charAt(0) || 'N'}</span>
             <div>
-              <strong>{notification.nguoiGui} · NEKO EDU</strong>
+              <strong translate="no">{notification.nguoiGui} · NEKO EDU</strong>
               <small>
-                {formatDateTime(notification.ngayGui)} · Gửi tới: {notification.doiTuong}
+                {formatDateTime(notification.ngayGui)}{' '}{uiT("· Gửi tới:")}{' '}{notification.doiTuong}
               </small>
             </div>
           </div>
-          <div className="sp-notification-body">
+          <div className="sp-notification-body" translate="no">
             {paragraphs.map((paragraph, index) => (
               <p key={index}>{paragraph}</p>
             ))}
           </div>
           {attachments.length > 0 && (
             <section className="sp-notification-attachments">
-              <SectionHeader title={`Tệp đính kèm (${attachments.length})`}>
-                <Btn size="xs" variant="ghost" icon={Download} onClick={downloadAllAttachments}>
-                  Tải tất cả
-                </Btn>
+              <SectionHeader title={uiT("Tệp đính kèm ({0})", undefined, { "0": attachments.length })}>
+                <Btn size="xs" variant="ghost" icon={Download} onClick={downloadAllAttachments}>{uiT("Tải tất cả")}</Btn>
               </SectionHeader>
               <div className="sp-stack">
                 {attachments.map((file) => (
@@ -152,26 +152,24 @@ export default function NotificationDetails() {
             <span className="sp-read-state">
               <CheckCheck size={16} />
               {notification.daDoc
-                ? 'Bạn đã đọc thông báo này'
-                : 'Thông báo đang được đánh dấu chưa đọc'}
+                ? uiT("Bạn đã đọc thông báo này")
+                : uiT("Thông báo đang được đánh dấu chưa đọc")}
             </span>
             <div>
               <Btn size="sm" variant="ghost" onClick={toggleReadStatus}>
-                {notification.daDoc ? 'Đánh dấu chưa đọc' : 'Đánh dấu đã đọc'}
+                {notification.daDoc ? uiT("Đánh dấu chưa đọc") : uiT("Đánh dấu đã đọc")}
               </Btn>
               <Btn
                 size="sm"
                 icon={MessageSquare}
                 to={`/student/thongbao/${notificationId}/phanhoi`}
-              >
-                Phản hồi trung tâm
-              </Btn>
+              >{uiT("Phản hồi trung tâm")}</Btn>
             </div>
           </div>
         </Card>
         <aside className="sp-stack">
           <Card>
-            <SectionHeader title="Thông tin thông báo" />
+            <SectionHeader title={uiT("Thông tin thông báo")} />
             <dl className="sp-notification-info">
               {[
                 ['Người gửi', notification.nguoiGui],
@@ -182,7 +180,7 @@ export default function NotificationDetails() {
                 ['Tệp đính kèm', `${attachments.length} tệp`],
               ].map(([label, value]) => (
                 <div key={label}>
-                  <dt>{label}</dt>
+                  <dt>{uiT(label)}</dt>
                   <dd>{value}</dd>
                 </div>
               ))}
@@ -190,13 +188,13 @@ export default function NotificationDetails() {
           </Card>
           {relatedNotifications.length > 0 && (
             <Card>
-              <SectionHeader title="Thông báo khác" />
+              <SectionHeader title={uiT("Thông báo khác")} />
               <div className="sp-related-notifications">
                 {relatedNotifications.map((notificationItem) => (
                   <Link key={notificationItem.ma} to={`/student/thongbao/${notificationItem.ma}`}>
                     <Bell size={16} />
                     <span>
-                      <strong>{notificationItem.tieuDe}</strong>
+                      <strong translate="no">{notificationItem.tieuDe}</strong>
                       <small>{formatDateTime(notificationItem.ngayGui)}</small>
                     </span>
                     <ChevronRight size={14} />

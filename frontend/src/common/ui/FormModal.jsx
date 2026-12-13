@@ -4,6 +4,8 @@ import Dialog from './Dialog'
 import Btn from './Btn'
 import { CheckRow, DayToggles, PasswordField, RadioChips, SelectField, TextAreaField, TextField } from './Fields'
 import { DropZone } from './Misc'
+import { useLanguage as useUiLanguage } from "../../i18n/LanguageContext";
+
 
 function isEmpty(value) {
   if (Array.isArray(value)) return value.length === 0
@@ -18,6 +20,8 @@ export default function FormModal({
   title, subtitle, fields, initial = {}, submitLabel = 'Lưu', submitIcon: SubmitIcon,
   cancelVariant = 'muted', size, onSubmit, onClose,
 }) {
+  const { t: uiT } = useUiLanguage()
+
   // fields có thể là mảng hoặc hàm (values) => mảng, dùng cho ô phụ thuộc nhau (vd. Khóa học → Lớp học).
   // field.resets: danh sách ô sẽ về giá trị đầu tiên khi ô này đổi.
   function getFields(currentValues) {
@@ -79,23 +83,23 @@ export default function FormModal({
     const bind = { value: values[field.name], onChange: (e) => updateField(field.name, e.target.value) }
     switch (field.type) {
       case 'select':
-        return <SelectField {...common} icon={field.icon} options={field.options} placeholder={field.placeholder} {...bind} />
+        return <SelectField {...common} icon={field.icon} options={field.options} translateOptions={field.translateOptions} placeholder={field.placeholder} {...bind} />
       case 'radio':
-        return <RadioChips key={field.name} label={field.label} options={field.options} cols={field.cols} full={field.full} value={values[field.name]} onChange={(value) => updateField(field.name, value)} />
+        return <RadioChips key={field.name} label={uiT(field.label)} options={field.options} cols={field.cols} full={field.full} value={values[field.name]} onChange={(value) => updateField(field.name, value)} />
       case 'textarea':
         return <TextAreaField {...common} full={field.full ?? true} placeholder={field.placeholder} {...bind} />
       case 'days':
-        return <DayToggles key={field.name} label={field.label} required={field.required} error={errors[field.name]} full={field.full ?? true} value={values[field.name]} onChange={(value) => updateField(field.name, value)} />
+        return <DayToggles key={field.name} label={uiT(field.label)} required={field.required} error={errors[field.name]} full={field.full ?? true} value={values[field.name]} onChange={(value) => updateField(field.name, value)} />
       case 'file':
         return (
           <div key={field.name} className="u-field u-field--full">
-            {field.label && <span className="u-field__label">{field.label}</span>}
-            <DropZone light title={field.placeholder} hint={field.hint} onFiles={(files) => files[0] && updateField(field.name, files[0])} />
-            {values[field.name] && <span className="u-field__hint">Đã chọn: {values[field.name]?.name ?? values[field.name]}</span>}
+            {field.label && <span className="u-field__label">{uiT(field.label)}</span>}
+            <DropZone light title={field.placeholder} hint={uiT(field.hint)} onFiles={(files) => files[0] && updateField(field.name, files[0])} />
+            {values[field.name] && <span className="u-field__hint">{uiT("Đã chọn:")}{' '}{values[field.name]?.name ?? values[field.name]}</span>}
           </div>
         )
       case 'check':
-        return <div key={field.name} className="u-field u-field--full"><CheckRow checked={Boolean(values[field.name])} onChange={(value) => updateField(field.name, value)}>{field.label}</CheckRow></div>
+        return <div key={field.name} className="u-field u-field--full"><CheckRow checked={Boolean(values[field.name])} onChange={(value) => updateField(field.name, value)}>{uiT(field.label)}</CheckRow></div>
       case 'password':
         return <PasswordField {...common} icon={field.icon} placeholder={field.placeholder} autoComplete="new-password" {...bind} />
       case 'date':
@@ -110,10 +114,10 @@ export default function FormModal({
       <form onSubmit={handleSubmit} noValidate>
         <div className="u-form">{visibleFields.map((field) => <Fragment key={field.name}>{renderField(field)}</Fragment>)}</div>
         <div className="u-modal__foot">
-          <Btn variant={cancelVariant} size="sq" onClick={onClose}>Hủy</Btn>
+          <Btn variant={cancelVariant} size="sq" onClick={onClose}>{uiT("Hủy")}</Btn>
           <button type="submit" className="u-btn u-btn--primary u-btn--sq" disabled={submitting}>
             {SubmitIcon && <SubmitIcon size={15} />}
-            {submitLabel}
+            {uiT(submitLabel)}
           </button>
         </div>
       </form>

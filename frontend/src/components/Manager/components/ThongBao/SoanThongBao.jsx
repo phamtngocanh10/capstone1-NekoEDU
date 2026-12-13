@@ -9,6 +9,8 @@ import { createAnnouncement, updateAnnouncement, getAnnouncementOptions } from '
 import { encodeFiles, operationError, sqlDate } from '../../../../api/finance'
 import RecipientAccountsPanel from '../../../../common/RecipientAccountsPanel'
 import { selectRecipientStudents } from '../../../../common/recipientSelection'
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 function formatFileSize(bytes) {
   if (bytes > 1048576) return `${(bytes / 1048576).toFixed(1)} MB`
@@ -17,6 +19,8 @@ function formatFileSize(bytes) {
 
 // Figma 16.1 — Soạn thông báo mới (6 mục + xem trước phía học viên)
 export default function SoanThongBao() {
+  const { t: uiT } = useUiLanguage()
+
   const navigate = useNavigate()
   const { state } = useLocation()
   const { notify } = useManager()
@@ -24,7 +28,7 @@ export default function SoanThongBao() {
   const draftId = useRef(null)
   const draftSave = useRef(Promise.resolve())
   const manualSave = useRef(false)
-  usePageHeader('Soạn thông báo mới', 'Hoàn thành lần lượt các mục 1 → 6 rồi gửi cho học viên')
+  usePageHeader(uiT("Soạn thông báo mới"), uiT("Hoàn thành lần lượt các mục 1 → 6 rồi gửi cho học viên"))
   const template = state?.template
   const [title, setTitle] = useState(template?.title ?? '')
   const [type, setType] = useState(TYPES[Math.max(0, ['SCHEDULE', 'TUITION', 'ASSESSMENT', 'EVENT', 'SYSTEM'].indexOf(template?.messageType))])
@@ -154,38 +158,36 @@ export default function SoanThongBao() {
       <div className="cp-cols">
         <div className="cp-col">
           <Card className="cp-sec">
-            <h4><b>1</b>Tiêu đề thông báo <span className="u-bad">*</span><em>{title.length} / 120</em></h4>
-            <div className="u-control"><input value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder="VD: Lịch thi giữa kỳ KID 2A" aria-label="Tiêu đề thông báo" /></div>
+            <h4><b>1</b>{uiT("Tiêu đề thông báo")}{' '}<span className="u-bad">*</span><em>{title.length} / 120</em></h4>
+            <div className="u-control"><input value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder={uiT("VD: Lịch thi giữa kỳ KID 2A")} aria-label={uiT("Tiêu đề thông báo")} /></div>
           </Card>
 
           <Card className="cp-sec">
-            <h4><b>2</b>Loại &amp; mức ưu tiên</h4>
+            <h4><b>2</b>{uiT("Loại & mức ưu tiên")}</h4>
             <div className="u-row">
               <div className="u-control" style={{ flex: 1 }}>
-                <select value={type} onChange={(e) => setType(e.target.value)} aria-label="Loại thông báo">{TYPES.map((t) => <option key={t}>{t}</option>)}</select>
+                <select value={type} onChange={(e) => setType(e.target.value)} aria-label={uiT("Loại thông báo")}>{TYPES.map((typeName) => <option key={typeName} value={typeName}>{uiT(typeName)}</option>)}</select>
               </div>
               <div style={{ flex: 1 }}><Segmented value={important ? 'high' : 'normal'} onChange={(v) => setImportant(v === 'high')} items={[{ value: 'normal', label: 'Thường' }, { value: 'high', label: 'Quan trọng', danger: true }]} /></div>
             </div>
           </Card>
 
           <Card className="cp-sec">
-            <h4><b>3</b>Nội dung thông báo <span className="u-bad">*</span></h4>
+            <h4><b>3</b>{uiT("Nội dung thông báo")}{' '}<span className="u-bad">*</span></h4>
             <div className="cp-editor">
               <div className="cp-editor__bar">
-                <button type="button" className="u-eye" aria-label="Đính kèm tệp" onClick={() => fileRef.current?.click()}><Paperclip size={15} /></button>
-                <span style={{ marginLeft: 'auto' }}>Hiển thị cho học viên &amp; phụ huynh</span>
+                <button type="button" className="u-eye" aria-label={uiT("Đính kèm tệp")} onClick={() => fileRef.current?.click()}><Paperclip size={15} /></button>
+                <span style={{ marginLeft: 'auto' }}>{uiT("Hiển thị cho học viên & phụ huynh")}</span>
               </div>
-              <textarea value={content} maxLength={2000} onChange={(e) => setContent(e.target.value)} placeholder="Nhập nội dung thông báo..." aria-label="Nội dung thông báo" />
+              <textarea value={content} maxLength={2000} onChange={(e) => setContent(e.target.value)} placeholder={uiT("Nhập nội dung thông báo...")} aria-label={uiT("Nội dung thông báo")} />
             </div>
-            <p className="u-faint" style={{ marginTop: 6, textAlign: 'right', fontSize: 10.8 }}>{content.length} / 2000 ký tự</p>
+            <p className="u-faint" style={{ marginTop: 6, textAlign: 'right', fontSize: 10.8 }}>{content.length}{' '}{uiT("/ 2000 ký tự")}</p>
           </Card>
 
           <Card className="cp-sec">
-            <h4><b>4</b>Tệp đính kèm<em>Tối đa 5 tệp · ≤ 20 MB/tệp</em></h4>
+            <h4><b>4</b>{uiT("Tệp đính kèm")}<em>{uiT("Tối đa 5 tệp · ≤ 20 MB/tệp")}</em></h4>
             <label className="u-drop">
-              <Paperclip size={20} />
-              Kéo thả tệp vào đây hoặc chọn từ máy tính
-              <small>PDF, DOCX, XLSX, PNG, JPG</small>
+              <Paperclip size={20} />{uiT("Kéo thả tệp vào đây hoặc chọn từ máy tính")}<small>PDF, DOCX, XLSX, PNG, JPG</small>
               <input ref={fileRef} type="file" hidden multiple onChange={addFiles} />
             </label>
             <div className="cp-files">
@@ -193,8 +195,8 @@ export default function SoanThongBao() {
                 <div key={`${f.name}-${i}`} className="cp-file">
                   <span className="exp-file__icon"><Paperclip size={14} /></span>
                   <div className="u-grow"><strong>{f.name}</strong><small>{f.kind} · {f.size}</small></div>
-                  <span className="u-good u-strong" style={{ fontSize: 11 }}>✓ Đã chọn</span>
-                  <button type="button" aria-label={`Xóa ${f.name}`} onClick={() => removeFile(i)}><X size={14} /></button>
+                  <span className="u-good u-strong" style={{ fontSize: 11 }}>{uiT("✓ Đã chọn")}</span>
+                  <button type="button" aria-label={uiT("Xóa {0}", undefined, { "0": f.name })} onClick={() => removeFile(i)}><X size={14} /></button>
                 </div>
               ))}
             </div>
@@ -203,52 +205,52 @@ export default function SoanThongBao() {
 
         <div className="cp-col">
           <Card className="cp-sec">
-            <h4><b>5</b>Người nhận <span className="u-bad">*</span></h4>
+            <h4><b>5</b>{uiT("Người nhận")}{' '}<span className="u-bad">*</span></h4>
             <Segmented value={target} onChange={setTarget} items={[{ value: 'all', label: 'Tất cả' }, { value: 'class', label: 'Theo lớp' }, { value: 'student', label: 'Theo học viên' }]} />
             {target === 'class' && (
               <div className="cp-classes">
-                <span className="u-field__label">Chọn lớp nhận thông báo</span>
+                <span className="u-field__label">{uiT("Chọn lớp nhận thông báo")}</span>
                 {CLASS_TARGETS.map((c) => (
                   <CheckRow key={c.name} checked={classes.has(c.name)} onChange={(selected) => selectClass(c.name, selected)}>
-                    <span className="u-grow">{c.name}</span><small>{c.n} học viên</small>
+                    <span className="u-grow">{c.name}</span><small>{c.n}{' '}{uiT("học viên")}</small>
                   </CheckRow>
                 ))}
               </div>
             )}
             {target === 'student' && (
               <div className="u-control u-control--area" style={{ margin: '12px 0' }}>
-                <textarea value={names} onChange={(e) => setNames(e.target.value)} placeholder="Nhập tên hoặc mã học viên, cách nhau bằng dấu phẩy" aria-label="Danh sách học viên" />
+                <textarea value={names} onChange={(e) => setNames(e.target.value)} placeholder={uiT("Nhập tên hoặc mã học viên, cách nhau bằng dấu phẩy")} aria-label={uiT("Danh sách học viên")} />
               </div>
             )}
             {target === 'all' && <div style={{ height: 12 }} />}
-            <div className="cp-sum">Đã chọn {recipients} học viên · thông báo trong ứng dụng</div>
-            {selected.unresolved.length > 0 && <p className="u-bad" role="alert">Không xác định duy nhất: {selected.unresolved.join(', ')}. Vui lòng dùng mã học viên.</p>}
-            {recipientError && <p className="u-bad" role="alert">{recipientError} <button type="button" onClick={refreshRecipients}>Thử lại</button></p>}
+            <div className="cp-sum">{uiT("Đã chọn")}{' '}{recipients}{' '}{uiT("học viên · thông báo trong ứng dụng")}</div>
+            {selected.unresolved.length > 0 && <p className="u-bad" role="alert">{uiT("Không xác định duy nhất:")}{' '}{selected.unresolved.join(', ')}{uiT(". Vui lòng dùng mã học viên.")}</p>}
+            {recipientError && <p className="u-bad" role="alert">{uiT(recipientError)} <button type="button" onClick={refreshRecipients}>{uiT("Thử lại")}</button></p>}
             <RecipientAccountsPanel students={coverage?.students ?? []} studentIds={studentIds} loading={loadingRecipients} onChanged={refreshRecipients} />
           </Card>
 
           <Card className="cp-sec">
-            <h4><b>6</b>Tùy chọn gửi</h4>
+            <h4><b>6</b>{uiT("Tùy chọn gửi")}</h4>
             <Segmented value={when} onChange={setWhen} items={[{ value: 'now', label: 'Gửi ngay' }, { value: 'later', label: 'Hẹn giờ gửi' }]} />
             {when === 'later' && (
               <div className="cp-two">
-                <div className="u-control u-control--sm"><input value={date} onChange={(e) => setDate(e.target.value)} aria-label="Ngày gửi" /></div>
-                <div className="u-control u-control--sm"><input value={time} onChange={(e) => setTime(e.target.value)} aria-label="Giờ gửi" /></div>
+                <div className="u-control u-control--sm"><input value={date} onChange={(e) => setDate(e.target.value)} aria-label={uiT("Ngày gửi")} /></div>
+                <div className="u-control u-control--sm"><input value={time} onChange={(e) => setTime(e.target.value)} aria-label={uiT("Giờ gửi")} /></div>
               </div>
             )}
-            <div className="u-row u-row--between" style={{ marginTop: 14 }}><span>Ghim lên đầu danh sách</span><Switch checked={pin} onChange={setPin} label="Ghim lên đầu danh sách" /></div>
-            <p className="u-muted" style={{ marginTop: 12 }}>Kênh gửi: hộp thư Thông báo trong ứng dụng. Email và thông báo đẩy chưa được cấu hình.</p>
+            <div className="u-row u-row--between" style={{ marginTop: 14 }}><span>{uiT("Ghim lên đầu danh sách")}</span><Switch checked={pin} onChange={setPin} label={uiT("Ghim lên đầu danh sách")} /></div>
+            <p className="u-muted" style={{ marginTop: 12 }}>{uiT("Kênh gửi: hộp thư Thông báo trong ứng dụng. Email và thông báo đẩy chưa được cấu hình.")}</p>
           </Card>
 
           <Card className="cp-sec">
-            <h4>Xem trước phía học viên</h4>
+            <h4>{uiT("Xem trước phía học viên")}</h4>
             <div className="cp-prev">
               <div className="u-row" style={{ alignItems: 'flex-start' }}>
                 <span className="u-iconcircle"><Bell size={14} /></span>
                 <div className="u-grow">
-                  <strong>{title || 'Tiêu đề thông báo'}</strong>
-                  <p>{content.slice(0, 90) || 'Nội dung thông báo sẽ hiển thị ở đây...'}</p>
-                  <div className="u-row u-row--between"><span className="u-faint" style={{ fontSize: 11 }}><Paperclip size={11} /> {files.length} tệp</span>{important && <Chip tone="red">Quan trọng</Chip>}</div>
+                  <strong>{title || uiT("Tiêu đề thông báo")}</strong>
+                  <p>{content.slice(0, 90) || uiT("Nội dung thông báo sẽ hiển thị ở đây...")}</p>
+                  <div className="u-row u-row--between"><span className="u-faint" style={{ fontSize: 11 }}><Paperclip size={11} /> {files.length}{' '}{uiT("tệp")}</span>{important && <Chip tone="red">{uiT("Quan trọng")}</Chip>}</div>
                 </div>
               </div>
             </div>
@@ -257,19 +259,19 @@ export default function SoanThongBao() {
       </div>
 
       <div className="ds-foot">
-        <span><Clock size={12} style={{ verticalAlign: -2 }} /> {saving ? 'Đang lưu bản nháp...' : savedAt ? `Bản nháp tự động lưu lúc ${savedAt}` : 'Bản nháp chưa lưu'}</span>
+        <span><Clock size={12} style={{ verticalAlign: -2 }} /> {saving ? uiT("Đang lưu bản nháp...") : savedAt ? uiT("Bản nháp tự động lưu lúc {0}", undefined, { "0": savedAt }) : uiT("Bản nháp chưa lưu")}</span>
         <div className="u-row">
-          <Btn variant="ghost" size="md" onClick={() => navigate('/thongbao')}>Hủy</Btn>
-          <Btn variant="ghost" size="md" disabled={saving} onClick={saveDraft}>Lưu nháp</Btn>
-          <Btn variant="ghost" size="md" icon={Eye} onClick={() => setShowPreview(true)}>Xem trước</Btn>
-          <Btn size="md" disabled={saving} icon={when === 'later' ? Clock : Send} onClick={send}>{when === 'later' ? 'Lên lịch gửi' : 'Gửi ngay'}</Btn>
+          <Btn variant="ghost" size="md" onClick={() => navigate('/thongbao')}>{uiT("Hủy")}</Btn>
+          <Btn variant="ghost" size="md" disabled={saving} onClick={saveDraft}>{uiT("Lưu nháp")}</Btn>
+          <Btn variant="ghost" size="md" icon={Eye} onClick={() => setShowPreview(true)}>{uiT("Xem trước")}</Btn>
+          <Btn size="md" disabled={saving} icon={when === 'later' ? Clock : Send} onClick={send}>{when === 'later' ? uiT("Lên lịch gửi") : uiT("Gửi ngay")}</Btn>
         </div>
       </div>
 
       {showPreview && (
-        <Dialog title={title || 'Tiêu đề thông báo'} subtitle={`${type}${important ? ' · Quan trọng' : ''} · gửi tới ${recipients} học viên`} onClose={() => setShowPreview(false)}>
-          <div className="hp-msg">{content || 'Chưa có nội dung.'}</div>
-          <div className="u-modal__foot"><Btn variant="ghost" size="sq" icon={CircleCheck} onClick={() => setShowPreview(false)}>Đóng</Btn></div>
+        <Dialog title={title || uiT("Tiêu đề thông báo")} subtitle={uiT("{0}{1} · gửi tới {2} học viên", undefined, { "0": type, "1": important ? ' · Quan trọng' : '', "2": recipients })} onClose={() => setShowPreview(false)}>
+          <div className="hp-msg">{content || uiT("Chưa có nội dung.")}</div>
+          <div className="u-modal__foot"><Btn variant="ghost" size="sq" icon={CircleCheck} onClick={() => setShowPreview(false)}>{uiT("Đóng")}</Btn></div>
         </Dialog>
       )}
     </div>

@@ -12,9 +12,11 @@ export const COURSES = []
 export const COURSE_CLASSES = {}
 export const FEES = []
 export const findStudent = (id, hint) => hint ?? null
+// Guardian identity is not editable here; imported records may have null values.
+// Leave those hidden fields out so they cannot block saving the student profile.
 export const toFormValues = (student) => ({
   fullName: student.name, birth: student.birth, gender: student.gender, address: student.address,
-  parentPhone: student.parentPhone, parentName: student.parentName, parentRelationship: student.parentRelationship,
+  parentPhone: student.parentPhone,
   email: student.email, course: student.course, className: student.className, fee: student.fee, password: '', note: student.note,
 })
 export const EXPORT_FIELDS = [

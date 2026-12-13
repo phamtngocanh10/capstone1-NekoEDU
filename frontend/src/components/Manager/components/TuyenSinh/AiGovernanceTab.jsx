@@ -17,6 +17,8 @@ import {
 import { useManager } from '../../layout/ManagerContext'
 import { getAiGovernance, reconcileAiActuals } from '../../../../api/ai'
 import { operationError } from '../../../../api/finance'
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 function fmtViNum(value, maxDecimals = 1) {
   const num = Number(value)
@@ -68,6 +70,8 @@ function friendlyServiceStatusLine(service) {
 }
 
 export default function AiGovernanceTab() {
+  const { t: uiT } = useUiLanguage()
+
   const { notify } = useManager()
   const [state, setState] = useState({ loading: true, data: null, error: '' })
   const [reconciling, setReconciling] = useState(false)
@@ -102,12 +106,12 @@ export default function AiGovernanceTab() {
     }
   }
 
-  if (state.loading) return <Notice tone="blue" title="Đang tải tình trạng hoạt động & chất lượng dữ liệu…" />
+  if (state.loading) return <Notice tone="blue" title={uiT("Đang tải tình trạng hoạt động & chất lượng dữ liệu…")} />
   if (state.error) {
     return (
-      <Notice tone="red" title="Không tải được dữ liệu giám sát hệ thống">
+      <Notice tone="red" title={uiT("Không tải được dữ liệu giám sát hệ thống")}>
         <p>{state.error}</p>
-        <Btn size="sm" onClick={loadGovernance}>Thử lại</Btn>
+        <Btn size="sm" onClick={loadGovernance}>{uiT("Thử lại")}</Btn>
       </Notice>
     )
   }
@@ -115,9 +119,9 @@ export default function AiGovernanceTab() {
   const gov = state.data || {}
   if (!gov.available) {
     return (
-      <Notice tone="amber" title="Dịch vụ phân tích dự báo đang tạm dừng">
-        <p>{cleanBusinessText(gov.reason) || 'Các màn hình nghiệp vụ đang tự động dùng chế độ số liệu nội bộ để đảm bảo không gián đoạn.'}</p>
-        <Btn size="sm" onClick={loadGovernance}>Kiểm tra lại kết nối</Btn>
+      <Notice tone="amber" title={uiT("Dịch vụ phân tích dự báo đang tạm dừng")}>
+        <p>{uiT(cleanBusinessText(gov.reason)) || uiT("Các màn hình nghiệp vụ đang tự động dùng chế độ số liệu nội bộ để đảm bảo không gián đoạn.")}</p>
+        <Btn size="sm" onClick={loadGovernance}>{uiT("Kiểm tra lại kết nối")}</Btn>
       </Notice>
     )
   }
@@ -148,9 +152,9 @@ export default function AiGovernanceTab() {
       width: '36%',
       render: (r) => (
         <div>
-          <strong>{serviceDisplayName(r.service_code)}</strong>
+          <strong>{uiT(serviceDisplayName(r.service_code))}</strong>
           <small className="u-faint" style={{ display: 'block' }}>
-            {SERVICE_EXPLANATIONS[r.service_code] || 'Hỗ trợ phân tích vận hành trung tâm'}
+            {SERVICE_EXPLANATIONS[r.service_code] || uiT("Hỗ trợ phân tích vận hành trung tâm")}
           </small>
         </div>
       ),
@@ -166,14 +170,14 @@ export default function AiGovernanceTab() {
           return (
             <div>
               <strong>{fmtViNum(accuracyFromWape(r.live_wape_pct), 1)}%</strong>
-              <small className="u-faint" style={{ display: 'block' }}>Bám sát số thực tế</small>
+              <small className="u-faint" style={{ display: 'block' }}>{uiT("Bám sát số thực tế")}</small>
             </div>
           )
         }
         if (r.live_f1 != null) {
           return <strong>{Math.round(Number(r.live_f1) * 100)}%</strong>
         }
-        return <span className="u-faint">Chờ số liệu kỳ tới</span>
+        return <span className="u-faint">{uiT("Chờ số liệu kỳ tới")}</span>
       },
     },
     {
@@ -182,7 +186,7 @@ export default function AiGovernanceTab() {
       width: '19%',
       render: (r) => {
         const st = driftStatusInfo(r.drift_status)
-        return <Chip tone={st.tone}>{st.label}</Chip>
+        return <Chip tone={st.tone}>{uiT(st.label)}</Chip>
       },
     },
   ]
@@ -253,49 +257,49 @@ export default function AiGovernanceTab() {
     <div style={{ display: 'grid', gap: 16 }}>
       <Card>
         <CardHead
-          title="Giám sát độ ổn định & Chất lượng dữ liệu vận hành"
-          sub="Theo dõi mức độ bám sát thực tế của các chức năng dự báo và kiểm tra tính đầy đủ của dữ liệu đầu vào"
+          title={uiT("Giám sát độ ổn định & Chất lượng dữ liệu vận hành")}
+          sub={uiT("Theo dõi mức độ bám sát thực tế của các chức năng dự báo và kiểm tra tính đầy đủ của dữ liệu đầu vào")}
         >
           <div className="u-row" style={{ gap: 8, flexWrap: 'wrap' }}>
             <TechDetailsButton
-              title="Chi tiết kỹ thuật — Giám sát hệ thống dự báo"
-              subtitle="Giải thích rõ ý nghĩa vận hành cho Quản lý, kèm tên thuật toán và mã phân hệ trong ngoặc phục vụ kiểm chứng"
+              title={uiT("Chi tiết kỹ thuật — Giám sát hệ thống dự báo")}
+              subtitle={uiT("Giải thích rõ ý nghĩa vận hành cho Quản lý, kèm tên thuật toán và mã phân hệ trong ngoặc phục vụ kiểm chứng")}
               items={techDetailItems}
               note="Các thông số chuyên môn trong dấu ngoặc đơn được giữ nguyên từ hệ thống giám sát để phục vụ đối chiếu và hỏi đáp hội đồng."
             />
-            <Btn variant="ghost" size="sm" icon={RefreshCw} onClick={loadGovernance}>Làm mới</Btn>
+            <Btn variant="ghost" size="sm" icon={RefreshCw} onClick={loadGovernance}>{uiT("Làm mới")}</Btn>
             <Btn size="sm" icon={CheckCircle2} disabled={reconciling} onClick={handleReconcile}>
-              {reconciling ? 'Đang đối soát…' : 'Đối soát thực tế ngay'}
+              {reconciling ? uiT("Đang đối soát…") : uiT("Đối soát thực tế ngay")}
             </Btn>
           </div>
         </CardHead>
 
         <div className="u-grid u-grid--4">
           <MiniStat
-            label="Tình trạng chung"
-            value={health.label}
-            delta={mon.overall_health === 'HEALTHY' ? 'Sẵn sàng hỗ trợ vận hành' : 'Khuyến nghị cập nhật kỳ mới'}
+            label={uiT("Tình trạng chung")}
+            value={uiT(health.label)}
+            delta={mon.overall_health === 'HEALTHY' ? uiT("Sẵn sàng hỗ trợ vận hành") : uiT("Khuyến nghị cập nhật kỳ mới")}
             accent={health.accent}
             lg
           />
           <MiniStat
-            label="Mức độ sẵn sàng"
+            label={uiT("Mức độ sẵn sàng")}
             value={`${diag.completeness_pct ?? 100}%`}
-            delta={diag.all_models_ready ? 'Đầy đủ 6 chức năng phân tích' : 'Đang kiểm tra kết nối'}
+            delta={diag.all_models_ready ? uiT("Đầy đủ 6 chức năng phân tích") : uiT("Đang kiểm tra kết nối")}
             accent="#1a6fc9"
             lg
           />
           <MiniStat
-            label="Độ chính xác thực tế TB"
-            value={avgAccuracy != null ? `${fmtViNum(avgAccuracy, 1)}%` : 'Đang chờ'}
-            delta={reconciledForecasts.length ? `Từ ${reconciledForecasts.length} phân hệ đã đối soát` : 'Chờ số liệu thực tế kỳ tới'}
+            label={uiT("Độ chính xác thực tế TB")}
+            value={avgAccuracy != null ? `${fmtViNum(avgAccuracy, 1)}%` : uiT("Đang chờ")}
+            delta={reconciledForecasts.length ? uiT("Từ {0} phân hệ đã đối soát", undefined, { "0": reconciledForecasts.length }) : uiT("Chờ số liệu thực tế kỳ tới")}
             accent="var(--success-fill)"
             lg
           />
           <MiniStat
-            label="Hồ sơ đạt chuẩn dữ liệu"
+            label={uiT("Hồ sơ đạt chuẩn dữ liệu")}
             value={dq.total_rows ? `${dq.valid_rows}/${dq.total_rows}` : '—'}
-            delta={dq.invalid_rows != null ? (dq.invalid_rows === 0 ? 'Không có hồ sơ lỗi' : `${dq.invalid_rows} hồ sơ cần rà soát`) : undefined}
+            delta={dq.invalid_rows != null ? (dq.invalid_rows === 0 ? uiT('Không có hồ sơ lỗi') : uiT('{0} hồ sơ cần rà soát', undefined, { 0: dq.invalid_rows })) : undefined}
             accent="var(--primary)"
             lg
           />
@@ -304,7 +308,7 @@ export default function AiGovernanceTab() {
 
       {driftAlerts.length > 0 && (
         <Card>
-          <CardHead title={`Lưu ý biến động dữ liệu & mùa vụ (${driftAlerts.length})`} />
+          <CardHead title={uiT("Lưu ý biến động dữ liệu & mùa vụ ({0})", undefined, { "0": driftAlerts.length })} />
           <div style={{ display: 'grid', gap: 8 }}>
             {driftAlerts.map((alert, idx) => {
               const sev = SEVERITY_MAP[alert.severity] || { label: 'Cần theo dõi', tone: 'amber' }
@@ -314,14 +318,12 @@ export default function AiGovernanceTab() {
                   <div className="u-row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
                     <strong>
                       <ShieldAlert size={14} style={{ verticalAlign: 'middle', marginRight: 6, color: '#b45309' }} />
-                      {serviceDisplayName(alert.service_code)} — {titleText}
+                      {uiT(serviceDisplayName(alert.service_code))} — {uiT(titleText)}
                     </strong>
-                    <Chip tone={sev.tone}>{sev.label}</Chip>
+                    <Chip tone={sev.tone}>{uiT(sev.label)}</Chip>
                   </div>
-                  <p style={{ margin: '4px 0 2px', color: '#475569' }}>
-                    Xu hướng thực tế có thay đổi so với giai đoạn trước; nên đồng bộ lại dữ liệu kỳ mới nhất để hệ thống tự điều chỉnh.
-                  </p>
-                  <small className="u-faint">Gợi ý: Bấm “Đối soát thực tế ngay” sau khi cập nhật số liệu tháng mới.</small>
+                  <p style={{ margin: '4px 0 2px', color: '#475569' }}>{uiT("Xu hướng thực tế có thay đổi so với giai đoạn trước; nên đồng bộ lại dữ liệu kỳ mới nhất để hệ thống tự điều chỉnh.")}</p>
+                  <small className="u-faint">{uiT("Gợi ý: Bấm “Đối soát thực tế ngay” sau khi cập nhật số liệu tháng mới.")}</small>
                 </div>
               )
             })}
@@ -331,20 +333,20 @@ export default function AiGovernanceTab() {
 
       <Card>
         <CardHead
-          title="Tình trạng hoạt động & Độ chính xác từng phân hệ"
-          sub="Đối chiếu kết quả dự báo với số liệu thực tế hàng tháng của trung tâm"
+          title={uiT("Tình trạng hoạt động & Độ chính xác từng phân hệ")}
+          sub={uiT("Đối chiếu kết quả dự báo với số liệu thực tế hàng tháng của trung tâm")}
         />
-        <DataTable columns={modelColumns} rows={services} rowKey="service_code" chevron={false} empty="Chưa có dữ liệu giám sát." />
+        <DataTable columns={modelColumns} rows={services} rowKey="service_code" chevron={false} empty={uiT("Chưa có dữ liệu giám sát.")} />
         <ActionInsightBox items={monitorInsights} tone={(mon.overall_health || 'HEALTHY') === 'HEALTHY' ? 'teal' : 'amber'} />
       </Card>
 
       <Card>
         <CardHead
-          title="Kiểm tra chất lượng dữ liệu đầu vào (9 tiêu chí chuẩn hóa)"
-          sub="Tự động rà soát hồ sơ tuyển sinh nhằm đảm bảo kết quả dự báo chính xác và an toàn thông tin học viên"
+          title={uiT("Kiểm tra chất lượng dữ liệu đầu vào (9 tiêu chí chuẩn hóa)")}
+          sub={uiT("Tự động rà soát hồ sơ tuyển sinh nhằm đảm bảo kết quả dự báo chính xác và an toàn thông tin học viên")}
         />
         {issueCounts.length === 0 ? (
-          <p className="u-faint">Chưa có thống kê chi tiết kiểm tra dữ liệu.</p>
+          <p className="u-faint">{uiT("Chưa có thống kê chi tiết kiểm tra dữ liệu.")}</p>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: 10 }}>
             {issueCounts.map(([ruleName, count]) => {
@@ -366,9 +368,9 @@ export default function AiGovernanceTab() {
                 >
                   <span>
                     <Database size={13} style={{ verticalAlign: 'middle', marginRight: 6, color: '#64748b' }} />
-                    {dataQualityRuleLabel(ruleName)}
+                    {uiT(dataQualityRuleLabel(ruleName))}
                   </span>
-                  <Chip tone={num === 0 ? 'green' : 'amber'}>{num === 0 ? 'Đạt chuẩn' : `${num} hồ sơ`}</Chip>
+                  <Chip tone={num === 0 ? 'green' : 'amber'}>{num === 0 ? uiT("Đạt chuẩn") : uiT("{0} hồ sơ", undefined, { "0": num })}</Chip>
                 </div>
               )
             })}

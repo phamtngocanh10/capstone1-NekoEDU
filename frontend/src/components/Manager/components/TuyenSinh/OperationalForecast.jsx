@@ -5,18 +5,39 @@ import { ActionInsightBox, TechDetailsButton, formatApproxAccuracy } from '../..
 import { getOperationalForecast } from '../../../../api/ai'
 import { operationError } from '../../../../api/finance'
 import { ChartEmpty } from './charts'
-import { METRICS, buildOperationalForecast, dateLabel, finiteNumber, formatMoney, formatNumber, methodLabel, monthLabel, operationalForecastCSV } from './forecastData'
+import { METRICS, buildOperationalForecast, dateLabel, finiteNumber, formatMoney, formatNumber, monthKey, monthLabel, operationalForecastCSV } from './forecastData'
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 function nextMonth(month) {
   const [year, number] = month.split('-').map(Number)
   return number === 12 ? `${year + 1}-01` : `${year}-${String(number + 1).padStart(2, '0')}`
 }
 
+function formatForecastDifference(row, language, uiT) {
+  const difference = finiteNumber(row.h1.mae)
+  if (difference == null || difference < 0) return null
+  const locale = language === 'en' ? 'en-US' : 'vi-VN'
+  if (row.unit === 'đồng') {
+    if (difference >= 1_000_000) {
+      const amount = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(difference / 1_000_000)
+      return uiT('operationalForecast.review.million', undefined, { amount })
+    }
+    return uiT('{0} đồng', undefined, { 0: difference.toLocaleString(locale, { maximumFractionDigits: 0 }) })
+  }
+  const count = Math.round(difference)
+  return count === 1
+    ? uiT('operationalForecast.review.oneStudent')
+    : uiT('{0} học viên', undefined, { 0: count.toLocaleString(locale) })
+}
+
 export function OperationalChart({ observed, projected, metric }) {
+  const { t: uiT } = useUiLanguage()
+
   const id = useId()
   const rows = [...observed, ...projected]
   const values = rows.map((row) => finiteNumber(row[metric.key])).filter((value) => value != null)
-  if (!values.length) return <ChartEmpty message={`Chưa đủ số liệu ${metric.label.toLowerCase()} để hiển thị.`} />
+  if (!values.length) return <ChartEmpty message={uiT("Chưa đủ số liệu {0} để hiển thị.", undefined, { "0": metric.label.toLowerCase() })} />
   const money = metric.unit === 'đồng'
   const divisor = money ? 1000000 : 1
   const width = 900, height = 290, left = 72, right = 26, top = 28, bottom = 48
@@ -38,10 +59,10 @@ export function OperationalChart({ observed, projected, metric }) {
   const tickStep = Math.max(1, Math.ceil(rows.length / 6))
   return (
     <>
-      <p className="u-faint ts-ops-unit">Đơn vị: {money ? 'triệu đồng' : 'học viên'}</p>
+      <p className="u-faint ts-ops-unit">{uiT("Đơn vị:")}{' '}{money ? uiT("triệu đồng") : uiT("học viên")}</p>
       <svg className="ts-ops-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-labelledby={`${id}-title ${id}-description`}>
-        <title id={`${id}-title`}>{`${metric.label}: số ghi nhận và dự phóng`}</title>
-        <desc id={`${id}-description`}>Nét liền là số ghi nhận; nét đứt là dự phóng sau kỳ dữ liệu cuối. Bảng bên dưới cung cấp giá trị từng tháng.</desc>
+        <title id={`${id}-title`}>{uiT("{0}: số ghi nhận và dự phóng", undefined, { "0": metric.label })}</title>
+        <desc id={`${id}-description`}>{uiT("Nét liền là số ghi nhận; nét đứt là dự phóng sau kỳ dữ liệu cuối. Bảng bên dưới cung cấp giá trị từng tháng.")}</desc>
         {[0, 0.5, 1].map((fraction) => <g key={fraction}>
           <line x1={left} x2={width - right} y1={y(upper * fraction)} y2={y(upper * fraction)} stroke="var(--divider)" />
           <text x={left - 12} y={y(upper * fraction) + 4} textAnchor="end">{formatNumber(upper * fraction / divisor, money ? 1 : 0)}</text>
@@ -56,20 +77,22 @@ export function OperationalChart({ observed, projected, metric }) {
         </g>)}
       </svg>
       <div className="ts-ops-legend" style={{ '--series-color': metric.color }}>
-        <span><i />Thực tế đã ghi nhận</span><span><i className="is-projected" />Ước tính kỳ tới</span>
+        <span><i />{uiT("Thực tế đã ghi nhận")}</span><span><i className="is-projected" />{uiT("Ước tính kỳ tới")}</span>
       </div>
     </>
   )
 }
 
 export function OperationalForecastContent({ data, onRefresh }) {
+  const { language, t: uiT } = useUiLanguage()
+
   const [selected, setSelected] = useState('students')
   const view = buildOperationalForecast(data)
   if (!view.sourceMatches) {
     return (
-      <Notice tone="amber" title="Chưa thể hiển thị dự báo">
-        <p>Dữ liệu báo cáo đã thay đổi hoặc kết quả dự báo chưa được cập nhật. Vui lòng kiểm tra lại trước khi sử dụng.</p>
-        <Btn size="sm" onClick={onRefresh}>Kiểm tra lại</Btn>
+      <Notice tone="amber" title={uiT("Chưa thể hiển thị dự báo")}>
+        <p>{uiT("Dữ liệu báo cáo đã thay đổi hoặc kết quả dự báo chưa được cập nhật. Vui lòng kiểm tra lại trước khi sử dụng.")}</p>
+        <Btn size="sm" onClick={onRefresh}>{uiT("Kiểm tra lại")}</Btn>
       </Notice>
     )
   }
@@ -78,14 +101,14 @@ export function OperationalForecastContent({ data, onRefresh }) {
   const next = view.projected[0]
   const columns = [
     { key: 'month', label: 'Tháng', width: '10%', render: (row) => <strong>{monthLabel(row.month)}</strong> },
-    { key: 'status', label: 'Loại số liệu', width: '13%', render: (row) => <Chip tone={row.status === 'Dự phóng' ? 'sky' : 'green'}>{row.status === 'Dự phóng' ? 'Ước tính' : 'Thực tế'}</Chip> },
-    { key: 'students', label: 'Quy mô học viên', width: '16%', align: 'right', render: (row) => formatNumber(row.students) },
+    { key: 'status', label: 'Loại số liệu', width: '13%', render: (row) => <Chip tone={row.status === 'Dự phóng' ? 'sky' : 'green'}>{row.status === 'Dự phóng' ? uiT("Ước tính") : uiT("Thực tế")}</Chip> },
+    { key: 'students', label: 'Quy mô học viên', width: '16%', align: 'right', render: (row) => formatNumber(row.students, 0) },
     { key: 'revenue', label: 'Doanh thu (đồng)', width: '18%', align: 'right', render: (row) => formatNumber(row.revenue) },
     { key: 'expense', label: 'Chi phí (đồng)', width: '18%', align: 'right', render: (row) => formatNumber(row.expense) },
     { key: 'profit', label: 'Chênh lệch thu chi (đồng)', width: '25%', align: 'right', render: (row) => formatNumber(row.profit) },
   ]
   const qualitySummaryColumns = [
-    { key: 'label', label: 'Chỉ số vận hành', width: '34%', render: (row) => <strong>{row.label}</strong> },
+    { key: 'label', label: 'Chỉ số vận hành', width: '34%', render: (row) => <strong>{uiT(row.label)}</strong> },
     {
       key: 'accuracy',
       label: 'Độ chính xác ước tính',
@@ -96,17 +119,41 @@ export function OperationalForecastContent({ data, onRefresh }) {
       key: 'note',
       label: 'Cách ước tính',
       width: '40%',
-      render: () => <span className="u-faint">Tính toán dựa trên chuỗi số liệu thực tế hàng tháng của trung tâm</span>,
+      render: () => <span className="u-faint">{uiT("Tính toán dựa trên chuỗi số liệu thực tế hàng tháng của trung tâm")}</span>,
     },
   ]
-  const split = view.quality[0]?.split
-  const techItems = view.quality.map((row) => ({
-    label: row.label,
-    value: `Phương pháp: ${methodLabel(row.method)} · WAPE: ${finiteNumber(row.h1.wape) == null ? '—' : `${formatNumber(row.h1.wape * 100)}%`} · MAE: ${formatNumber(row.h1.mae)} ${row.unit} (${formatNumber(row.h1.n, 0)} kỳ test 1T / ${formatNumber(row.h3.n, 0)} kỳ test 3T)`,
-  }))
+  const [testStart, testEnd] = view.quality[0]?.split?.test ?? []
+  const reviewAdvice = {
+    students: uiT('operationalForecast.review.studentsAdvice'),
+    revenue: uiT('operationalForecast.review.revenueAdvice'),
+    expense: uiT('operationalForecast.review.expenseAdvice'),
+  }
+  const forecastReview = {
+    label: uiT('operationalForecast.review.button'),
+    title: uiT('operationalForecast.review.title'),
+    subtitle: monthKey(testStart) && monthKey(testEnd)
+      ? uiT('operationalForecast.review.period', undefined, { start: monthLabel(testStart), end: monthLabel(testEnd) })
+      : uiT('operationalForecast.review.subtitle'),
+    items: view.quality.map((row) => {
+      const amount = formatForecastDifference(row, language, uiT)
+      return {
+        label: row.key === 'students' ? uiT('operationalForecast.review.students') : uiT(row.label),
+        value: amount == null
+          ? uiT('operationalForecast.review.missing')
+          : uiT('operationalForecast.review.difference', undefined, { amount }),
+        hint: reviewAdvice[row.key],
+      }
+    }),
+    note: uiT('operationalForecast.review.note'),
+  }
 
   const opsInsight = next
-    ? `Tháng ${monthLabel(next.month)} ước tính quy mô khoảng ${formatNumber(next.students, 0)} học viên đang theo học, doanh thu khoảng ${formatMoney(next.revenue)} và chênh lệch thu chi dự kiến ${formatMoney(next.profit)} — nên rà soát sĩ số lớp và phân bổ ngân sách vận hành tương ứng.`
+    ? uiT("Tháng {0} ước tính quy mô khoảng {1} học viên đang theo học, doanh thu khoảng {2} và chênh lệch thu chi dự kiến {3} — nên rà soát sĩ số lớp và phân bổ ngân sách vận hành tương ứng.", undefined, {
+      "0": monthLabel(next.month),
+      "1": formatNumber(next.students, 0),
+      "2": formatMoney(next.revenue),
+      "3": formatMoney(next.profit),
+    })
     : ''
 
   function download() {
@@ -147,15 +194,11 @@ export function OperationalForecastContent({ data, onRefresh }) {
               <Wallet size={18} />
             </span>
             <div>
-              <strong>Dự báo Doanh thu &amp; Dòng tiền chi tiết (cảnh báo 3 mức &amp; biên độ an toàn 80%)</strong>
-              <small className="u-faint" style={{ display: 'block' }}>
-                Số liệu dưới đây phản ánh quy mô vận hành ngắn hạn từ 13 tháng sổ ghi nhận; toàn bộ phân tích dòng tiền chuyên sâu được tập trung tại mục Thu chi để tránh trùng lặp.
-              </small>
+              <strong>{uiT("Dự báo Doanh thu & Dòng tiền chi tiết (cảnh báo 3 mức & biên độ an toàn 80%)")}</strong>
+              <small className="u-faint" style={{ display: 'block' }}>{uiT("Phân tích dòng tiền chuyên sâu và cảnh báo công nợ được tập trung tại mục Thu chi.")}</small>
             </div>
           </div>
-          <Btn variant="soft" size="md" icon={ArrowRight} to="/thuchi">
-            Xem dự báo doanh thu &amp; dòng tiền chi tiết tại mục Thu chi
-          </Btn>
+          <Btn variant="soft" size="md" icon={ArrowRight} to="/thuchi">{uiT("Xem dự báo doanh thu & dòng tiền chi tiết tại mục Thu chi")}</Btn>
         </div>
       </Card>
 
@@ -176,19 +219,12 @@ export function OperationalForecastContent({ data, onRefresh }) {
       >
         <div className="u-row" style={{ gap: 8 }}>
           <CheckCircle2 size={15} />
-          <span>
-            Dữ liệu cập nhật đến <strong>{dateLabel(data.as_of)}</strong> • Tổng hợp {view.observed.length} tháng vận hành thực tế · Sẵn sàng lập kế hoạch 3 tháng tới
-          </span>
+          <span>{uiT("Dữ liệu cập nhật đến")}{' '}<strong>{dateLabel(data.as_of)}</strong>{' '}{uiT("• Tổng hợp")}{' '}{view.observed.length}{' '}{uiT("tháng vận hành thực tế · Sẵn sàng lập kế hoạch 3 tháng tới")}</span>
         </div>
         <div className="u-row" style={{ gap: 8 }}>
-          <TechDetailsButton
-            title="Chi tiết kỹ thuật — Đánh giá dự báo vận hành"
-            subtitle={split?.test ? `Kiểm thử trên giai đoạn ${monthLabel(split.test[0])}–${monthLabel(split.test[1])}` : 'Thông số sai số kiểm thử mô hình'}
-            items={techItems}
-            note="Quy mô học viên đang học khác với số tuyển sinh mới. Các số liệu sau ngày chốt là dự phóng tham khảo."
-          />
-          <Btn variant="ghost" size="sm" icon={RefreshCw} onClick={onRefresh}>Tải lại</Btn>
-          <Btn variant="soft" size="sm" icon={Download} onClick={download} disabled={!rows.length}>Xuất bảng CSV</Btn>
+          <TechDetailsButton {...forecastReview} />
+          <Btn variant="ghost" size="sm" icon={RefreshCw} onClick={onRefresh}>{uiT("Tải lại")}</Btn>
+          <Btn variant="soft" size="sm" icon={Download} onClick={download} disabled={!rows.length}>{uiT("Xuất bảng CSV")}</Btn>
         </div>
       </div>
 
@@ -196,8 +232,12 @@ export function OperationalForecastContent({ data, onRefresh }) {
         {METRICS.map((metric) => (
           <MiniStat
             key={metric.key}
-            label={`${metric.label} · ${next ? monthLabel(next.month) : 'kỳ tới'}`}
-            value={metric.unit === 'đồng' ? formatMoney(next?.[metric.key]) : formatNumber(next?.[metric.key])}
+            label={`${uiT(metric.label)} · ${next ? monthLabel(next.month) : uiT("kỳ tới")}`}
+            value={metric.unit === 'đồng'
+              ? formatMoney(next?.[metric.key])
+              : (finiteNumber(next?.[metric.key]) == null
+                ? '—'
+                : uiT("{0} học viên", undefined, { "0": formatNumber(next?.[metric.key], 0) }))}
             accent={metric.color}
             lg
           />
@@ -205,11 +245,9 @@ export function OperationalForecastContent({ data, onRefresh }) {
       </div>
 
       <Card className="ts-ops-chart-card">
-        <CardHead title="Biểu đồ thực tế và ước tính 3 tháng tới" sub="Nét liền là số thực tế đã ghi nhận; nét đứt là ước tính cho các tháng tiếp theo.">
-          <label className="ts-ops-select">
-            Chỉ số
-            <select value={selected} onChange={(event) => setSelected(event.target.value)}>
-              {METRICS.map((metric) => <option key={metric.key} value={metric.key}>{metric.label}</option>)}
+        <CardHead title={uiT("Biểu đồ thực tế và ước tính 3 tháng tới")} sub={uiT("Nét liền là số thực tế đã ghi nhận; nét đứt là ước tính cho các tháng tiếp theo.")}>
+          <label className="ts-ops-select">{uiT("Chỉ số")}<select value={selected} onChange={(event) => setSelected(event.target.value)}>
+              {METRICS.map((metric) => <option key={metric.key} value={metric.key}>{uiT(metric.label)}</option>)}
             </select>
           </label>
         </CardHead>
@@ -217,28 +255,25 @@ export function OperationalForecastContent({ data, onRefresh }) {
       </Card>
 
       <Card className="ts-ops-table">
-        <CardHead title="Bảng số liệu vận hành theo tháng" sub="Chênh lệch thu chi = Doanh thu − Chi phí vận hành." />
-        <DataTable columns={columns} rows={rows} rowKey="month" rowClass={(row) => row.status === 'Dự phóng' ? 'ts-ops-projected' : ''} empty="Chưa đủ số liệu để hiển thị." />
+        <CardHead title={uiT("Bảng số liệu vận hành theo tháng")} sub={uiT("Chênh lệch thu chi = Doanh thu − Chi phí vận hành.")} />
+        <DataTable columns={columns} rows={rows} rowKey="month" rowClass={(row) => row.status === 'Dự phóng' ? 'ts-ops-projected' : ''} empty={uiT("Chưa đủ số liệu để hiển thị.")} />
         <ActionInsightBox items={opsInsight} />
       </Card>
 
       <Card className="ts-ops-table">
         <CardHead
-          title="Mức độ tin cậy của dự báo vận hành"
-          sub="Độ chính xác được tính từ kết quả đối chiếu giữa dự báo và số liệu thực tế các tháng trước"
+          title={uiT("Mức độ tin cậy của dự báo vận hành")}
+          sub={uiT("Độ chính xác được tính từ kết quả đối chiếu giữa dự báo và số liệu thực tế các tháng trước")}
         >
-          <TechDetailsButton
-            title="Chi tiết kỹ thuật — Sai số WAPE & MAE"
-            items={techItems}
-          />
+          <TechDetailsButton {...forecastReview} />
         </CardHead>
         <DataTable columns={qualitySummaryColumns} rows={view.quality} rowKey="key" chevron={false} />
         <details className="ts-ops-details">
-          <summary>Lưu ý khi sử dụng số liệu dự báo</summary>
+          <summary>{uiT("Lưu ý khi sử dụng số liệu dự báo")}</summary>
           <ul>
-            <li>Số liệu dự phóng tập trung cho 3 tháng kế tiếp từ kỳ chốt sổ gần nhất.</li>
-            <li>Quy mô học viên đang theo học bao gồm cả học viên cũ lẫn học viên mới ghi danh.</li>
-            <li>Các con số ước tính nên được kết hợp cùng kế hoạch mở lớp và tình hình thu học phí thực tế.</li>
+            <li>{uiT("Số liệu dự phóng tập trung cho 3 tháng kế tiếp từ kỳ chốt sổ gần nhất.")}</li>
+            <li>{uiT("Quy mô học viên đang theo học bao gồm cả học viên cũ lẫn học viên mới ghi danh.")}</li>
+            <li>{uiT("Các con số ước tính nên được kết hợp cùng kế hoạch mở lớp và tình hình thu học phí thực tế.")}</li>
           </ul>
         </details>
       </Card>
@@ -247,6 +282,8 @@ export function OperationalForecastContent({ data, onRefresh }) {
 }
 
 export default function OperationalForecast() {
+  const { t: uiT } = useUiLanguage()
+
   const [state, setState] = useState({ loading: true, data: null, error: '' })
   const [revision, setRevision] = useState(0)
   const refresh = () => setRevision((value) => value + 1)
@@ -260,7 +297,7 @@ export default function OperationalForecast() {
     })
     return () => controller.abort()
   }, [revision])
-  if (state.loading) return <div role="status"><Notice tone="blue" title="Đang tải dự báo vận hành…" /></div>
-  if (state.error) return <div role="alert"><Notice tone="red" title="Chưa tải được dự báo vận hành"><p>{state.error}</p><Btn size="sm" onClick={refresh}>Thử lại</Btn></Notice></div>
+  if (state.loading) return <div role="status"><Notice tone="blue" title={uiT("Đang tải dự báo vận hành…")} /></div>
+  if (state.error) return <div role="alert"><Notice tone="red" title={uiT("Chưa tải được dự báo vận hành")}><p>{state.error}</p><Btn size="sm" onClick={refresh}>{uiT("Thử lại")}</Btn></Notice></div>
   return <OperationalForecastContent data={state.data} onRefresh={refresh} />
 }

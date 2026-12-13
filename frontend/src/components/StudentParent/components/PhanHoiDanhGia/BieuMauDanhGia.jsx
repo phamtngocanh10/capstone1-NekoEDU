@@ -2,6 +2,8 @@ import { useId, useState } from 'react';
 import { Send, Star } from 'lucide-react';
 import { Btn, Card, CardHead, SelectField, TextAreaField } from '../../../../common/ui';
 import { EmptyState } from '../shared/DungChung';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 const REVIEW_CRITERIA = [
   {
@@ -19,23 +21,25 @@ const REVIEW_CRITERIA = [
 const RATING_LABELS = ['Chưa hài lòng', 'Cần cải thiện', 'Bình thường', 'Hài lòng', 'Rất hài lòng'];
 
 function StarRating({ name, description, value, onChange }) {
+  const { t: uiT } = useUiLanguage()
+
   const groupId = useId();
   return (
-    <fieldset className="sp-rating-field" role="radiogroup" aria-label={name}>
-      <legend>{name}</legend>
-      <p>{description}</p>
+    <fieldset className="sp-rating-field" role="radiogroup" aria-label={uiT(name)}>
+      <legend>{uiT(name)}</legend>
+      <p>{uiT(description)}</p>
       <div className="sp-rating-field__row">
         <div className="sp-stars">
           {RATING_LABELS.map((label, index) => {
             const score = index + 1;
             return (
-              <label key={score} className="sp-star-choice" title={`${score}/5 — ${label}`}>
+              <label key={score} className="sp-star-choice" title={`${score}/5 — ${uiT(label)}`}>
                 <input
                   type="radio"
                   name={groupId}
                   value={score}
                   checked={value === score}
-                  aria-label={`${score} sao — ${label}`}
+                  aria-label={uiT('{0} sao — {1}', undefined, { 0: score, 1: uiT(label) })}
                   onChange={() => onChange(score)}
                 />
                 <span className={score <= value ? 'sp-star is-on' : 'sp-star'}>
@@ -50,7 +54,7 @@ function StarRating({ name, description, value, onChange }) {
           })}
         </div>
         <span className="sp-rating-field__value" aria-live="polite">
-          {value ? `${value}/5 · ${RATING_LABELS[value - 1]}` : 'Chọn mức đánh giá'}
+          {value ? `${value}/5 · ${uiT(RATING_LABELS[value - 1])}` : uiT("Chọn mức đánh giá")}
         </span>
       </div>
     </fieldset>
@@ -58,6 +62,8 @@ function StarRating({ name, description, value, onChange }) {
 }
 
 export default function ReviewForm({ enrolledCourses, student, submitReview, notify }) {
+  const { t: uiT } = useUiLanguage()
+
   const [courseId, setCourseId] = useState(enrolledCourses[0]?.ma ?? '');
   const [ratings, setRatings] = useState({
     chatLuongGiangDay: 0,
@@ -99,8 +105,8 @@ export default function ReviewForm({ enrolledCourses, student, submitReview, not
     return (
       <Card>
         <EmptyState
-          title="Chưa có lớp để đánh giá"
-          description="Lớp đang theo học của học viên sẽ xuất hiện tại đây."
+          title={uiT("Chưa có lớp để đánh giá")}
+          description={uiT("Lớp đang theo học của học viên sẽ xuất hiện tại đây.")}
         />
       </Card>
     );
@@ -109,14 +115,14 @@ export default function ReviewForm({ enrolledCourses, student, submitReview, not
   return (
     <Card className="sp-review-form">
       <CardHead
-        title={`Đánh giá lớp ${selectedCourse.ten}`}
-        sub={`Chia sẻ trải nghiệm học tập của ${student.ten}`}
+        title={uiT("Đánh giá lớp {0}", undefined, { "0": selectedCourse.ten })}
+        sub={uiT("Chia sẻ trải nghiệm học tập của {0}", undefined, { "0": student.ten })}
       />
       <form onSubmit={handleSubmit}>
         <SelectField
-          label="Lớp học"
+          label={uiT("Lớp học")}
           value={selectedCourse.ma}
-          options={enrolledCourses.map((course) => ({ value: course.ma, label: course.ten }))}
+          options={enrolledCourses.map((course) => ({ value: course.ma, label: course.ten, translate: false }))}
           onChange={(event) => {
             setCourseId(event.target.value);
             setError('');
@@ -136,24 +142,22 @@ export default function ReviewForm({ enrolledCourses, student, submitReview, not
           ))}
         </div>
         <TextAreaField
-          label="Nhận xét thêm"
+          label={uiT("Nhận xét thêm")}
           value={comment}
           maxLength={1000}
           rows={4}
-          placeholder={`Chia sẻ trải nghiệm học tập của ${student.ten}...`}
+          placeholder={uiT("Chia sẻ trải nghiệm học tập của {0}...", undefined, { "0": student.ten })}
           onChange={(event) => setComment(event.target.value)}
         />
-        <div className="sp-review-form__count">{comment.length}/1000 ký tự</div>
+        <div className="sp-review-form__count">{comment.length}{uiT("/1000 ký tự")}</div>
         {error && (
           <p className="sp-error" role="alert">
-            {error}
+            {uiT(error)}
           </p>
         )}
         <div className="sp-review-form__footer">
-          <p>Mỗi học viên gửi một đánh giá cho từng lớp học.</p>
-          <Btn type="submit" icon={Send} disabled={submitting}>
-            Gửi đánh giá
-          </Btn>
+          <p>{uiT("Mỗi học viên gửi một đánh giá cho từng lớp học.")}</p>
+          <Btn type="submit" icon={Send} disabled={submitting}>{uiT("Gửi đánh giá")}</Btn>
         </div>
       </form>
     </Card>

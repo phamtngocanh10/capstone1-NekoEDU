@@ -32,8 +32,12 @@ import { useManager } from '../../layout/ManagerContext'
 import { academicStore, apiError, loadAcademic, FILTERS, STATUS, matchStatus } from './data'
 import { createCatalogCourse, createClass, updateCatalogCourse } from '../../../../api/courses'
 import ClassFormModal from './ClassFormModal'
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 export default function KhoaHoc() {
+  const { t: uiT } = useUiLanguage()
+
   const navigate = useNavigate()
   const { notify } = useManager()
   const { classes, courses, catalog } = academicStore.use()
@@ -67,7 +71,7 @@ export default function KhoaHoc() {
     { key: 'room', label: 'Phòng', width: '8%' },
     { key: 'schedule', label: 'Lịch học', width: '17%', render: (classItem) => `${classItem.days} · ${classItem.listTime}` },
     { key: 'size', label: 'Sĩ số', width: '8%', render: (classItem) => <strong>{classItem.size}/{classItem.cap}</strong> },
-    { key: 'status', label: 'Trạng thái', width: '15%', render: (classItem) => <Chip tone={STATUS[classItem.status].tone}>{STATUS[classItem.status].label}</Chip> },
+    { key: 'status', label: 'Trạng thái', width: '15%', render: (classItem) => <Chip tone={STATUS[classItem.status].tone}>{uiT(STATUS[classItem.status].label)}</Chip> },
   ]
 
   const catalogColumns = [
@@ -81,7 +85,7 @@ export default function KhoaHoc() {
       label: 'Thao tác',
       width: '11%',
       render: (c) => (
-        <Btn size="sm" variant="soft" icon={Pencil} onClick={() => setEditingCourse(c)}>Sửa</Btn>
+        <Btn size="sm" variant="soft" icon={Pencil} onClick={() => setEditingCourse(c)}>{uiT("Sửa")}</Btn>
       ),
     },
   ]
@@ -94,41 +98,41 @@ export default function KhoaHoc() {
             <span className="u-stat__icon"><BookOpen size={16} /></span>
             <strong>{classItem.name}</strong>
             {classItem.desc && <small>{classItem.desc}</small>}
-            <small>{classItem.classes} lớp · {classItem.students} học viên</small>
+            <small>{classItem.classes}{' '}{uiT("lớp ·")}{' '}{classItem.students}{' '}{uiT("học viên")}</small>
           </button>
         ))}
       </div>
 
       <div className="u-toolbar">
-        <SearchBox value={query} onChange={setQuery} placeholder="Tìm lớp học, phòng, giảng viên..." />
+        <SearchBox value={query} onChange={setQuery} placeholder={uiT("Tìm lớp học, phòng, giảng viên...")} />
         <Pills items={FILTERS} value={filter} onChange={setFilter} />
         <span className="u-grow" />
         <Btn variant="soft" icon={Settings2} onClick={() => setShowCatalog((v) => !v)}>
-          {showCatalog ? 'Ẩn cấu hình khóa học' : 'Cấu hình khóa học & học phí'}
+          {showCatalog ? uiT("Ẩn cấu hình khóa học") : uiT("Cấu hình khóa học & học phí")}
         </Btn>
-        <Btn icon={Plus} onClick={() => setCreating(true)}>Tạo lớp mới</Btn>
+        <Btn icon={Plus} onClick={() => setCreating(true)}>{uiT("Tạo lớp mới")}</Btn>
       </div>
 
       {showCatalog && (
         <Card>
           <CardHead
-            title="Danh mục khóa học & Mức học phí niêm yết"
-            sub="Cập nhật tên khóa học, số buổi/tuần, thời lượng và mức học phí chuẩn theo từng cấp độ"
+            title={uiT("Danh mục khóa học & Mức học phí niêm yết")}
+            sub={uiT("Cập nhật tên khóa học, số buổi/tuần, thời lượng và mức học phí chuẩn theo từng cấp độ")}
           >
-            <Btn size="sm" icon={Plus} onClick={() => setEditingCourse({ isNew: true })}>Thêm khóa học</Btn>
+            <Btn size="sm" icon={Plus} onClick={() => setEditingCourse({ isNew: true })}>{uiT("Thêm khóa học")}</Btn>
           </CardHead>
           <DataTable
             columns={catalogColumns}
             rows={catalog.courses || []}
             rowKey="id"
             chevron={false}
-            empty="Chưa có khóa học trong danh mục"
+            empty={uiT("Chưa có khóa học trong danh mục")}
           />
         </Card>
       )}
 
       <Card>
-        <DataTable columns={columns} rows={rows} onRowClick={(classItem) => navigate(`/khoahoc/${classItem.courseId}/lop/${classItem.id}`)} empty="Không có lớp học phù hợp" maxHeight={480} />
+        <DataTable columns={columns} rows={rows} onRowClick={(classItem) => navigate(`/khoahoc/${classItem.courseId}/lop/${classItem.id}`)} empty={uiT("Không có lớp học phù hợp")} maxHeight={480} />
       </Card>
 
       {creating && <ClassFormModal onSubmit={create} onClose={() => setCreating(false)} />}
@@ -151,6 +155,8 @@ export default function KhoaHoc() {
 }
 
 function CourseConfigModal({ course, groups, levels, onClose, onSaved }) {
+  const { t: uiT } = useUiLanguage()
+
   const isNew = Boolean(course?.isNew)
   const [form, setForm] = useState({
     course_code: isNew ? '' : (course.courseCode || ''),
@@ -201,15 +207,15 @@ function CourseConfigModal({ course, groups, levels, onClose, onSaved }) {
 
   return (
     <Dialog
-      title={isNew ? 'Thêm khóa học mới' : `Chỉnh sửa khóa học — ${course.name}`}
-      subtitle="Cấu hình thông tin khóa học, thời lượng buổi học và mức học phí niêm yết"
+      title={isNew ? uiT("Thêm khóa học mới") : uiT("Chỉnh sửa khóa học — {0}", undefined, { "0": course.name })}
+      subtitle={uiT("Cấu hình thông tin khóa học, thời lượng buổi học và mức học phí niêm yết")}
       onClose={onClose}
       size="md"
     >
       <form onSubmit={submit} noValidate>
         <div className="u-form">
           <TextField
-            label="Mã khóa học"
+            label={uiT("Mã khóa học")}
             icon={Hash}
             required
             maxLength={20}
@@ -218,16 +224,16 @@ function CourseConfigModal({ course, groups, levels, onClose, onSaved }) {
             onChange={(e) => setForm({ ...form, course_code: e.target.value })}
           />
           <TextField
-            label="Tên khóa học"
+            label={uiT("Tên khóa học")}
             icon={BookOpen}
             required
             maxLength={150}
-            placeholder="VD: Tiếng Anh Kid 1"
+            placeholder={uiT("VD: Tiếng Anh Kid 1")}
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
           />
           <SelectField
-            label="Nhóm chương trình"
+            label={uiT("Nhóm chương trình")}
             icon={Layers}
             required
             value={form.group_id}
@@ -235,7 +241,7 @@ function CourseConfigModal({ course, groups, levels, onClose, onSaved }) {
             options={groups.map((g) => ({ value: String(g.id), label: `${g.name} (${g.code})` }))}
           />
           <SelectField
-            label="Cấp độ đào tạo"
+            label={uiT("Cấp độ đào tạo")}
             icon={GraduationCap}
             required
             value={form.level_id}
@@ -243,7 +249,7 @@ function CourseConfigModal({ course, groups, levels, onClose, onSaved }) {
             options={levels.map((lv) => ({ value: String(lv.id), label: `${lv.name} (${lv.code})` }))}
           />
           <TextField
-            label="Số buổi / tuần"
+            label={uiT("Số buổi / tuần")}
             icon={Calendar}
             type="number"
             min={1}
@@ -253,7 +259,7 @@ function CourseConfigModal({ course, groups, levels, onClose, onSaved }) {
             onChange={(e) => setForm({ ...form, sessions_per_week: e.target.value })}
           />
           <TextField
-            label="Thời lượng mỗi buổi (phút)"
+            label={uiT("Thời lượng mỗi buổi (phút)")}
             icon={Clock}
             type="number"
             min={30}
@@ -263,7 +269,7 @@ function CourseConfigModal({ course, groups, levels, onClose, onSaved }) {
             onChange={(e) => setForm({ ...form, session_minutes: e.target.value })}
           />
           <TextField
-            label="Học phí niêm yết (VNĐ)"
+            label={uiT("Học phí niêm yết (VNĐ)")}
             icon={Wallet}
             type="number"
             min={0}
@@ -273,7 +279,7 @@ function CourseConfigModal({ course, groups, levels, onClose, onSaved }) {
             onChange={(e) => setForm({ ...form, monthly_fee: e.target.value })}
           />
           <TextField
-            label="Bậc chương trình (1–99)"
+            label={uiT("Bậc chương trình (1–99)")}
             icon={Layers}
             type="number"
             min={1}
@@ -283,11 +289,11 @@ function CourseConfigModal({ course, groups, levels, onClose, onSaved }) {
             onChange={(e) => setForm({ ...form, curriculum_level: e.target.value })}
           />
           <TextAreaField
-            label="Mô tả khóa học"
+            label={uiT("Mô tả khóa học")}
             full
             rows={2}
             maxLength={1000}
-            placeholder="Mục tiêu đầu ra, giáo trình và đối tượng phù hợp..."
+            placeholder={uiT("Mục tiêu đầu ra, giáo trình và đối tượng phù hợp...")}
             value={form.description}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
           />
@@ -295,16 +301,16 @@ function CourseConfigModal({ course, groups, levels, onClose, onSaved }) {
 
         {error && (
           <div style={{ marginTop: 12 }}>
-            <Notice tone="red" title="Chưa thể lưu cấu hình">
-              <p role="alert" style={{ margin: 0 }}>{error}</p>
+            <Notice tone="red" title={uiT("Chưa thể lưu cấu hình")}>
+              <p role="alert" style={{ margin: 0 }}>{uiT(error)}</p>
             </Notice>
           </div>
         )}
 
         <div className="u-modal__foot">
-          <Btn variant="muted" size="sq" onClick={onClose}>Hủy</Btn>
+          <Btn variant="muted" size="sq" onClick={onClose}>{uiT("Hủy")}</Btn>
           <Btn type="submit" size="sq" icon={Save} disabled={saving}>
-            {saving ? 'Đang lưu...' : 'Lưu cấu hình'}
+            {saving ? uiT("Đang lưu...") : uiT("Lưu cấu hình")}
           </Btn>
         </div>
       </form>

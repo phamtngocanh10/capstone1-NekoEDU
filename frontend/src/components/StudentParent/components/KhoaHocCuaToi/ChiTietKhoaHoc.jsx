@@ -17,6 +17,8 @@ import { StatusBadge, SectionHeader, EmptyState } from '../shared/DungChung';
 import { formatDate, formatCurrency } from '../shared/tienIch';
 import { formatCourseWeekdays } from './lichHocKhoa';
 import '../../styles/hoc-tap.css';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 const UNIT_STATUSES = {
   hoanThanh: { nhan: 'Hoàn thành', mau: 'green', bieuTuong: CheckCircle2 },
@@ -25,6 +27,8 @@ const UNIT_STATUSES = {
 };
 
 export default function CourseDetails() {
+  const { t: uiT } = useUiLanguage()
+
   const { maKhoa: courseId } = useParams();
   const { data, student, enrolledCourses, invoices } = useStudentParent();
   const courseDetails = enrolledCourses.find((course) => course.ma === courseId);
@@ -32,14 +36,12 @@ export default function CourseDetails() {
   if (!courseDetails)
     return (
       <div className="sp-page">
-        <BackLink to="/student/khoahoc">Khóa học của tôi</BackLink>
+        <BackLink to="/student/khoahoc">{uiT("Khóa học của tôi")}</BackLink>
         <EmptyState
-          title="Không tìm thấy khóa học đang theo học"
-          description={`Khóa học này không thuộc danh sách đang học của ${student.ten}.`}
+          title={uiT("Không tìm thấy khóa học đang theo học")}
+          description={uiT("Khóa học này không thuộc danh sách đang học của {0}.", undefined, { "0": student.ten })}
         >
-          <Btn to="/student/khoahoc" variant="soft">
-            Xem khóa học của tôi
-          </Btn>
+          <Btn to="/student/khoahoc" variant="soft">{uiT("Xem khóa học của tôi")}</Btn>
         </EmptyState>
       </div>
     );
@@ -57,13 +59,12 @@ export default function CourseDetails() {
 
   return (
     <div className="sp-page sp-study-page">
-      <BackLink to="/student/khoahoc">Khóa học của tôi</BackLink>
+      <BackLink to="/student/khoahoc">{uiT("Khóa học của tôi")}</BackLink>
       <Card className="sp-stack">
         <div className="sp-study-title-row">
           <div>
             <h2>{courseDetails.ten}</h2>
-            <p className="sp-muted">
-              Thông tin chương trình, lịch học và tiến độ của {student.ten}
+            <p className="sp-muted">{uiT("Thông tin chương trình, lịch học và tiến độ của")}{' '}{student.ten}
             </p>
           </div>
           <StatusBadge status="dangHoc" />
@@ -77,14 +78,12 @@ export default function CourseDetails() {
           {courseDetails.gioBatDau} – {courseDetails.gioKetThuc}
         </p>
         <div className="sp-course-progress">
-          <span>
-            Tiến độ khóa học: Tuần {courseDetails.tuanHienTai}/{courseDetails.tongSoTuan} · Đã học{' '}
-            {completedSessionCount} buổi đã học
-          </span>
+          <span>{uiT("Tiến độ khóa học: Tuần")}{' '}{courseDetails.tuanHienTai}/{courseDetails.tongSoTuan}{' '}{uiT("· Đã học")}{' '}
+            {completedSessionCount}{' '}{uiT("buổi đã học")}</span>
           <Progress
             value={courseDetails.tuanHienTai}
             max={courseDetails.tongSoTuan}
-            label="Tiến độ khóa học"
+            label={uiT("Tiến độ khóa học")}
             large
           />
         </div>
@@ -106,9 +105,7 @@ export default function CourseDetails() {
               label: invoice ? `Học phí ${getInvoicePeriod(invoice)}` : 'Học phí chuẩn / 8 buổi',
               value: invoice ? (
                 <span>
-                  {invoice.tieuDe}<br />
-                  Học phí: {formatCurrency(invoiceAmounts.total)}<br />
-                  Đã đóng: {formatCurrency(invoiceAmounts.paid)} · Còn phải đóng: {formatCurrency(invoiceAmounts.remaining)}
+                  {invoice.tieuDe}<br />{uiT("Học phí:")}{' '}{formatCurrency(invoiceAmounts.total)}<br />{uiT("Đã đóng:")}{' '}{formatCurrency(invoiceAmounts.paid)}{' '}{uiT("· Còn phải đóng:")}{' '}{formatCurrency(invoiceAmounts.remaining)}
                 </span>
               ) : (
                 formatCurrency(courseDetails.hocPhi)
@@ -119,9 +116,9 @@ export default function CourseDetails() {
       </Card>
 
       <Card className="sp-stack">
-        <SectionHeader title="Nội dung chương trình" description={courseDetails.mucTieu} />
+        <SectionHeader title={uiT("Nội dung chương trình")} description={courseDetails.mucTieu} />
         <div className="sp-course-units">
-          {!courseDetails.chuongTrinh.length && <p>Nội dung chương trình sẽ được trung tâm cập nhật. Xem tài liệu của lớp để chuẩn bị bài học.</p>}
+          {!courseDetails.chuongTrinh.length && <p>{uiT("Nội dung chương trình sẽ được trung tâm cập nhật. Xem tài liệu của lớp để chuẩn bị bài học.")}</p>}
           {courseDetails.chuongTrinh.map((unit) => {
             const status = UNIT_STATUSES[unit.trangThai] ?? UNIT_STATUSES.sapToi;
             const Icon = status.bieuTuong;
@@ -132,22 +129,16 @@ export default function CourseDetails() {
                 </span>
                 <strong>{unit.donVi}</strong>
                 <p>{unit.ten}</p>
-                <Chip tone={status.mau}>{status.nhan}</Chip>
+                <Chip tone={status.mau}>{uiT(status.nhan)}</Chip>
               </div>
             );
           })}
         </div>
       </Card>
       <div className="sp-study-quicklinks">
-        <Btn to={`/student/lichhoc?khoa=${courseDetails.ma}`} variant="soft" icon={CalendarDays}>
-          Xem lịch học
-        </Btn>
-        <Btn to={`/student/tailieu?khoa=${courseDetails.ma}`} variant="soft" icon={BookOpen}>
-          Tài liệu khóa học
-        </Btn>
-        <Btn to="/student/ketqua" variant="ghost" icon={Users}>
-          Điểm danh & kết quả
-        </Btn>
+        <Btn to={`/student/lichhoc?khoa=${courseDetails.ma}`} variant="soft" icon={CalendarDays}>{uiT("Xem lịch học")}</Btn>
+        <Btn to={`/student/tailieu?khoa=${courseDetails.ma}`} variant="soft" icon={BookOpen}>{uiT("Tài liệu khóa học")}</Btn>
+        <Btn to="/student/ketqua" variant="ghost" icon={Users}>{uiT("Điểm danh & kết quả")}</Btn>
       </div>
     </div>
   );

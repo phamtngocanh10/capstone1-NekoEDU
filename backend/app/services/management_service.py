@@ -214,7 +214,7 @@ def create_class(payload, actor):
         WHERE (u.full_name=:name OR sp.id=TRY_CONVERT(bigint,:name)) AND sp.position='LECTURER' AND sp.status='ACTIVE' AND u.status='ACTIVE' AND u.deleted_at IS NULL""", {"name":payload["teacher"]}, "Vui lòng chọn giảng viên đang hoạt động")
     _staff(lecturer["id"], "LECTURER")
     room = one("SELECT * FROM rooms WHERE code=:room AND status='AVAILABLE'", {"room":payload["room"]}, "Vui lòng chọn phòng đang hoạt động")
-    if room["capacity"] < payload["cap"]:
+    if room["capacity"] is not None and room["capacity"] < payload["cap"]:
         raise ConflictError("Sĩ số tối đa vượt sức chứa phòng")
     start_time,end_time = _slot(payload["slot"])
     day_numbers = sorted({DAYS.index(label)+1 for label in payload["days"]})
@@ -284,9 +284,43 @@ def deactivate_class(class_id,actor):
     from app.services.session_service import cancel_session
     for session in rows("SELECT id FROM class_sessions WHERE class_id=:id AND status='SCHEDULED'",{"id":class_id}):
         cancel_session(session["id"],"Hủy lớp chưa ghi danh",actor=actor,ip_address=None,commit=False)
+    db.session.execute(text("""UPDATE f SET status='CANCELLED' FROM foreign_session_segments f
+        JOIN class_sessions s ON s.id=f.session_id WHERE s.class_id=:id AND f.status='PLANNED'"""), {"id":class_id})
+    db.session.execute(text("""DELETE r FROM foreign_teaching_rules r
+        JOIN foreign_teaching_plans p ON p.id=r.plan_id WHERE r.class_id=:id AND p.status='DRAFT'"""), {"id":class_id})
+    db.session.execute(text("""UPDATE class_assistant_assignments SET revoked_at=SYSDATETIMEOFFSET()
+        WHERE class_id=:id AND revoked_at IS NULL"""), {"id":class_id})
     db.session.execute(text("UPDATE classes SET status='CANCELLED' WHERE id=:id"), {"id":class_id})
     audit(actor,"classes",class_id,{"status":"CANCELLED"})
     return {"id":class_id,"status":"CANCELLED"}
+
+
+@atomic
+def delete_class(class_id, actor):
+    current = _class_row(class_id)
+    if current["status"] != "CANCELLED":
+        raise ConflictError("Chỉ có thể xóa lớp đã hủy.")
+
+    params = {"id": class_id}
+    if scalar("SELECT COUNT(*) FROM class_enrollments WITH (HOLDLOCK) WHERE class_id=:id", params):
+        raise ConflictError("Không thể xóa lớp đã có lịch sử ghi danh.")
+    # Only cancelled schedule placeholders may cascade with the class. Attendance
+    # also cascades from sessions, so guard it explicitly along with work logs.
+    if scalar("""SELECT COUNT(*) FROM class_sessions s WITH (UPDLOCK,HOLDLOCK)
+        WHERE s.class_id=:id AND (s.status<>'CANCELLED'
+            OR EXISTS(SELECT 1 FROM attendances a WITH (HOLDLOCK) WHERE a.session_id=s.id)
+            OR EXISTS(SELECT 1 FROM staff_work_logs w WITH (HOLDLOCK) WHERE w.session_id=s.id))""", params):
+        raise ConflictError("Không thể xóa lớp còn buổi học hoặc có lịch sử điểm danh, bảng công.")
+
+    # Retain rules from approved plans and any other linked business records.
+    # Their foreign keys reject the deletion and atomic rolls back draft cleanup.
+    db.session.execute(text("""DELETE r FROM foreign_teaching_rules r
+        JOIN foreign_teaching_plans p WITH (UPDLOCK,HOLDLOCK) ON p.id=r.plan_id
+        WHERE r.class_id=:id AND p.status='DRAFT'"""), params)
+    db.session.execute(text("DELETE FROM classes WHERE id=:id"), params)
+    audit(actor, "classes", class_id,
+          {"class_code": current["class_code"], "name": current["name"], "status": current["status"]},
+          AuditAction.DELETE)
 
 
 @atomic
@@ -298,7 +332,7 @@ def update_class(class_id,payload,actor):
         AND sp.status='ACTIVE' AND u.status='ACTIVE' AND u.deleted_at IS NULL""",{"name":payload["teacher"]},"Không tìm thấy giảng viên đang hoạt động")
     room=one("SELECT * FROM rooms WHERE code=:room AND status='AVAILABLE'",{"room":payload["room"]},"Không tìm thấy phòng đang hoạt động")
     count=scalar("SELECT COUNT(*) FROM class_enrollments WHERE class_id=:id AND status='ACTIVE'",{"id":class_id})
-    if payload["cap"]<count or payload["cap"]>room["capacity"]:
+    if payload["cap"]<count or (room["capacity"] is not None and payload["cap"]>room["capacity"]):
         raise ConflictError("Sĩ số tối đa phải đủ cho học viên hiện tại và không vượt sức chứa phòng")
     if course["id"]!=current["course_id"] and scalar("SELECT COUNT(*) FROM class_enrollments WHERE class_id=:id",{"id":class_id}):
         raise ConflictError("Không thay đổi khóa học của lớp đã ghi danh")
@@ -798,9 +832,13 @@ def save_account(payload,actor,user_id=None):
 
 @atomic
 def account_state(user_id,state,actor,payload=None):
-    user=db.session.get(User,user_id)
+    return _set_account_state(db.session.get(User, user_id), state, actor, payload)
+
+
+def _set_account_state(user, state, actor, payload=None):
     if not user or user.deleted_at:
         raise NotFoundError("Không tìm thấy tài khoản")
+    user_id = user.id
     if user_id==actor.id:
         raise ForbiddenError("Không thể khóa hoặc xóa tài khoản của chính mình")
     if state=="INACTIVE":
@@ -822,18 +860,52 @@ def account_state(user_id,state,actor,payload=None):
     return {"id":str(user_id),"status":state,"emailSent":False,"message":"Đã lưu tài khoản. Chưa cấu hình dịch vụ gửi email." if payload and payload.get("mail") else "Đã lưu tài khoản"}
 
 
+@atomic
+def delete_lecturer(staff_id, actor):
+    params = {"id": staff_id}
+    staff = one("""SELECT sp.user_id, sp.staff_code, sp.position, sp.status
+        FROM staff_profiles sp WITH (UPDLOCK,HOLDLOCK)
+        JOIN users u WITH (UPDLOCK,HOLDLOCK) ON u.id=sp.user_id
+        WHERE sp.id=:id AND sp.position IN ('LECTURER','TEACHING_ASSISTANT')
+        AND u.deleted_at IS NULL""", params, "Không tìm thấy hồ sơ nhân sự")
+    if staff["status"] != "INACTIVE":
+        raise ConflictError("Cần ngừng giảng dạy trước khi xóa hồ sơ nhân viên.")
+
+    # Assignments to an assistant use SET NULL FKs. Refuse the deletion rather
+    # than losing those assignments from past classes or sessions.
+    if scalar("""SELECT CASE WHEN
+        EXISTS(SELECT 1 FROM classes WITH (HOLDLOCK) WHERE lecturer_id=:id OR assistant_id=:id)
+        OR EXISTS(SELECT 1 FROM class_sessions WITH (HOLDLOCK) WHERE lecturer_id=:id OR assistant_id=:id)
+        THEN 1 ELSE 0 END""", params):
+        raise ConflictError("Không thể xóa hồ sơ nhân viên còn liên kết với lớp hoặc buổi học.")
+
+    user = db.session.get(User, staff["user_id"])
+    if user.role.code != staff["position"]:
+        raise ConflictError("Tài khoản không khớp với hồ sơ nhân viên.")
+    # Use the same account removal and session revocation as the accounts page.
+    # A payroll or other FK still blocks the profile delete and rolls back both.
+    _set_account_state(user, "INACTIVE", actor)
+    try:
+        db.session.execute(text("DELETE FROM staff_profiles WHERE id=:id"), params)
+    except IntegrityError as exc:
+        raise ConflictError("Không thể xóa hồ sơ nhân viên còn liên kết với dữ liệu nghiệp vụ.") from exc
+    audit(actor, "staff_profiles", staff_id,
+          {"staff_code": staff["staff_code"], "position": staff["position"], "user_id": user.id},
+          AuditAction.DELETE)
+
+
 # These are authorization policy defaults already represented by the original UI,
 # not fabricated business records. Persisted rows override them without broadening role scopes.
 DEFAULT_PERMISSIONS={
     "MANAGER":[[2,2,2,2],[2,2,2,2],[2,2,2,2],[2,2,2,2],[2,0,2,0],[2,2,2,2],[2,2,2,2],[2,2,2,2],[2,2,2,2]],
     "LECTURER":[[2,0,0,0],[2,0,0,0],[2,0,0,0],[2,2,2,0],[2,2,2,0],[2,2,2,2],[2,2,2,2],[2,2,2,0],[0,0,0,0]],
-    "TEACHING_ASSISTANT":[[2,0,0,0],[2,0,0,0],[2,0,0,0],[2,2,2,0],[0,0,0,0],[0,0,0,0],[2,2,0,0],[2,0,0,0],[0,0,0,0]],
+    "TEACHING_ASSISTANT":[[2,0,0,0],[2,0,0,0],[2,0,0,0],[2,2,2,0],[1,1,1,0],[0,0,0,0],[2,2,0,0],[2,0,0,0],[0,0,0,0]],
     "STUDENT_PARENT":[[2,0,0,0],[2,0,0,0],[2,0,0,0],[2,0,0,0],[2,0,0,0],[0,0,0,0],[2,0,0,0],[2,0,0,0],[0,0,0,0]],
 }
 DEFAULT_PERMISSION_NOTES={
     "MANAGER":["Toàn trung tâm","Toàn trung tâm","Xếp lịch & phân công","Mọi lớp","Đặt thời gian · không sửa điểm của giảng viên","","","","Học phí, thu chi, tuyển sinh, giảng viên, phân quyền"],
-    "LECTURER":["Chỉ học viên trong lớp mình dạy","Chỉ lớp mình phụ trách","Xem lịch giảng dạy của mình","Lớp mình dạy","Trong thời gian Manager đặt · xác nhận để công bố","Quản lý trợ giảng hỗ trợ điểm danh và lớp học (không mở quyền nhập điểm)","Tài liệu của mình","","Học phí, thu chi, tuyển sinh, giảng viên, phân quyền"],
-    "TEACHING_ASSISTANT":["Chỉ lớp được phân công","Chỉ lớp được phân công","Xem lịch hỗ trợ của mình","Điểm danh hỗ trợ","Khóa cứng theo quy chuẩn hệ thống — Trợ giảng không có quyền chấm bài, nhập điểm hoặc tải file điểm","Chỉ giảng viên quản lý trợ giảng","Tải lên khi được giao","","Học phí, thu chi, tuyển sinh, giảng viên, phân quyền"],
+    "LECTURER":["Chỉ học viên trong lớp mình dạy","Chỉ lớp mình phụ trách","Xem lịch giảng dạy của mình","Lớp mình dạy","Trong thời gian Manager đặt · xác nhận để công bố","Cấp quyền nhập điểm có thời hạn và duyệt điểm trợ giảng","Tài liệu của mình","","Học phí, thu chi, tuyển sinh, giảng viên, phân quyền"],
+    "TEACHING_ASSISTANT":["Chỉ lớp được phân công","Chỉ lớp được phân công","Xem lịch hỗ trợ của mình","Điểm danh hỗ trợ","Chỉ lớp được phân công, trong thời gian giảng viên cấp quyền; điểm phải gửi duyệt","Chỉ giảng viên quản lý trợ giảng","Tải lên khi được giao","","Học phí, thu chi, tuyển sinh, giảng viên, phân quyền"],
     "STUDENT_PARENT":["Chỉ hồ sơ của mình / con","Lớp đang theo học","Lịch học của mình","Xem điểm danh của mình","Chỉ khi điểm đã công bố","","Tải về tài liệu lớp mình","Nhận xét dành cho mình","Học phí, thu chi, tuyển sinh, giảng viên, phân quyền"],
 }
 
@@ -845,9 +917,6 @@ def role_permissions(role_name,defaults=False):
     role=one("SELECT * FROM roles WHERE code=:code",{"code":code})
     result=[]
     for index,resource in enumerate(rows("SELECT * FROM permission_resources ORDER BY sort_order,id")):
-        if code=="TEACHING_ASSISTANT" and resource["code"]=="GRADES":
-            result.append({"resource":resource["code"],"perms":[0,0,0,0],"note":DEFAULT_PERMISSION_NOTES[code][index]})
-            continue
         persisted=rows("SELECT * FROM role_permissions WHERE role_id=:role AND resource_id=:resource",{"role":role["id"],"resource":resource["id"]}) if not defaults else []
         by_action={item["action_code"]:item for item in persisted}
         result.append({"resource":resource["code"],"perms":[{"DENY":0,"CONDITIONAL":1,"ALLOW":2}[by_action[action]["effect"]] if action in by_action else DEFAULT_PERMISSIONS[code][index][column] for column,action in enumerate(ACTIONS)],"note":next((item["note"] for item in persisted if item["note"]),DEFAULT_PERMISSION_NOTES[code][index])})
@@ -865,8 +934,8 @@ def save_permissions(role_name,payload,actor):
         raise ConflictError("Vai trò Manager phải giữ quyền quản trị để tránh khóa quản trị hệ thống")
     if code=="TEACHING_ASSISTANT":
         for resource,row in zip(resources,payload["rows"]):
-            if resource["code"]=="GRADES" and any(value!=0 for value in row["perms"]):
-                raise ConflictError("Trợ giảng không được cấp quyền chấm bài, nhập điểm hoặc tải file điểm theo phân quyền hệ thống")
+            if resource["code"]=="GRADES" and (any(value not in (0,1) for value in row["perms"][:3]) or row["perms"][3]!=0):
+                raise ConflictError("Trợ giảng chỉ được nhập điểm có điều kiện khi giảng viên cấp quyền; không được xóa hoặc công bố điểm")
     for resource,row in zip(resources,payload["rows"]):
         for action,value in zip(ACTIONS,row["perms"]):
             params={"role":role["id"],"resource":resource["id"],"action":action,"effect":{0:"DENY",1:"CONDITIONAL",2:"ALLOW"}[value],"condition":"EXISTING_SCOPE" if value==1 else None,"note":row["note"] or None,"actor":actor.id}

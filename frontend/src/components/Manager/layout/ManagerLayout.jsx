@@ -4,8 +4,12 @@ import Header from './Header'
 import Toast from '../../../common/Toast'
 import ChangePasswordModal from '../components/ThongTinCaNhan/ChangePasswordModal'
 import { ManagerProvider, useManager } from './ManagerContext'
+import { useLanguage as useUiLanguage } from "../../../i18n/LanguageContext";
+
 
 function Shell() {
+  const { t: uiT } = useUiLanguage()
+
   const { pwOpen, closePasswordModal, toast, clearToast } = useManager()
   return (
     <div className="app-shell">
@@ -17,7 +21,7 @@ function Shell() {
         </main>
       </div>
       {pwOpen && <ChangePasswordModal onClose={closePasswordModal} />}
-      {toast && <Toast message={toast} onDone={clearToast} />}
+      {toast && <Toast message={uiT(toast)} onDone={clearToast} />}
     </div>
   )
 }

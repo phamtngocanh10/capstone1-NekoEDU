@@ -10,6 +10,8 @@ import {
 import { Btn, CheckRow, DataTable, Dialog, Notice } from "../../../../common/ui";
 import { importGrades, confirmGradesImport } from '../../../../api/grades';
 import { xuatExcel } from '../../../Lecturer/components/lophoc/taidanhsach';
+import { useLanguage as useUiLanguage, Translation as UiTranslation } from "../../../../i18n/LanguageContext";
+
 
 const RESULT = {
   ok: { Icon: Check, className: "u-good u-strong" },
@@ -19,10 +21,12 @@ const RESULT = {
 
 function renderResult(row) {
   const { Icon, className } = RESULT[row.res] ?? RESULT.err;
-  return <span className={className}><Icon size={12} /> {row.res === "ok" ? "Hợp lệ" : row.msg}</span>;
+  return <UiTranslation>{uiT => (<span className={className}><Icon size={12} /> {row.res === "ok" ? uiT("Hợp lệ") : row.msg}</span>)}</UiTranslation>;
 }
 
 export default function UploadScoreModal({ onSubmit, onClose, classId, test }) {
+  const { t: uiT } = useUiLanguage()
+
   const [sheet, setSheet] = useState(0);
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
@@ -95,8 +99,8 @@ export default function UploadScoreModal({ onSubmit, onClose, classId, test }) {
 
   return (
     <Dialog
-      title="Tải file điểm lên"
-      subtitle="Nhập điểm hàng loạt cho nhiều lớp từ một file Excel"
+      title={uiT("Tải file điểm lên")}
+      subtitle={uiT("Nhập điểm hàng loạt cho nhiều lớp từ một file Excel")}
       size="xl"
       onClose={onClose}
     >
@@ -104,23 +108,19 @@ export default function UploadScoreModal({ onSubmit, onClose, classId, test }) {
         <span className="is-done">
           <b>
             <Check size={12} />
-          </b>
-          Chọn file
-        </span>
+          </b>{uiT("Chọn file")}</span>
         <i />
         <span className="is-now">
-          <b>2</b>Kiểm tra dữ liệu
-        </span>
+          <b>2</b>{uiT("Kiểm tra dữ liệu")}</span>
         <i />
         <span>
-          <b>3</b>Nhập vào hệ thống
-        </span>
+          <b>3</b>{uiT("Nhập vào hệ thống")}</span>
       </div>
 
       {errorMsg && (
         <div style={{ marginTop: 12 }}>
-          <Notice tone="red" title="Không thể xử lý tệp điểm">
-            <p role="alert" style={{ margin: 0 }}>{errorMsg}</p>
+          <Notice tone="red" title={uiT("Không thể xử lý tệp điểm")}>
+            <p role="alert" style={{ margin: 0 }}>{uiT(errorMsg)}</p>
           </Notice>
         </div>
       )}
@@ -130,12 +130,10 @@ export default function UploadScoreModal({ onSubmit, onClose, classId, test }) {
           <FileSpreadsheet size={16} />
         </span>
         <div className="u-grow">
-          <strong>{file?.name || 'Chọn tệp điểm .xlsx'}</strong>
-          <small>{busy ? 'Đang xử lý…' : file?.meta || 'Tối đa 5 MB'}</small>
+          <strong>{file?.name || uiT("Chọn tệp điểm .xlsx")}</strong>
+          <small>{busy ? uiT("Đang xử lý…") : file?.meta || uiT("Tối đa 5 MB")}</small>
         </div>
-        <label className="u-link" style={{ cursor: "pointer" }}>
-          Đổi file
-          <input
+        <label className="u-link" style={{ cursor: "pointer" }}>{uiT("Đổi file")}<input
             type="file"
             hidden
             accept=".xlsx"
@@ -158,26 +156,24 @@ export default function UploadScoreModal({ onSubmit, onClose, classId, test }) {
             </button>
           ))}
         </div>
-        <span className="u-faint" style={{ fontSize: 11 }}>
-          Tự nhận diện lớp theo tên sheet
-        </span>
+        <span className="u-faint" style={{ fontSize: 11 }}>{uiT("Tự nhận diện lớp theo tên sheet")}</span>
       </div>
 
       <div className="up-tiles">
         <div className="up-tile">
-          <small>Đọc được</small>
-          <b>{allRows.length} dòng</b>
+          <small>{uiT("Đọc được")}</small>
+          <b>{allRows.length}{' '}{uiT("dòng")}</b>
         </div>
         <div className="up-tile up-tile--green">
-          <small>Hợp lệ</small>
+          <small>{uiT("Hợp lệ")}</small>
           <b>{allRows.filter(row => row.res === 'ok').length}</b>
         </div>
         <div className="up-tile up-tile--amber">
-          <small>Cảnh báo</small>
+          <small>{uiT("Cảnh báo")}</small>
           <b>{allRows.filter(row => row.res === 'warn').length}</b>
         </div>
         <div className="up-tile up-tile--red">
-          <small>Lỗi</small>
+          <small>{uiT("Lỗi")}</small>
           <b>{allRows.filter(row => row.res === 'err').length}</b>
         </div>
       </div>
@@ -193,31 +189,21 @@ export default function UploadScoreModal({ onSubmit, onClose, classId, test }) {
       </div>
 
       <div className="u-row" style={{ gap: 40, marginTop: 14 }}>
-        <CheckRow checked={overwrite} onChange={setOverwrite}>
-          Ghi đè điểm đã nhập trước đó
-        </CheckRow>
-        <CheckRow checked={skip} onChange={setSkip}>
-          Bỏ qua dòng lỗi, chỉ nhập dòng hợp lệ
-        </CheckRow>
+        <CheckRow checked={overwrite} onChange={setOverwrite}>{uiT("Ghi đè điểm đã nhập trước đó")}</CheckRow>
+        <CheckRow checked={skip} onChange={setSkip}>{uiT("Bỏ qua dòng lỗi, chỉ nhập dòng hợp lệ")}</CheckRow>
       </div>
 
       <div className="u-modal__foot u-modal__foot--split">
         <button type="button" className="u-link" onClick={downloadErrors} disabled={!allRows.some(row => row.res === 'err')}>
-          <Download size={13} style={{ verticalAlign: -2 }} /> Tải file lỗi
-          (.xlsx)
-        </button>
+          <Download size={13} style={{ verticalAlign: -2 }} />{' '}{uiT("Tải file lỗi (.xlsx)")}</button>
         <div className="u-row">
-          <Btn variant="ghost" size="sq" onClick={onClose}>
-            Hủy
-          </Btn>
+          <Btn variant="ghost" size="sq" onClick={onClose}>{uiT("Hủy")}</Btn>
           <Btn
             size="sq"
             icon={CircleCheck}
             disabled={busy || !importable || (!skip && allRows.some(row => row.res === 'err'))}
             onClick={importScores}
-          >
-            Nhập {importable} dòng hợp lệ
-          </Btn>
+          >{uiT("Nhập")}{' '}{importable}{' '}{uiT("dòng hợp lệ")}</Btn>
         </div>
       </div>
     </Dialog>

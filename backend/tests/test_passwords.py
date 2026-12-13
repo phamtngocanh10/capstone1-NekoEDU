@@ -29,7 +29,9 @@ def test_user_changes_password_and_all_old_tokens_are_invalidated(
         },
     )
 
-    assert res.status_code == 204
+    assert res.status_code == 200
+    replacement = {"Authorization": f"Bearer {res.get_json()['access_token']}"}
+    assert client.get(ME_URL, headers=replacement).status_code == 200
     assert client.get(ME_URL, headers=old_token).status_code == 401
     assert client.post(
         LOGIN_URL, json={"username": "gv01", "password": DEFAULT_PASSWORD}

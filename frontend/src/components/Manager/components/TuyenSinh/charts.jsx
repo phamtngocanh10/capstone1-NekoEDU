@@ -1,22 +1,28 @@
+
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
 // Biểu đồ từ dữ liệu API; dữ liệu thiếu cần có lời giải thích thay vì khung rỗng.
 
 export function ChartEmpty({ message = 'Chưa có dữ liệu cho biểu đồ này.' }) {
-  return <div className="ts-chart-empty" role="status"><strong>Chưa đủ dữ liệu</strong><p>{message}</p></div>
+  const { t: uiT } = useUiLanguage()
+
+  return <div className="ts-chart-empty" role="status"><strong>{uiT("Chưa đủ dữ liệu")}</strong><p>{uiT(message)}</p></div>
 }
 
 // Thanh ngang. target: vạch mục tiêu (cùng đơn vị với value)
 export function HBars({ items, max = 100, target, unit = '%', emptyMessage }) {
+  const { t: uiT } = useUiLanguage()
+
   if (!items.length) return <ChartEmpty message={emptyMessage} />
   return (
     <div className="ts-hbars">
       {target != null && <i className="ts-target" style={{ left: `calc(124px + (100% - 192px) * ${target / max})` }} />}
       {items.map((item) => (
         <div key={item.label} className="ts-hbar">
-          <span>{item.label}</span>
+          <span>{uiT(item.label)}</span>
           <div className="u-progress u-progress--lg" style={{ '--bar': item.color }}>
             <span style={{ width: `${(item.value / max) * 100}%` }} />
           </div>
-          <b>{item.value}{unit}</b>
+          <b>{item.value}{unit && (unit.startsWith(' ') ? ` ${uiT(unit.trim())}` : uiT(unit))}</b>
         </div>
       ))}
     </div>
@@ -25,6 +31,8 @@ export function HBars({ items, max = 100, target, unit = '%', emptyMessage }) {
 
 // Cột đứng. height: tổng chiều cao biểu đồ (px)
 export function VBars({ items, max, height = 190, emptyMessage }) {
+  const { t: uiT } = useUiLanguage()
+
   if (!items.length) return <ChartEmpty message={emptyMessage} />
   const scale = Math.max(1, max ?? 0, ...items.map((item) => item.value))
   const wide = items.length > 14
@@ -34,7 +42,7 @@ export function VBars({ items, max, height = 190, emptyMessage }) {
         <div key={item.label} className="ts-vbar">
           <b>{item.value}</b>
           <i style={{ height: Math.round((item.value / scale) * (height - 56)), background: item.color }} />
-          <span>{item.label}</span>
+          <span>{uiT(item.label)}</span>
         </div>
       ))}
     </div>
@@ -44,6 +52,8 @@ export function VBars({ items, max, height = 190, emptyMessage }) {
 
 // Đường xu hướng. points: [{ label, value }]
 export function LineChart({ points, min, max, color = 'var(--danger)', unit = '', emptyMessage }) {
+  const { t: uiT } = useUiLanguage()
+
   if (!points.length) return <ChartEmpty message={emptyMessage} />
   const lower = Math.min(min ?? 0, ...points.map((point) => point.value))
   const upper = Math.max(lower + 1, max ?? 0, ...points.map((point) => point.value))
@@ -57,7 +67,7 @@ export function LineChart({ points, min, max, color = 'var(--danger)', unit = ''
   const linePoints = points.map((point, index) => `${getX(index)},${getY(point.value)}`).join(' ')
 
   return (
-    <svg className="ts-line" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Biểu đồ đường xu hướng">
+    <svg className="ts-line" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={uiT("Biểu đồ đường xu hướng")}>
       {[0, 0.5, 1].map((position) => (
         <line
           key={position}
@@ -73,7 +83,7 @@ export function LineChart({ points, min, max, color = 'var(--danger)', unit = ''
         <g key={point.label}>
           <circle cx={getX(index)} cy={getY(point.value)} r="4" fill="#fff" stroke={color} strokeWidth="2" />
           <text x={getX(index)} y={getY(point.value) - 10} textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--text)">{point.value}{unit}</text>
-          <text x={getX(index)} y={height - 8} textAnchor="middle" fontSize="10.5" fill="var(--text-faint)">{point.label}</text>
+          <text x={getX(index)} y={height - 8} textAnchor="middle" fontSize="10.5" fill="var(--text-faint)">{uiT(point.label)}</text>
         </g>
       ))}
     </svg>
@@ -82,6 +92,8 @@ export function LineChart({ points, min, max, color = 'var(--danger)', unit = ''
 
 // Biểu đồ vành khuyên. segments: [{ value, color }]
 export function Donut({ segments, size = 150, thickness = 20, center, emptyMessage }) {
+  const { t: uiT } = useUiLanguage()
+
   const radius = (size - thickness) / 2
   const circumference = 2 * Math.PI * radius
   const total = segments.reduce((sum, segment) => sum + segment.value, 0)
@@ -89,7 +101,7 @@ export function Donut({ segments, size = 150, thickness = 20, center, emptyMessa
   let offset = 0
   return (
     <div className="ts-donut" style={{ width: size, height: size }}>
-      <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Biểu đồ vành khuyên">
+      <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={uiT("Biểu đồ vành khuyên")}>
         <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="var(--divider)" strokeWidth={thickness} />
         {segments.map((segment, idx) => {
           const length = total > 0 ? (segment.value / total) * circumference : 0

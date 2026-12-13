@@ -22,6 +22,8 @@ import {
   exportCalendar,
 } from '../shared/tienIch';
 import '../../styles/hoc-tap.css';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 const WEEKDAY_LABELS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 const SESSION_STATUSES = {
@@ -31,6 +33,8 @@ const SESSION_STATUSES = {
 };
 
 function CalendarSyncModal({ sessions, courses, onClose }) {
+  const { t: uiT } = useUiLanguage()
+
   const { notify } = useStudentParent();
   const [error, setError] = useState('');
   const exportableSessions = sessions.filter((session) => session.trangThai !== 'daHuy');
@@ -47,49 +51,40 @@ function CalendarSyncModal({ sessions, courses, onClose }) {
 
   return (
     <Dialog
-      title="Đồng bộ Google Calendar"
-      subtitle="Thêm lịch học của tuần đang xem vào lịch cá nhân"
+      title={uiT("Đồng bộ Google Calendar")}
+      subtitle={uiT("Thêm lịch học của tuần đang xem vào lịch cá nhân")}
       onClose={onClose}
       size="sm"
     >
       <div className="sp-dialog-body sp-stack">
-        <p className="sp-note">
-          Xuất lịch thành tệp <strong>.ics</strong> để nhập vào ứng dụng lịch. Thao tác không thay đổi tài
-          khoản Google của bạn.
-        </p>
+        <p className="sp-note">{uiT("Xuất lịch thành tệp")}{' '}<strong>.ics</strong>{' '}{uiT("để nhập vào ứng dụng lịch. Thao tác không thay đổi tài khoản Google của bạn.")}</p>
         <ol className="sp-calendar-instructions">
-          <li>Tải tệp lịch của {exportableSessions.length} buổi học trong tuần đang xem.</li>
-          <li>
-            Mở Google Calendar trên máy tính, chọn <strong>Cài đặt → Nhập và xuất</strong>.
+          <li>{uiT("Tải tệp lịch của")}{' '}{exportableSessions.length}{' '}{uiT("buổi học trong tuần đang xem.")}</li>
+          <li>{uiT("Mở Google Calendar trên máy tính, chọn")}{' '}<strong>{uiT("Cài đặt → Nhập và xuất")}</strong>.
           </li>
-          <li>
-            Chọn tệp .ics vừa tải, chọn lịch nhận rồi nhấn <strong>Nhập</strong>.
+          <li>{uiT("Chọn tệp .ics vừa tải, chọn lịch nhận rồi nhấn")}{' '}<strong>{uiT("Nhập")}</strong>.
           </li>
         </ol>
         {!exportableSessions.length && (
-          <p className="sp-muted">
-            Tuần này chưa có buổi học để xuất lịch. Hãy chọn một tuần khác.
-          </p>
+          <p className="sp-muted">{uiT("Tuần này chưa có buổi học để xuất lịch. Hãy chọn một tuần khác.")}</p>
         )}
         {error && (
           <p className="sp-error" role="alert">
-            {error}
+            {uiT(error)}
           </p>
         )}
       </div>
       <div className="sp-dialog-actions">
-        <Btn variant="muted" onClick={onClose}>
-          Đóng
-        </Btn>
-        <Btn icon={Download} onClick={downloadSchedule} disabled={!exportableSessions.length}>
-          Tải lịch (.ics)
-        </Btn>
+        <Btn variant="muted" onClick={onClose}>{uiT("Đóng")}</Btn>
+        <Btn icon={Download} onClick={downloadSchedule} disabled={!exportableSessions.length}>{uiT("Tải lịch (.ics)")}</Btn>
       </div>
     </Dialog>
   );
 }
 
 export default function ClassSchedule() {
+  const { t: uiT } = useUiLanguage()
+
   const { data, student, enrolledCourses } = useStudentParent();
   const [searchParams] = useSearchParams();
   const [selectedWeek, setSelectedWeek] = useState(() => startOfWeek());
@@ -134,40 +129,35 @@ export default function ClassSchedule() {
         <div className="sp-week-navigation">
           <Btn
             variant="icon"
-            aria-label="Tuần trước"
+            aria-label={uiT("Tuần trước")}
             onClick={() => setSelectedWeek(addDays(selectedWeek, -7))}
           >
             <ChevronLeft size={18} />
           </Btn>
           <div>
-            <h2>
-              Tuần {formatDate(selectedWeek, { year: undefined })} – {formatDate(weekEndDate)}
+            <h2>{uiT("Tuần")}{' '}{formatDate(selectedWeek, { year: undefined })} – {formatDate(weekEndDate)}
             </h2>
-            <p className="sp-muted">Lịch học của {student.ten}</p>
+            <p className="sp-muted">{uiT("Lịch học của")}{' '}{student.ten}</p>
           </div>
           <Btn
             variant="icon"
-            aria-label="Tuần sau"
+            aria-label={uiT("Tuần sau")}
             onClick={() => setSelectedWeek(addDays(selectedWeek, 7))}
           >
             <ChevronRight size={18} />
           </Btn>
-          <Btn variant="soft" size="sm" onClick={() => setSelectedWeek(startOfWeek())}>
-            Tuần này
-          </Btn>
+          <Btn variant="soft" size="sm" onClick={() => setSelectedWeek(startOfWeek())}>{uiT("Tuần này")}</Btn>
         </div>
-        <Btn variant="soft" icon={CalendarPlus} onClick={() => setIsCalendarSyncOpen(true)}>
-          Đồng bộ Google Calendar
-        </Btn>
+        <Btn variant="soft" icon={CalendarPlus} onClick={() => setIsCalendarSyncOpen(true)}>{uiT("Đồng bộ Google Calendar")}</Btn>
       </div>
       <div className="sp-study-filter">
         <SelectField
-          label="Khóa học"
+          label={uiT("Khóa học")}
           value={validCourseId}
           onChange={(event) => setCourseId(event.target.value)}
           options={[
             { value: '', label: 'Tất cả khóa học' },
-            ...enrolledCourses.map((course) => ({ value: course.ma, label: course.ten })),
+            ...enrolledCourses.map((course) => ({ value: course.ma, label: course.ten, translate: false })),
           ]}
         />
       </div>
@@ -181,12 +171,12 @@ export default function ClassSchedule() {
             <section
               key={date}
               className={`sp-week-day ${date === today ? 'is-today' : ''}`}
-              aria-label={`${weekday}, ${formatDate(date)}`}
+              aria-label={`${uiT(weekday)}, ${formatDate(date)}`}
             >
               <header>
-                <strong>{weekday}</strong>
+                <strong>{uiT(weekday)}</strong>
                 <span>{formatDate(date, { year: undefined })}</span>
-                {date === today && <small>Hôm nay</small>}
+                {date === today && <small>{uiT("Hôm nay")}</small>}
               </header>
               <div className="sp-week-day__sessions">
                 {daySessions.map((session) => (
@@ -206,11 +196,11 @@ export default function ClassSchedule() {
                       {session.phong}
                     </small>
                     <small>{session.giangVien}</small>
-                    <em>{SESSION_STATUSES[session.trangThai]?.nhan ?? 'Buổi học'}</em>
+                    <em>{uiT(SESSION_STATUSES[session.trangThai]?.nhan ?? 'Buổi học')}</em>
                   </button>
                 ))}
                 {!daySessions.length && (
-                  <span className="sp-week-day__empty" aria-label="Không có lịch học">
+                  <span className="sp-week-day__empty" aria-label={uiT("Không có lịch học")}>
                     —
                   </span>
                 )}
@@ -221,28 +211,19 @@ export default function ClassSchedule() {
       </Card>
       <div className="sp-calendar-legend">
         <span>
-          <i />
-          Sắp học
-        </span>
+          <i />{uiT("Sắp học")}</span>
         <span>
-          <i className="is-complete" />
-          Đã học
-        </span>
+          <i className="is-complete" />{uiT("Đã học")}</span>
         <span>
-          <i className="is-cancelled" />
-          Đã hủy
-        </span>
+          <i className="is-cancelled" />{uiT("Đã hủy")}</span>
       </div>
       {!weekSessions.length && (
-        <p className="sp-note" role="status">
-          Không có buổi học trong tuần đang xem. Chọn <strong>Tuần này</strong> để quay về lịch hiện
-          tại.
-        </p>
+        <p className="sp-note" role="status">{uiT("Không có buổi học trong tuần đang xem. Chọn")}{' '}<strong>{uiT("Tuần này")}</strong>{' '}{uiT("để quay về lịch hiện tại.")}</p>
       )}
 
       <Card className="sp-stack">
         <SectionHeader
-          title="Buổi học sắp tới"
+          title={uiT("Buổi học sắp tới")}
         />
         {upcomingSessions.length ? (
           upcomingSessions.map((session) => (
@@ -262,7 +243,7 @@ export default function ClassSchedule() {
                 </small>
               </span>
               <time>
-                {session.ngay === today ? 'Hôm nay' : formatDate(session.ngay)}
+                {session.ngay === today ? uiT("Hôm nay") : formatDate(session.ngay)}
                 <small>
                   {session.batDau} – {session.ketThuc}
                 </small>
@@ -272,8 +253,8 @@ export default function ClassSchedule() {
           ))
         ) : (
           <EmptyState
-            title="Chưa có buổi học sắp tới"
-            description="Chưa có thêm buổi học cho lớp đã chọn."
+            title={uiT("Chưa có buổi học sắp tới")}
+            description={uiT("Chưa có thêm buổi học cho lớp đã chọn.")}
           />
         )}
       </Card>
@@ -287,14 +268,14 @@ export default function ClassSchedule() {
       )}
       {selectedSession && (
         <Dialog
-          title="Thông tin buổi học"
+          title={uiT("Thông tin buổi học")}
           subtitle={getCourseName(data, selectedSession.maKhoa)}
           onClose={() => setSelectedSession(null)}
           size="sm"
         >
           <div className="sp-dialog-body sp-stack">
             <Chip tone={SESSION_STATUSES[selectedSession.trangThai]?.mau}>
-              {SESSION_STATUSES[selectedSession.trangThai]?.nhan}
+              {uiT(SESSION_STATUSES[selectedSession.trangThai]?.nhan)}
             </Chip>
             <InfoGrid
               items={[
@@ -310,12 +291,8 @@ export default function ClassSchedule() {
             <p>{selectedSession.noiDung}</p>
           </div>
           <div className="sp-dialog-actions">
-            <Btn variant="muted" onClick={() => setSelectedSession(null)}>
-              Đóng
-            </Btn>
-            <Btn to={`/student/khoahoc/${selectedSession.maKhoa}`} icon={GraduationCap}>
-              Xem khóa học
-            </Btn>
+            <Btn variant="muted" onClick={() => setSelectedSession(null)}>{uiT("Đóng")}</Btn>
+            <Btn to={`/student/khoahoc/${selectedSession.maKhoa}`} icon={GraduationCap}>{uiT("Xem khóa học")}</Btn>
           </div>
         </Dialog>
       )}

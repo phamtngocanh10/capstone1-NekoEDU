@@ -1,6 +1,8 @@
 import { BookOpen, Calendar, CreditCard, Lock, Mail, MapPin, Phone, User } from 'lucide-react'
 import { FormModal } from '../../../../common/ui'
 import { CONTRACTS, RATES, ROLE_LABEL, SPECIALTIES } from './data'
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 const FIELDS = [
   { name: 'fullName', label: 'Họ và tên', icon: User, placeholder: 'Nguyễn Văn A', required: true },
@@ -19,18 +21,20 @@ const FIELDS = [
 
 // lecturer = undefined → Thêm giảng viên mới (Figma 12.1) ; có lecturer → Sửa thông tin (Figma 12.3)
 export default function LecturerFormModal({ lecturer, onSubmit, onClose }) {
+  const { t: uiT } = useUiLanguage()
+
   const editing = Boolean(lecturer)
   const initialValues = editing
     ? { fullName: lecturer.name, birth: lecturer.birth, gender: lecturer.gender, address: lecturer.address, phone: lecturer.phone, email: lecturer.email, role: lecturer.role, specialty: lecturer.specialty, contract: lecturer.contract, rate: lecturer.rate == null ? '' : String(lecturer.rate), joined: lecturer.joined }
     : { gender: 'Nam', role: 'lecturer', specialty: SPECIALTIES[0], contract: CONTRACTS[0], rate: '250000' }
   return (
     <FormModal
-      title={editing ? 'Sửa thông tin giảng viên' : 'Thêm giảng viên mới'}
-      subtitle={editing ? `Cập nhật hồ sơ ${lecturer.id} · ${lecturer.name}` : 'Tạo hồ sơ giảng viên / trợ giảng và cấp tài khoản đăng nhập'}
+      title={editing ? uiT("Sửa thông tin giảng viên") : uiT("Thêm giảng viên mới")}
+      subtitle={editing ? uiT("Cập nhật hồ sơ {0} · {1}", undefined, { "0": lecturer.id, "1": lecturer.name }) : uiT("Tạo hồ sơ giảng viên / trợ giảng và cấp tài khoản đăng nhập")}
       fields={FIELDS}
       initial={initialValues}
       cancelVariant="ghost"
-      submitLabel={editing ? 'Lưu thay đổi' : 'Lưu hồ sơ'}
+      submitLabel={editing ? uiT("Lưu thay đổi") : uiT("Lưu hồ sơ")}
       onSubmit={onSubmit}
       onClose={onClose}
     />

@@ -8,6 +8,8 @@ import PayrollDetail from './PayrollDetail'
 import FinancialAiPanel from './FinancialAiPanel'
 import { ROLE_LABEL, exportPayrollCsv, hoursText, minutesText, payrollStatus } from './payrollFormat'
 import './payroll.css'
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 const LEDGER_PAGE_SIZE = 15
 const formatMillions = (amount) => `${Number(amount || 0).toFixed(1)}tr`
@@ -18,6 +20,8 @@ function ledgerMonthToIso(value) {
 }
 
 export default function ThuChi() {
+  const { t: uiT } = useUiLanguage()
+
   const { notify } = useManager()
   const [ledger, setLedger] = useState([])
   const [totals, setTotals] = useState({ income: 0, expense: 0 })
@@ -178,11 +182,11 @@ export default function ThuChi() {
           <div className="u-row" style={{ gap: 10, alignItems: 'flex-start' }}>
             <ShieldAlert size={22} style={{ flexShrink: 0, marginTop: 1 }} />
             <div>
-              <strong style={{ display: 'block', fontSize: 14.5 }}>{computedAlert.title}</strong>
-              <span style={{ fontSize: 13 }}>{computedAlert.message}</span>
+              <strong style={{ display: 'block', fontSize: 14.5 }}>{uiT(computedAlert.title)}</strong>
+              <span style={{ fontSize: 13 }}>{uiT(computedAlert.message)}</span>
             </div>
           </div>
-          <Chip tone="red">Bội chi: {vnd(computedAlert.deficitVnd)} ({computedAlert.ratioPct}%)</Chip>
+          <Chip tone="red">{uiT("Bội chi:")}{' '}{vnd(computedAlert.deficitVnd)} ({computedAlert.ratioPct}%)</Chip>
         </div>
       )}
 
@@ -205,8 +209,8 @@ export default function ThuChi() {
           <div className="u-row" style={{ gap: 10, alignItems: 'flex-start' }}>
             <TriangleAlert size={20} style={{ flexShrink: 0, marginTop: 1 }} />
             <div>
-              <strong style={{ display: 'block', fontSize: 14 }}>{computedAlert.title}</strong>
-              <span style={{ fontSize: 13 }}>{computedAlert.message}</span>
+              <strong style={{ display: 'block', fontSize: 14 }}>{uiT(computedAlert.title)}</strong>
+              <span style={{ fontSize: 13 }}>{uiT(computedAlert.message)}</span>
             </div>
           </div>
           <Chip tone="amber">Chi/Thu: {computedAlert.ratioPct}%</Chip>
@@ -232,69 +236,68 @@ export default function ThuChi() {
           <span className="u-row" style={{ gap: 8 }}>
             <ShieldCheck size={16} />
             <span>
-              <strong>Giám sát Thu – Chi thực tế ({ledgerMonth}):</strong> {computedAlert.message}
+              <strong>{uiT("Giám sát Thu – Chi thực tế (")}{ledgerMonth}):</strong> {uiT(computedAlert.message)}
             </span>
           </span>
-          <Chip tone="green">An toàn · Chi/Thu {computedAlert.ratioPct}%</Chip>
+          <Chip tone="green">{uiT("An toàn · Chi/Thu")}{' '}{computedAlert.ratioPct}%</Chip>
         </div>
       )}
 
       <div className="u-grid u-grid--4">
-        <StatCard icon={Banknote} tone="green" accent="green" label={`Thu tháng ${ledgerMonth || '—'}`} value={formatMillions(totals.income)} deltaIcon={TrendingUp} />
-        <StatCard icon={TriangleAlert} tone="red" accent="red" label={`Chi tháng ${ledgerMonth || '—'}`} value={formatMillions(totals.expense)} delta={ledgerMonth ? `Chi/Thu ${computedAlert.ratioPct}%` : undefined} deltaTone={isOverBudget ? 'red' : isNearLimit ? 'amber' : 'green'} />
-        <StatCard icon={Users} tone="blue" accent="blue" label={`Lương ${provisional ? 'tạm tính ' : ''}GV/TA tháng ${month || '…'}`} value={payrollLoading ? '…' : knownPay ? formatMillions(payTotal / 1e6) : 'Chưa xác định'} />
-        <StatCard icon={Wallet} tone={isOverBudget ? 'red' : 'amber'} accent={isOverBudget ? 'red' : 'amber'} label={`Chênh lệch thu chi tháng ${ledgerMonth || '—'}`} value={formatMillions(totals.income - totals.expense)} delta={isOverBudget ? `Bội chi ${formatMillions(computedAlert.deficitVnd / 1e6)}` : undefined} deltaTone={isOverBudget ? 'red' : 'green'} />
+        <StatCard icon={Banknote} tone="green" accent="green" label={uiT("Thu tháng {0}", undefined, { "0": ledgerMonth || '—' })} value={formatMillions(totals.income)} deltaIcon={TrendingUp} />
+        <StatCard icon={TriangleAlert} tone="red" accent="red" label={uiT("Chi tháng {0}", undefined, { "0": ledgerMonth || '—' })} value={formatMillions(totals.expense)} delta={ledgerMonth ? `Chi/Thu ${computedAlert.ratioPct}%` : undefined} deltaTone={isOverBudget ? 'red' : isNearLimit ? 'amber' : 'green'} />
+        <StatCard icon={Users} tone="blue" accent="blue" label={uiT("Lương {0}GV/TA tháng {1}", undefined, { "0": provisional ? uiT('tạm tính ') : '', "1": month || '…' })} value={payrollLoading ? '…' : knownPay ? formatMillions(payTotal / 1e6) : uiT("Chưa xác định")} />
+        <StatCard icon={Wallet} tone={isOverBudget ? 'red' : 'amber'} accent={isOverBudget ? 'red' : 'amber'} label={uiT("Chênh lệch thu chi tháng {0}", undefined, { "0": ledgerMonth || '—' })} value={formatMillions(totals.income - totals.expense)} delta={isOverBudget ? uiT("Bội chi {0}", undefined, { "0": formatMillions(computedAlert.deficitVnd / 1e6) }) : undefined} deltaTone={isOverBudget ? 'red' : 'green'} />
       </div>
 
       <FinancialAiPanel />
 
       <Card>
-        <CardHead title="Bảng công & đối soát lương">
+        <CardHead title={uiT("Bảng công & đối soát lương")}>
           <div className="payroll-toolbar">
-            <label className="payroll-month">Tháng <input aria-label="Tháng đối soát lương" type="month" value={month} onChange={(event) => { if (/^\d{4}-\d{2}$/.test(event.target.value)) { setSelectedStaff(null); setMonth(event.target.value) } }} /></label>
-            <Btn size="sm" variant="soft" icon={Download} disabled={payrollLoading || !payroll.length} onClick={exportSummary}>Xuất bảng lương</Btn>
+            <label className="payroll-month">{uiT("Tháng")}{' '}<input aria-label={uiT("Tháng đối soát lương")} type="month" value={month} onChange={(event) => { if (/^\d{4}-\d{2}$/.test(event.target.value)) { setSelectedStaff(null); setMonth(event.target.value) } }} /></label>
+            <Btn size="sm" variant="soft" icon={Download} disabled={payrollLoading || !payroll.length} onClick={exportSummary}>{uiT("Xuất bảng lương")}</Btn>
           </div>
         </CardHead>
-        <p className="payroll-note">Chọn từng giáo viên hoặc trợ giảng để duyệt giờ thực tế, đối soát và thanh toán lương.</p>
-        {!payrollLoading && missingRates > 0 && <p className="payroll-feedback">{missingRates} nhân sự chưa có mức lương theo giờ. Tổng tạm tính chưa bao gồm các khoản lương chưa xác định.</p>}
-        {!payrollLoading && pendingPolicies > 0 && <p className="payroll-feedback">{pendingPolicies} giáo viên cần xác nhận chính sách lương cố định và lớp vượt trước khi duyệt lương.</p>}
-        {payrollError ? <div className="payroll-feedback" role="alert">{payrollError}<Btn size="sm" variant="soft" onClick={() => refreshPayroll()}>Thử lại</Btn></div> : (
+        <p className="payroll-note">{uiT("Chọn từng giáo viên hoặc trợ giảng để duyệt giờ thực tế, đối soát và thanh toán lương.")}</p>
+        {!payrollLoading && missingRates > 0 && <p className="payroll-feedback">{missingRates}{' '}{uiT("nhân sự chưa có mức lương theo giờ. Tổng tạm tính chưa bao gồm các khoản lương chưa xác định.")}</p>}
+        {!payrollLoading && pendingPolicies > 0 && <p className="payroll-feedback">{pendingPolicies}{' '}{uiT("giáo viên cần xác nhận chính sách lương cố định và lớp vượt trước khi duyệt lương.")}</p>}
+        {payrollError ? <div className="payroll-feedback" role="alert">{uiT(payrollError)}<Btn size="sm" variant="soft" onClick={() => refreshPayroll()}>{uiT("Thử lại")}</Btn></div> : (
           <div className="u-table-wrap" aria-busy={payrollLoading}>
             <table className="u-table payroll-table">
-              <thead><tr><th>Giáo viên / Trợ giảng</th><th>Giờ theo lịch</th><th>Giờ được duyệt</th><th>Lương / giờ</th><th>Thành tiền</th><th /></tr></thead>
+              <thead><tr><th>{uiT("Giáo viên / Trợ giảng")}</th><th>{uiT("Giờ theo lịch")}</th><th>{uiT("Giờ được duyệt")}</th><th>{uiT("Lương / giờ")}</th><th>{uiT("Thành tiền")}</th><th /></tr></thead>
               <tbody>
-                {payrollLoading ? <tr><td colSpan={6}>Đang tải bảng công…</td></tr> : payroll.map((staff) => (
+                {payrollLoading ? <tr><td colSpan={6}>{uiT("Đang tải bảng công…")}</td></tr> : payroll.map((staff) => (
                   <tr key={staff.id}>
-                    <td><div className="u-person"><Avatar name={staff.name} initial="last" size={28} tone="soft" /><div><strong>{staff.name}</strong><small>{ROLE_LABEL[staff.role]} · {payrollStatus(staff)}</small></div></div></td>
-                    <td>{hoursText(staff.plannedHours)}</td>
-                    <td>{staff.basis === 'SESSION' ? hoursText(staff.monthHours) : minutesText(staff.approvedMinutes)}</td>
-                    <td>{staff.basis === 'SESSION' ? 'Theo buổi' : staff.payModel === 'BASE_PLUS_EXTRA' ? <><strong>{staff.baseSalary == null ? 'Chưa cấu hình' : `${vnd(staff.baseSalary)}/tháng`}</strong><small className="payroll-cell-note">Lớp vượt: {staff.extraRate == null ? 'Chưa cấu hình' : `${vnd(staff.extraRate)}/giờ`}</small></> : staff.rate == null ? 'Chưa cấu hình' : vnd(staff.rate)}</td>
+                    <td><div className="u-person"><Avatar name={staff.name} initial="last" size={28} tone="soft" /><div><strong>{staff.name}</strong><small>{uiT(ROLE_LABEL[staff.role])} · {uiT(payrollStatus(staff))}</small></div></div></td>
+                    <td>{uiT(hoursText(staff.plannedHours))}</td>
+                    <td>{staff.basis === 'SESSION' ? uiT(hoursText(staff.monthHours)) : uiT(minutesText(staff.approvedMinutes))}</td>
+                    <td>{staff.basis === 'SESSION' ? uiT("Theo buổi") : staff.payModel === 'BASE_PLUS_EXTRA' ? <><strong>{staff.baseSalary == null ? uiT("Chưa cấu hình") : uiT("{0}/tháng", undefined, { "0": vnd(staff.baseSalary) })}</strong><small className="payroll-cell-note">{uiT("Lớp vượt:")}{' '}{staff.extraRate == null ? uiT("Chưa cấu hình") : uiT("{0}/giờ", undefined, { "0": vnd(staff.extraRate) })}</small></> : staff.rate == null ? uiT("Chưa cấu hình") : vnd(staff.rate)}</td>
                     <td>
                       <strong>{staff.pay == null ? '—' : vnd(staff.pay)}</strong>
                       {Number(staff.bonus || 0) > 0 && (
-                        <small className="payroll-cell-note">
-                          Gồm thưởng +{vnd(staff.bonus)}{staff.adjustmentReason ? ` (${staff.adjustmentReason})` : ''}
+                        <small className="payroll-cell-note">{uiT("Gồm thưởng +")}{vnd(staff.bonus)}{staff.adjustmentReason ? ` (${staff.adjustmentReason})` : ''}
                         </small>
                       )}
                       {Number(staff.deduction || 0) > 0 && (
-                        <small className="payroll-cell-note">Khấu trừ −{vnd(staff.deduction)}</small>
+                        <small className="payroll-cell-note">{uiT("Khấu trừ −")}{vnd(staff.deduction)}</small>
                       )}
                     </td>
-                    <td><Btn size="sm" variant="soft" onClick={() => setSelectedStaff(staff)}>Đối soát</Btn></td>
+                    <td><Btn size="sm" variant="soft" onClick={() => setSelectedStaff(staff)}>{uiT("Đối soát")}</Btn></td>
                   </tr>
                 ))}
-                {!payrollLoading && !payroll.length && <tr><td colSpan={6}>Chưa có nhân sự trong tháng này.</td></tr>}
+                {!payrollLoading && !payroll.length && <tr><td colSpan={6}>{uiT("Chưa có nhân sự trong tháng này.")}</td></tr>}
               </tbody>
             </table>
           </div>
         )}
-        <div className="tc-total"><span>Tổng lương {provisional ? 'tạm tính ' : ''}tháng {month || '…'}</span><b>{payrollLoading ? '…' : knownPay ? vnd(payTotal) : 'Chưa xác định'}</b></div>
+        <div className="tc-total"><span>{uiT("Tổng lương")}{' '}{provisional ? uiT("tạm tính") : ''}{uiT("tháng")}{' '}{month || '…'}</span><b>{payrollLoading ? '…' : knownPay ? vnd(payTotal) : uiT("Chưa xác định")}</b></div>
       </Card>
 
       <Card>
-        <CardHead title={`Sổ thu chi gần đây (${ledger.length})`}><Btn size="sm" icon={Plus} onClick={() => { ledgerRequest.current = crypto.randomUUID(); setAdding(true) }}>Thêm</Btn></CardHead>
+        <CardHead title={uiT("Sổ thu chi gần đây ({0})", undefined, { "0": ledger.length })}><Btn size="sm" icon={Plus} onClick={() => { ledgerRequest.current = crypto.randomUUID(); setAdding(true) }}>{uiT("Thêm")}</Btn></CardHead>
         {pagedLedger.map((entry) => <div key={entry.id} className="tc-entry"><time>{entry.date}</time><strong>{entry.title}</strong><b className={entry.amount > 0 ? 'u-good' : 'u-bad'}>{entry.amount > 0 ? '+' : '−'}{vnd(Math.abs(entry.amount))}</b></div>)}
-        {!ledger.length && <p className="u-faint" style={{ margin: '8px 0 0' }}>Chưa có giao dịch nào được ghi nhận.</p>}
+        {!ledger.length && <p className="u-faint" style={{ margin: '8px 0 0' }}>{uiT("Chưa có giao dịch nào được ghi nhận.")}</p>}
         {ledger.length > 0 && <Pager text={ledgerPagerText} pages={ledgerTotalPages} page={safeLedgerPage} onPage={setLedgerPage} />}
       </Card>
 
@@ -302,7 +305,7 @@ export default function ThuChi() {
         await refreshPayroll(); if (paid) await refreshLedger()
       }} />}
 
-      {adding && <FormModal title="Thêm khoản thu / chi" subtitle="Ghi nhận khoản thu hoặc chi vào sổ quỹ trung tâm"
+      {adding && <FormModal title={uiT("Thêm khoản thu / chi")} subtitle={uiT("Ghi nhận khoản thu hoặc chi vào sổ quỹ trung tâm")}
         fields={(values) => [
           { name: 'type', label: 'Loại khoản', type: 'radio', options: [{ value: 'income', label: 'Khoản thu' }, { value: 'expense', label: 'Khoản chi' }], cols: 2, resets: ['category'] },
           { name: 'date', label: 'Ngày', type: 'date' },
@@ -312,7 +315,7 @@ export default function ThuChi() {
           { name: 'proof', label: 'Chứng từ đính kèm', type: 'file', placeholder: 'Chọn hóa đơn / biên lai', hint: 'PDF, JPG, PNG' },
         ]}
         initial={{ type: 'expense', date: todayText(), category: String(categories.find((category) => category.txn_type === 'EXPENSE')?.id ?? '') }}
-        submitLabel="Lưu khoản" submitIcon={CircleCheck} cancelVariant="ghost" onSubmit={addEntry} onClose={() => setAdding(false)} />}
+        submitLabel={uiT("Lưu khoản")} submitIcon={CircleCheck} cancelVariant="ghost" onSubmit={addEntry} onClose={() => setAdding(false)} />}
     </div>
   )
 }

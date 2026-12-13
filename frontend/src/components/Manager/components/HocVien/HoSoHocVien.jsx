@@ -6,12 +6,16 @@ import { getManagedStudent } from '../../../../api/students'
 import { getStudentAiEvaluation } from '../../../../api/ai'
 import { apiError } from '../KhoaHoc/data'
 import StudentAiEvaluationCard from './StudentAiEvaluationCard'
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 export default function HoSoHocVien() {
+  const { t: uiT } = useUiLanguage()
+
   const { studentId } = useParams()
   const { state } = useLocation()
   const navigate = useNavigate()
-  usePageHeader('Hồ sơ học viên', 'Thông tin cá nhân, liên hệ, tiến độ học tập và đánh giá duy trì')
+  usePageHeader(uiT("Hồ sơ học viên"), uiT("Thông tin cá nhân, liên hệ, tiến độ học tập và đánh giá duy trì"))
   const { notify } = useManager()
   const [student, setStudent] = useState(null)
   const [aiState, setAiState] = useState({ loading: true, data: null, error: '' })
@@ -60,21 +64,21 @@ export default function HoSoHocVien() {
 
   return (
     <div className="u-page">
-      <BackLink to={backTo}>{state?.backLabel ?? 'Học viên'}</BackLink>
+      <BackLink to={backTo}>{state?.backLabel ?? uiT("Học viên")}</BackLink>
 
       <Card className="hv-profile">
         <Avatar name={student.name} size={56} tone="soft" />
         <div className="u-grow">
-          <h2>{student.name}</h2>
-          <p>Mã HV: {student.id} · Lớp {student.className}</p>
-          <Chip tone={student.status === 'studying' ? 'green' : 'gray'}>{student.status === 'studying' ? 'Đang học' : 'Ngừng học'}</Chip>
+          <h2 translate="no">{student.name}</h2>
+          <p>{uiT("Mã HV:")}{' '}{student.id}{' '}{uiT("· Lớp")}{' '}{student.className}</p>
+          <Chip tone={student.status === 'studying' ? 'green' : 'gray'}>{student.status === 'studying' ? uiT("Đang học") : uiT("Ngừng học")}</Chip>
         </div>
-        <Btn variant="soft" onClick={() => navigate('/hocphi/lich-su', { state: { student: student } })}>Xem lịch sử thanh toán</Btn>
+        <Btn variant="soft" onClick={() => navigate('/hocphi/lich-su', { state: { student: student } })}>{uiT("Xem lịch sử thanh toán")}</Btn>
       </Card>
 
       <div className="u-grid u-grid--2">
         <Card>
-          <CardHead title="Thông tin cá nhân" />
+          <CardHead title={uiT("Thông tin cá nhân")} />
           <InfoGrid items={[
             { label: 'Họ và tên', value: student.name }, { label: 'Ngày sinh', value: student.birth || '—' },
             { label: 'Giới tính', value: student.gender }, { label: 'Ngày nhập học', value: student.joined },
@@ -82,7 +86,7 @@ export default function HoSoHocVien() {
           ]} />
         </Card>
         <Card>
-          <CardHead title="Phụ huynh & liên hệ" />
+          <CardHead title={uiT("Phụ huynh & liên hệ")} />
           <InfoGrid cols={1} items={[
             { label: 'Phụ huynh', value: student.parent || '—' }, { label: 'SĐT phụ huynh', value: student.parentPhone || '—' }, { label: 'Email', value: student.email || '—' },
           ]} />
@@ -90,10 +94,10 @@ export default function HoSoHocVien() {
       </div>
 
       <div className="u-grid u-grid--3">
-        <MiniStat label="Chuyên cần" value={student.attendanceRate} lg />
-        <MiniStat label="Điểm gần nhất (Giữa kỳ)" value={student.latestScore} lg />
-        <MiniStat label="Học phí kỳ này" value={student.invoiceState === 'issued' ? `${student.balance.toLocaleString('vi-VN')}đ` : 'Chưa phát hành'} lg>
-          <Chip tone={student.tuition === 'paid' ? 'green' : 'red'}>{student.tuition === 'paid' ? 'Đã đóng' : student.tuition === 'overdue' ? 'Quá hạn' : 'Chưa thanh toán'}</Chip>
+        <MiniStat label={uiT("Chuyên cần")} value={student.attendanceRate} lg />
+        <MiniStat label={uiT("Điểm gần nhất (Giữa kỳ)")} value={student.latestScore} lg />
+        <MiniStat label={uiT("Học phí kỳ này")} value={student.invoiceState === 'issued' ? uiT("{0}đ", undefined, { "0": student.balance.toLocaleString('vi-VN') }) : uiT("Chưa phát hành")} lg>
+          <Chip tone={student.tuition === 'paid' ? 'green' : 'red'}>{student.tuition === 'paid' ? uiT("Đã đóng") : student.tuition === 'overdue' ? uiT("Quá hạn") : uiT("Chưa thanh toán")}</Chip>
         </MiniStat>
       </div>
 
@@ -105,24 +109,24 @@ export default function HoSoHocVien() {
       />
 
       <Card>
-        <CardHead title="Lịch sử điểm danh gần đây">
+        <CardHead title={uiT("Lịch sử điểm danh gần đây")}>
           <div className="att-legend">
-            <span><i className="u-dot u-dot--green" />Có mặt</span>
-            <span><i className="u-dot u-dot--red" />Vắng / Đi trễ</span>
+            <span><i className="u-dot u-dot--green" />{uiT("Có mặt")}</span>
+            <span><i className="u-dot u-dot--red" />{uiT("Vắng / Đi trễ")}</span>
           </div>
         </CardHead>
         <div className="att-grid">
           {student.attendance.map(([date, label, late], idx) => (
-            <div key={`${date}-${idx}`} className={late ? 'att-tile is-late' : 'att-tile'}><b>{date}</b><span>{label}</span></div>
+            <div key={`${date}-${idx}`} className={late ? 'att-tile is-late' : 'att-tile'}><b>{date}</b><span>{uiT(label)}</span></div>
           ))}
         </div>
-        <p className="u-faint" style={{ marginTop: 18, fontSize: 11.5 }}>{student.attendance.length} buổi gần nhất · Lớp {student.className}</p>
+        <p className="u-faint" style={{ marginTop: 18, fontSize: 11.5 }}>{student.attendance.length}{' '}{uiT("buổi gần nhất · Lớp")}{' '}{student.className}</p>
       </Card>
 
       <Card>
         <CardHead
-          title="Nhận xét của giảng viên"
-          sub="Ghi nhận quá trình học tập, thái độ trên lớp và tiến bộ của học viên"
+          title={uiT("Nhận xét của giảng viên")}
+          sub={uiT("Ghi nhận quá trình học tập, thái độ trên lớp và tiến bộ của học viên")}
         />
         {Array.isArray(student.comments) && student.comments.length > 0 ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -138,8 +142,7 @@ export default function HoSoHocVien() {
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
                   <strong>{item.author}</strong>
-                  <span className="u-faint" style={{ fontSize: 12 }}>
-                    Lớp {item.className} · {item.date}
+                  <span className="u-faint" style={{ fontSize: 12 }}>{uiT("Lớp")}{' '}{item.className} · {item.date}
                   </span>
                 </div>
                 <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{item.content}</p>
@@ -147,7 +150,7 @@ export default function HoSoHocVien() {
             ))}
           </div>
         ) : (
-          <p className="u-faint" style={{ margin: 0 }}>Chưa có nhận xét nào từ giảng viên cho học viên này.</p>
+          <p className="u-faint" style={{ margin: 0 }}>{uiT("Chưa có nhận xét nào từ giảng viên cho học viên này.")}</p>
         )}
       </Card>
     </div>

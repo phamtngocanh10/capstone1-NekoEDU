@@ -5,8 +5,12 @@ import { norm } from '../../../../common/format.js';
 import { useManager } from '../../../Manager/layout/ManagerContext.jsx';
 import { assistantData } from '../../data/duLieuTroGiang';
 import { formatDateTime, LoadingState, EmptyState, useAsyncData } from '../shared/DungChung';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 function NotificationContent({ notification }) {
+  const { t: uiT } = useUiLanguage()
+
   return (
     <article className={`ta-notification-item ${!notification.read ? 'is-unread' : ''}`}>
       <span className="ta-notification-item__icon">
@@ -14,10 +18,10 @@ function NotificationContent({ notification }) {
       </span>
       <div>
         <div className="ta-notification-item__heading">
-          <h2>{notification.title}</h2>
-          {!notification.read && <Chip tone="blue">Chưa đọc</Chip>}
+          <h2 translate="no">{notification.title}</h2>
+          {!notification.read && <Chip tone="blue">{uiT("Chưa đọc")}</Chip>}
         </div>
-        <p>{notification.text}</p>
+        <p translate="no">{notification.text}</p>
         <time dateTime={notification.time}>{formatDateTime(notification.time)}</time>
       </div>
     </article>
@@ -39,6 +43,8 @@ function NoNotifications({ query, filter }) {
 }
 
 export default function Notifications() {
+  const { t: uiT } = useUiLanguage()
+
   const notificationResource = useAsyncData(assistantData.getNotifications);
   const [filter, setFilter] = useState('tatCa');
   const [query, setQuery] = useState('');
@@ -83,14 +89,14 @@ export default function Notifications() {
           disabled={updating || !unreadCount}
           onClick={markAllNotificationsRead}
         >
-          {updating ? 'Đang cập nhật…' : 'Đánh dấu tất cả đã đọc'}
+          {updating ? uiT("Đang cập nhật…") : uiT("Đánh dấu tất cả đã đọc")}
         </Btn>
       </div>
 
-      <SearchBox value={query} onChange={setQuery} placeholder="Tìm thông báo..." />
+      <SearchBox value={query} onChange={setQuery} placeholder={uiT("Tìm thông báo...")} />
       {updateError && (
         <p className="ta-error" role="alert">
-          {updateError}
+          {uiT(updateError)}
         </p>
       )}
 

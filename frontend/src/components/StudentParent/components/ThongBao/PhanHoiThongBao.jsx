@@ -6,8 +6,12 @@ import { useStudentParent } from '../../layout/NguCanhHocVien';
 import { SectionHeader, EmptyState } from '../shared/DungChung';
 import { formatDateTime } from '../shared/tienIch';
 import '../../styles/hoc-phi-thong-bao.css';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 export default function NotificationReply() {
+  const { t: uiT } = useUiLanguage()
+
   const { maThongBao: notificationId } = useParams();
   const {
     data,
@@ -27,12 +31,10 @@ export default function NotificationReply() {
   if (!notification)
     return (
       <EmptyState
-        title="Không tìm thấy thông báo"
-        description="Chọn một thông báo của học viên hiện tại để gửi phản hồi."
+        title={uiT("Không tìm thấy thông báo")}
+        description={uiT("Chọn một thông báo của học viên hiện tại để gửi phản hồi.")}
       >
-        <Btn to="/student/thongbao" variant="soft">
-          Về danh sách thông báo
-        </Btn>
+        <Btn to="/student/thongbao" variant="soft">{uiT("Về danh sách thông báo")}</Btn>
       </EmptyState>
     );
   const replies = data.phanHoiThongBao.filter(
@@ -57,48 +59,44 @@ export default function NotificationReply() {
 
   return (
     <div className="sp-page sp-notification-reply" key={`${student.ma}:${notificationId}`}>
-      <BackLink to={`/student/thongbao/${notificationId}`}>Chi tiết thông báo</BackLink>
+      <BackLink to={`/student/thongbao/${notificationId}`}>{uiT("Chi tiết thông báo")}</BackLink>
       <Card className="sp-reply-card">
         <div className="sp-reply-about">
           <MessageSquare size={23} />
           <div>
-            <h2>Về thông báo: {notification.tieuDe}</h2>
+            <h2>{uiT("Về thông báo:")}{' '}<span translate="no">{notification.tieuDe}</span></h2>
             <p>
               {notification.nguoiGui} · NEKO EDU · {formatDateTime(notification.ngayGui)}
             </p>
-            {notification.quanTrong && <Chip tone="amber">Quan trọng</Chip>}
+            {notification.quanTrong && <Chip tone="amber">{uiT("Quan trọng")}</Chip>}
           </div>
         </div>
         <form onSubmit={submitReply} className="sp-stack">
           <TextAreaField
-            label="Nội dung phản hồi của bạn"
-            placeholder="Nhập câu hỏi hoặc phản hồi của bạn về thông báo này..."
+            label={uiT("Nội dung phản hồi của bạn")}
+            placeholder={uiT("Nhập câu hỏi hoặc phản hồi của bạn về thông báo này...")}
             value={content}
             onChange={(event) => setContent(event.target.value)}
             required
             maxLength={2000}
             rows={6}
           />
-          <span className="sp-reply-counter">{content.length}/2000 ký tự</span>
-          <p className="sp-note">
-            Phản hồi được gửi đến trung tâm và lưu trong lịch sử bên dưới.
-          </p>
+          <span className="sp-reply-counter">{content.length}{uiT("/2000 ký tự")}</span>
+          <p className="sp-note">{uiT("Phản hồi được gửi đến trung tâm và lưu trong lịch sử bên dưới.")}</p>
           {error && (
             <p className="sp-error" role="alert">
-              {error}
+              {uiT(error)}
             </p>
           )}
           <div>
-            <Btn type="submit" icon={Send} disabled={submitting || !content.trim()}>
-              Gửi phản hồi
-            </Btn>
+            <Btn type="submit" icon={Send} disabled={submitting || !content.trim()}>{uiT("Gửi phản hồi")}</Btn>
           </div>
         </form>
       </Card>
       <Card className="sp-reply-history">
         <SectionHeader
-          title="Phản hồi đã gửi"
-          description={`Lịch sử phản hồi của ${student.ten} cho thông báo này`}
+          title={uiT("Phản hồi đã gửi")}
+          description={uiT("Lịch sử phản hồi của {0} cho thông báo này", undefined, { "0": student.ten })}
         />
         {replies.length ? (
           <div>
@@ -107,18 +105,17 @@ export default function NotificationReply() {
                 <div className="sp-toolbar">
                   <strong>{student.ten}</strong>
                   <span>
-                    <CheckCheck size={14} /> Đã gửi đến trung tâm
-                  </span>
+                    <CheckCheck size={14} />{' '}{uiT("Đã gửi đến trung tâm")}</span>
                 </div>
-                <p>{replyItem.noiDung}</p>
+                <p translate="no">{replyItem.noiDung}</p>
                 <time dateTime={replyItem.ngayGui}>{formatDateTime(replyItem.ngayGui)}</time>
               </article>
             ))}
           </div>
         ) : (
           <EmptyState
-            title="Chưa có phản hồi"
-            description="Phản hồi đã gửi sẽ được hiển thị ở đây."
+            title={uiT("Chưa có phản hồi")}
+            description={uiT("Phản hồi đã gửi sẽ được hiển thị ở đây.")}
           />
         )}
       </Card>

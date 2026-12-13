@@ -6,13 +6,15 @@ import { TabKhoa, TabNam, TabNghiHoc, TabTaiDangKy, TabThang, TabTongQuan } from
 import OperationalForecast from './OperationalForecast'
 import AiGovernanceTab from './AiGovernanceTab'
 import LeadsTab from './LeadsTab'
+import { useLanguage } from '../../../../i18n/LanguageContext'
 
 // Tuyển sinh và dự báo vận hành (đường dẫn /tuyensinh/:tab).
 export default function TuyenSinh() {
+  const { t } = useLanguage()
   const { tab = '' } = useParams()
   const navigate = useNavigate()
   const current = TABS.find((t) => t.value === tab) ?? TABS[0]
-  usePageHeader(current.title, SUBTITLE)
+  usePageHeader(t(current.title), t(SUBTITLE))
   const go = (value) => navigate(value ? `/tuyensinh/${value}` : '/tuyensinh')
   // Nâng state tuyển sinh lên cha để chuyển tab con không gọi lặp API /admissions/forecast/overview
   const admissions = useAdmissions()

@@ -25,25 +25,28 @@ import {
   useAsyncData,
 } from '../shared/DungChung';
 import { formatWeekdays, getAttendancePath, getSessionTimes } from '../LichHoTro/hienThiLich';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 function AttendanceButton({ session }) {
+  const { t: uiT } = useUiLanguage()
+
   if (session.status === 'attended') {
     return (
-      <Chip tone="green" icon={CheckCheck}>
-        Đã điểm danh
-      </Chip>
+      <Chip tone="green" icon={CheckCheck}>{uiT("Đã điểm danh")}</Chip>
     );
   }
-  if (!hasPermission(session, 'attendance')) return <Chip>Chỉ xem</Chip>;
+  if (!hasPermission(session, 'attendance')) return <Chip>{uiT("Chỉ xem")}</Chip>;
 
   return (
-    <Btn to={getAttendancePath(session)} size="sm" variant="soft">
-      Điểm danh <ArrowRight size={12} />
+    <Btn to={getAttendancePath(session)} size="sm" variant="soft">{uiT("Điểm danh")}{' '}<ArrowRight size={12} />
     </Btn>
   );
 }
 
 function SupportSession({ session }) {
+  const { t: uiT } = useUiLanguage()
+
   const sessionTimes = getSessionTimes(session);
 
   return (
@@ -54,16 +57,15 @@ function SupportSession({ session }) {
       </div>
       <div className="ta-session-details">
         <Link to={`/assistant/lophoc/${session.classId}`}>{session.name}</Link>
-        <p>Hỗ trợ {session.teacher || 'giảng viên phụ trách'}</p>
+        <p>{uiT("Hỗ trợ")}{' '}{session.teacher || uiT("giảng viên phụ trách")}</p>
         <div className="ta-meta">
           <span>
             <MapPin size={12} />
-            {session.room || 'Chưa xếp phòng'}
+            {session.room || uiT("Chưa xếp phòng")}
           </span>
           <span>
             <Users size={12} />
-            {session.students ?? 0} học viên
-          </span>
+            {session.students ?? 0}{' '}{uiT("học viên")}</span>
         </div>
       </div>
       <AttendanceButton session={session} />
@@ -72,11 +74,11 @@ function SupportSession({ session }) {
 }
 
 function TodaySupportSchedule({ scheduleResource, sessions }) {
+  const { t: uiT } = useUiLanguage()
+
   if (scheduleResource.loading) {
     return (
-      <div className="ta-inline-status" role="status">
-        Đang tải lịch hỗ trợ…
-      </div>
+      <div className="ta-inline-status" role="status">{uiT("Đang tải lịch hỗ trợ…")}</div>
     );
   }
   if (scheduleResource.error) {
@@ -86,12 +88,10 @@ function TodaySupportSchedule({ scheduleResource, sessions }) {
     return (
       <EmptyState
         icon={CalendarDays}
-        title="Hôm nay bạn không có lịch hỗ trợ"
-        description="Bạn có thể xem các buổi học được phân công trong lịch tuần."
+        title={uiT("Hôm nay bạn không có lịch hỗ trợ")}
+        description={uiT("Bạn có thể xem các buổi học được phân công trong lịch tuần.")}
       >
-        <Btn to="/assistant/lichhotro" variant="soft" icon={CalendarDays}>
-          Xem lịch hỗ trợ
-        </Btn>
+        <Btn to="/assistant/lichhotro" variant="soft" icon={CalendarDays}>{uiT("Xem lịch hỗ trợ")}</Btn>
       </EmptyState>
     );
   }
@@ -106,6 +106,8 @@ function TodaySupportSchedule({ scheduleResource, sessions }) {
 }
 
 function AccessPermissions({ gradeGrantCount }) {
+  const { t: uiT } = useUiLanguage()
+
   const grants = [
     { content: 'Xem lịch hỗ trợ và lớp được phân công' },
     { content: 'Xem danh sách học viên theo phân công' },
@@ -118,7 +120,7 @@ function AccessPermissions({ gradeGrantCount }) {
 
   return (
     <Card>
-      <CardHead title="Quyền truy cập của bạn">
+      <CardHead title={uiT("Quyền truy cập của bạn")}>
         <span className="ta-section-icon">
           <ShieldCheck size={17} />
         </span>
@@ -136,9 +138,11 @@ function AccessPermissions({ gradeGrantCount }) {
 }
 
 function AssignedClassList({ classList }) {
+  const { t: uiT } = useUiLanguage()
+
   return (
     <Card>
-      <CardHead title="Lớp được phân công" action="Xem tất cả" to="/assistant/lophoc" />
+      <CardHead title={uiT("Lớp được phân công")} action={uiT("Xem tất cả")} to="/assistant/lophoc" />
       {classList.length ? (
         <div className="ta-assigned-list">
           {classList.slice(0, 4).map((classDetails) => (
@@ -149,7 +153,7 @@ function AssignedClassList({ classList }) {
               <span>
                 <strong>{classDetails.name}</strong>
                 <small>
-                  {classDetails.teacher || 'Chưa có giảng viên'}
+                  {classDetails.teacher || uiT("Chưa có giảng viên")}
                   {classDetails.days?.length ? ` · ${formatWeekdays(classDetails.days)}` : ''}
                 </small>
               </span>
@@ -158,15 +162,15 @@ function AssignedClassList({ classList }) {
           ))}
         </div>
       ) : (
-        <p className="ta-muted-note">
-          Bạn chưa được phân công lớp. Trung tâm sẽ cập nhật lịch hỗ trợ tại đây.
-        </p>
+        <p className="ta-muted-note">{uiT("Bạn chưa được phân công lớp. Trung tâm sẽ cập nhật lịch hỗ trợ tại đây.")}</p>
       )}
     </Card>
   );
 }
 
 export default function Dashboard() {
+  const { t: uiT } = useUiLanguage()
+
   const { data, loading, loadError, reloadData } = useAssistant();
   const today = todayISO();
   const weekStart = startOfWeek(today);
@@ -207,21 +211,21 @@ export default function Dashboard() {
       <div className="ta-overview-stats">
         <StatCard
           icon={BookOpen}
-          label="Lớp hỗ trợ hôm nay"
-          value={`${todayClassCount} lớp`}
+          label={uiT("Lớp hỗ trợ hôm nay")}
+          value={uiT("{0} lớp", undefined, { "0": todayClassCount })}
           accent="brand"
           tone="brand"
         />
         <StatCard
           icon={Users}
-          label="Học viên trong các lớp"
+          label={uiT("Học viên trong các lớp")}
           value={studentCount}
           accent="blue"
           tone="blue"
         />
         <StatCard
           icon={ClipboardCheck}
-          label="Điểm danh tuần này"
+          label={uiT("Điểm danh tuần này")}
           value={`${attendedSessionCount}/${pastSessions.length}`}
           accent="green"
           tone="green"
@@ -229,7 +233,7 @@ export default function Dashboard() {
             attendanceRate !== null ? (
               <Chip tone="green">{attendanceRate}%</Chip>
             ) : (
-              <Chip>Chưa có buổi học</Chip>
+              <Chip>{uiT("Chưa có buổi học")}</Chip>
             )
           }
         />
@@ -237,9 +241,9 @@ export default function Dashboard() {
       <div className="ta-overview-columns">
         <Card className="ta-today-card">
           <CardHead
-            title="Lịch hỗ trợ hôm nay"
-            sub={`${todayClassCount} lớp · ${formatDate(today)}`}
-            action="Xem cả tuần"
+            title={uiT("Lịch hỗ trợ hôm nay")}
+            sub={uiT("{0} lớp · {1}", undefined, { "0": todayClassCount, "1": formatDate(today) })}
+            action={uiT("Xem cả tuần")}
             to="/assistant/lichhotro"
           />
           <TodaySupportSchedule scheduleResource={scheduleResource} sessions={todaySessions} />

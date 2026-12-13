@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { KeyRound, LogOut, User } from 'lucide-react';
 import useClickOutside from '../../../common/useClickOutside.js';
 import { initialOf, shortName, useManager } from '../../Manager/layout/ManagerContext.jsx';
+import { useLanguage as useUiLanguage } from "../../../i18n/LanguageContext";
+
 
 function AccountAvatar({ account }) {
   return (
@@ -21,6 +23,8 @@ function AccountAvatar({ account }) {
 }
 
 export default function AccountMenu() {
+  const { t: uiT } = useUiLanguage()
+
   const navigate = useNavigate();
   const { user: account, openPasswordModal } = useManager();
   const [isOpen, setIsOpen] = useState(false);
@@ -52,8 +56,8 @@ export default function AccountMenu() {
       >
         <AccountAvatar account={account} />
         <div>
-          <strong>{shortName(account.name)}</strong>
-          <small>Trợ giảng</small>
+          <strong translate="no">{shortName(account.name)}</strong>
+          <small>{uiT("Trợ giảng")}</small>
         </div>
       </button>
       {isOpen && (
@@ -61,20 +65,17 @@ export default function AccountMenu() {
           <div className="avatar-card">
             <AccountAvatar account={account} />
             <div>
-              <strong>{account.name}</strong>
-              <small>{account.email}</small>
+              <strong translate="no">{account.name}</strong>
+              <small translate="no">{account.email}</small>
             </div>
           </div>
           <button role="menuitem" className="menu-item" onClick={openProfile}>
-            <User size={15} /> Thông tin cá nhân
-          </button>
+            <User size={15} />{' '}{uiT("Thông tin cá nhân")}</button>
           <button role="menuitem" className="menu-item" onClick={showPasswordForm}>
-            <KeyRound size={15} /> Đổi mật khẩu
-          </button>
+            <KeyRound size={15} />{' '}{uiT("Đổi mật khẩu")}</button>
           <hr />
           <button role="menuitem" className="menu-item menu-item--danger" onClick={logout}>
-            <LogOut size={15} /> Đăng xuất
-          </button>
+            <LogOut size={15} />{' '}{uiT("Đăng xuất")}</button>
         </div>
       )}
     </div>

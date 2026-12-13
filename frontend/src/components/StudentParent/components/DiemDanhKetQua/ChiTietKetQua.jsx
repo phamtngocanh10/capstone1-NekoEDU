@@ -14,6 +14,8 @@ import { FileAttachment, SectionHeader, EmptyState } from '../shared/DungChung';
 import { formatDate, downloadPdfReport, getCourseName } from '../shared/tienIch';
 import { presentResult } from '../shared/ketQuaHienThi';
 import '../../styles/hoc-tap.css';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 function getScoreRatio(score, maxScore = 10) {
   const cap = Number(maxScore) > 0 ? Number(maxScore) : 10;
@@ -21,36 +23,34 @@ function getScoreRatio(score, maxScore = 10) {
 }
 
 function SkillsChart({ skills, maxScore = 10 }) {
+  const { t: uiT } = useUiLanguage()
+
   const cap = Number(maxScore) > 0 ? Number(maxScore) : 10;
   const ticks = cap === 9 ? [0, 3, 6, 9] : [0, 2.5, 5, 7.5, cap];
   return (
     <>
-      <SectionHeader title="Điểm theo kỹ năng">
+      <SectionHeader title={uiT("Điểm theo kỹ năng")}>
         <div className="sp-skill-legend">
           <span>
-            <i />
-            Bạn
-          </span>
+            <i />{uiT("Bạn")}</span>
           <span>
-            <i className="is-average" />
-            Trung bình lớp
-          </span>
+            <i className="is-average" />{uiT("Trung bình lớp")}</span>
         </div>
       </SectionHeader>
       <div className="sp-result-skills">
         {skills.map((skill) => (
           <div className="sp-result-skill" key={skill.ten}>
             <div>
-              <strong>{skill.ten}</strong>
+              <strong>{uiT(skill.ten)}</strong>
               <span>
                 <b>{Number(skill.diem).toFixed(1)}</b>
-                <small>TB lớp {Number(skill.trungBinhLop).toFixed(1)}</small>
+                <small>{uiT("TB lớp")}{' '}{Number(skill.trungBinhLop).toFixed(1)}</small>
               </span>
             </div>
             <div
               className="sp-result-skill__track"
               role="img"
-              aria-label={`${skill.ten}: ${skill.diem}/${cap}, trung bình lớp ${skill.trungBinhLop}/${cap}`}
+              aria-label={uiT("{0}: {1}/{2}, trung bình lớp {3}/{4}", undefined, { "0": uiT(skill.ten), "1": skill.diem, "2": cap, "3": skill.trungBinhLop, "4": cap })}
             >
               <span
                 className="sp-result-skill__average"
@@ -74,6 +74,8 @@ function SkillsChart({ skills, maxScore = 10 }) {
 }
 
 function ProgressChart({ results }) {
+  const { t: uiT } = useUiLanguage()
+
   const width = 320;
   const height = 180;
   const padding = 28;
@@ -99,7 +101,7 @@ function ProgressChart({ results }) {
       <svg
         viewBox={`0 0 ${width} ${height + 12}`}
         role="img"
-        aria-label={`Tiến bộ điểm tổng: ${results.map((result) => `${formatDate(result.ngay)}, ${result.diemTong}/${result.thangDiem}`).join('; ')}`}
+        aria-label={uiT("Tiến bộ điểm tổng: {0}", undefined, { "0": results.map((result) => `${formatDate(result.ngay)}, ${result.diemTong}/${result.thangDiem}`).join('; ') })}
       >
         {[0, 50, 100].map((tick) => {
           const y = getPointY(tick);
@@ -137,12 +139,14 @@ function ProgressChart({ results }) {
           </g>
         ))}
       </svg>
-      <figcaption>Tỉ lệ điểm tối đa (%) · Các bài kiểm tra đến ngày đang xem</figcaption>
+      <figcaption>{uiT("Tỉ lệ điểm tối đa (%) · Các bài kiểm tra đến ngày đang xem")}</figcaption>
     </figure>
   );
 }
 
 export default function ResultDetails() {
+  const { t: uiT } = useUiLanguage()
+
   const { maKetQua: resultId } = useParams();
   const { data, student } = useStudentParent();
   const [error, setError] = useState('');
@@ -154,14 +158,12 @@ export default function ResultDetails() {
   if (!result)
     return (
       <div className="sp-page">
-        <BackLink to="/student/ketqua">Điểm danh & Kết quả</BackLink>
+        <BackLink to="/student/ketqua">{uiT("Điểm danh & Kết quả")}</BackLink>
         <EmptyState
-          title="Không tìm thấy kết quả học tập"
-          description={`Bài kiểm tra này không thuộc học viên ${student.ten} đang được chọn.`}
+          title={uiT("Không tìm thấy kết quả học tập")}
+          description={uiT("Bài kiểm tra này không thuộc học viên {0} đang được chọn.", undefined, { "0": student.ten })}
         >
-          <Btn variant="soft" to="/student/ketqua">
-            Xem kết quả của học viên
-          </Btn>
+          <Btn variant="soft" to="/student/ketqua">{uiT("Xem kết quả của học viên")}</Btn>
         </EmptyState>
       </div>
     );
@@ -202,12 +204,10 @@ export default function ResultDetails() {
 
   return (
     <div className="sp-page sp-study-page">
-      <BackLink to="/student/ketqua">Điểm danh & Kết quả</BackLink>
+      <BackLink to="/student/ketqua">{uiT("Điểm danh & Kết quả")}</BackLink>
       <Card className="sp-result-hero">
         <div className="sp-stack">
-          <Chip tone="green" icon={CheckCircle2}>
-            Đã công bố
-          </Chip>
+          <Chip tone="green" icon={CheckCircle2}>{uiT("Đã công bố")}</Chip>
           <h2>{result.tieuDe}</h2>
           <p>
             {formatDate(result.ngay)} · {getCourseName(data, result.maKhoa)}
@@ -218,49 +218,47 @@ export default function ResultDetails() {
           </span>
         </div>
         <div className="sp-result-total">
-          <span>Điểm đạt</span>
+          <span>{uiT("Điểm đạt")}</span>
           <strong>
             {Number(result.diemTong).toFixed(1)}
             <small>/ {result.thangDiem}</small>
           </strong>
         </div>
-        <Btn icon={Download} variant="soft" onClick={downloadResultReport}>
-          Tải phiếu điểm (PDF)
-        </Btn>
+        <Btn icon={Download} variant="soft" onClick={downloadResultReport}>{uiT("Tải phiếu điểm (PDF)")}</Btn>
       </Card>
       {error && (
         <p className="sp-error" role="alert">
-          {error}
+          {uiT(error)}
         </p>
       )}
 
       <div className="sp-result-detail-grid">
         <Card className="sp-stack">
           {result.kyNang.length > 0 && <SkillsChart skills={result.kyNang} maxScore={result.thangDiem} />}
-          <SectionHeader title="Nhận xét" />
+          <SectionHeader title={uiT("Nhận xét")} />
           <div className="sp-teacher-comment">
             <MessageSquareQuote size={23} />
-            <p>{result.nhanXet || 'Chưa có nhận xét chi tiết.'}</p>
+            <p>{result.nhanXet || uiT("Chưa có nhận xét chi tiết.")}</p>
             <small>
               {courseDetails?.giangVien} · {formatDate(result.ngay)}
             </small>
           </div>
           {attachment && (
             <div className="sp-stack">
-              <SectionHeader title="Tệp đính kèm (1)" />
+              <SectionHeader title={uiT("Tệp đính kèm (1)")} />
               <FileAttachment file={attachment} />
             </div>
           )}
         </Card>
         <aside className="sp-stack">
           <Card>
-            <SectionHeader title="Tiến bộ điểm tổng">
+            <SectionHeader title={uiT("Tiến bộ điểm tổng")}>
               <TrendingUp size={17} />
             </SectionHeader>
             <ProgressChart results={resultHistory} />
           </Card>
           {result.goiY.length > 0 && <Card className="sp-stack">
-            <SectionHeader title="Gợi ý luyện tập" />
+            <SectionHeader title={uiT("Gợi ý luyện tập")} />
             <ul className="sp-result-suggestions">
               {result.goiY.map((suggestion) => (
                 <li key={suggestion}>
@@ -269,9 +267,7 @@ export default function ResultDetails() {
                 </li>
               ))}
             </ul>
-            <Btn variant="soft" icon={BookOpen} to={`/student/tailieu?khoa=${result.maKhoa}`}>
-              Xem tài liệu gợi ý
-            </Btn>
+            <Btn variant="soft" icon={BookOpen} to={`/student/tailieu?khoa=${result.maKhoa}`}>{uiT("Xem tài liệu gợi ý")}</Btn>
           </Card>}
         </aside>
       </div>

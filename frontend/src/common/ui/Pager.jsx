@@ -1,3 +1,5 @@
+
+import { useLanguage as useUiLanguage } from "../../i18n/LanguageContext";
 // Chân bảng: "Hiển thị x / y ..." bên trái, phân trang gọn bên phải.
 function pageItems(pages, current) {
   if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1)
@@ -12,14 +14,16 @@ function pageItems(pages, current) {
 }
 
 export default function Pager({ text, pages = 0, page = 1, onPage }) {
+  const { t: uiT } = useUiLanguage()
+
   const safePages = Number.isFinite(pages) && pages > 0 ? Math.floor(pages) : 0
   const safePage = Math.min(Math.max(1, page), Math.max(1, safePages))
   return (
     <div className="u-foot">
-      <span>{text}</span>
+      <span>{uiT(text)}</span>
       {safePages > 1 && (
         <div className="u-pager">
-          <button type="button" disabled={safePage <= 1} onClick={() => onPage?.(Math.max(1, safePage - 1))} aria-label="Trang trước">‹</button>
+          <button type="button" disabled={safePage <= 1} onClick={() => onPage?.(Math.max(1, safePage - 1))} aria-label={uiT("Trang trước")}>‹</button>
           {pageItems(safePages, safePage).map((item) => (
             typeof item === 'number'
               ? <button key={item} type="button" className={item === safePage ? 'is-active' : ''} onClick={() => onPage?.(item)}>{item}</button>

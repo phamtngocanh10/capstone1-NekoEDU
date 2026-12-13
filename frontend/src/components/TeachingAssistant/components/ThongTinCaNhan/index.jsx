@@ -14,6 +14,8 @@ import Button from '../../../../common/Button.jsx';
 import Input from '../../../../common/Input.jsx';
 import { initialOf, useManager } from '../../../Manager/layout/ManagerContext.jsx';
 import { updateProfile, uploadAvatar, avatarSource } from '../../../../api/profile';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 function getProfileFields(account) {
   return {
@@ -34,6 +36,8 @@ function readAvatar(imageFile) {
 }
 
 export default function Profile() {
+  const { t: uiT } = useUiLanguage()
+
   const { user: account, updateUser, openPasswordModal, notify } = useManager();
   const [form, setForm] = useState(() => getProfileFields(account));
   const [readingImage, setReadingImage] = useState(false);
@@ -149,7 +153,7 @@ export default function Profile() {
             />
             <button
               type="button"
-              aria-label="Đổi ảnh đại diện"
+              aria-label={uiT("Đổi ảnh đại diện")}
               disabled={readingImage}
               onClick={() => imageInput.current?.click()}
             >
@@ -157,26 +161,25 @@ export default function Profile() {
             </button>
           </div>
           <strong>{account.name}</strong>
-          <span className="chip chip--info">Trợ giảng</span>
+          <span className="chip chip--info">{uiT("Trợ giảng")}</span>
           <ul>
             <li>
               <Mail size={14} />
               {account.email}
             </li>
             <li>
-              <CalendarDays size={14} />
-              Tham gia từ {account.joined}
+              <CalendarDays size={14} />{uiT("Tham gia từ")}{' '}{account.joined}
             </li>
           </ul>
         </section>
 
         <form className="card" onSubmit={saveProfile}>
           <div className="card__head">
-            <h3>Thông tin chung</h3>
+            <h3>{uiT("Thông tin chung")}</h3>
           </div>
           <div className="form-grid">
             <Input
-              label="Họ và tên"
+              label={uiT("Họ và tên")}
               icon={User}
               value={form.name}
               maxLength={100}
@@ -184,7 +187,7 @@ export default function Profile() {
               onChange={(event) => changeField('name', event.target.value)}
             />
             <Input
-              label="Số điện thoại"
+              label={uiT("Số điện thoại")}
               icon={Phone}
               value={form.phone}
               maxLength={20}
@@ -200,7 +203,7 @@ export default function Profile() {
               onChange={(event) => changeField('email', event.target.value)}
             />
             <Input
-              label="Vai trò"
+              label={uiT("Vai trò")}
               icon={ShieldCheck}
               value="Teaching Assistant"
               readOnly
@@ -208,7 +211,7 @@ export default function Profile() {
             />
             <div className="form-grid__full">
               <Input
-                label="Địa chỉ"
+                label={uiT("Địa chỉ")}
                 icon={MapPin}
                 value={form.address}
                 maxLength={255}
@@ -219,11 +222,11 @@ export default function Profile() {
           <div className="form-actions">
             {error && (
               <p className="form-error" role="alert">
-                {error}
+                {uiT(error)}
               </p>
             )}
             <Button type="submit" disabled={saving || readingImage || !hasChanges || !valid}>
-              {saving ? 'Đang lưu…' : 'Lưu thay đổi'}
+              {saving ? uiT("Đang lưu…") : uiT("Lưu thay đổi")}
             </Button>
           </div>
         </form>
@@ -231,7 +234,7 @@ export default function Profile() {
 
       <section className="card">
         <div className="card__head">
-          <h3>Bảo mật tài khoản</h3>
+          <h3>{uiT("Bảo mật tài khoản")}</h3>
         </div>
         <ul className="sec-list">
           <li>
@@ -239,23 +242,21 @@ export default function Profile() {
               <KeyRound size={16} />
             </span>
             <div>
-              <strong>Mật khẩu</strong>
-              <small>Đổi mật khẩu tài khoản của bạn</small>
+              <strong>{uiT("Mật khẩu")}</strong>
+              <small>{uiT("Đổi mật khẩu tài khoản của bạn")}</small>
             </div>
             <button type="button" className="pill-btn" onClick={openPasswordModal}>
-              <KeyRound size={13} />
-              Đổi mật khẩu
-            </button>
+              <KeyRound size={13} />{uiT("Đổi mật khẩu")}</button>
           </li>
           <li>
             <span className="sec__icon">
               <MonitorSmartphone size={16} />
             </span>
             <div>
-              <strong>Phiên đăng nhập</strong>
-              <small>Thông tin tài khoản được lưu tại trung tâm</small>
+              <strong>{uiT("Phiên đăng nhập")}</strong>
+              <small>{uiT("Thông tin tài khoản được lưu tại trung tâm")}</small>
             </div>
-            <span className="chip chip--info">Đã đăng nhập</span>
+            <span className="chip chip--info">{uiT("Đã đăng nhập")}</span>
           </li>
         </ul>
       </section>

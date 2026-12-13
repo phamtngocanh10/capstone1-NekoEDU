@@ -14,8 +14,12 @@ import Button from '../../../../common/Button'
 import Input from '../../../../common/Input'
 import { initialOf, useManager } from '../../layout/ManagerContext'
 import { avatarSource, updateProfile, uploadAvatar } from '../../../../api/profile'
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 export default function ThongTinCaNhan({ onSave }) {
+  const { t: uiT } = useUiLanguage()
+
   const { user, updateUser, openPasswordModal, notify } = useManager()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -90,54 +94,53 @@ export default function ThongTinCaNhan({ onSave }) {
           <div className="profile-card__avatar">
             <span>{avatar ? <img src={avatar} alt={user.name} width="100%" height="100%" style={{ objectFit: 'cover', borderRadius: 'inherit' }} /> : initialOf(user.name)}</span>
             <input type="file" ref={avatarInput} hidden accept="image/png,image/jpeg,image/webp" onChange={saveAvatar} />
-            <button type="button" aria-label="Đổi ảnh đại diện" disabled={loading} onClick={() => avatarInput.current?.click()}><Camera size={13} /></button>
+            <button type="button" aria-label={uiT("Đổi ảnh đại diện")} disabled={loading} onClick={() => avatarInput.current?.click()}><Camera size={13} /></button>
           </div>
           <strong>{user.name}</strong>
-          <span className="chip chip--info">{user.role}</span>
+          <span className="chip chip--info">{uiT(user.role)}</span>
           <ul>
             <li><Mail size={14} /> {user.email}</li>
-            <li><CalendarDays size={14} /> Tham gia từ {user.joined}</li>
+            <li><CalendarDays size={14} />{' '}{uiT("Tham gia từ")}{' '}{user.joined}</li>
           </ul>
         </section>
 
         <form className="card" onSubmit={handleSave}>
-          <div className="card__head"><h3>Thông tin chung</h3></div>
+          <div className="card__head"><h3>{uiT("Thông tin chung")}</h3></div>
           <div className="form-grid">
-            <Input label="Họ và tên" icon={User} value={form.name} onChange={(event) => updateField('name', event.target.value)} />
-            <Input label="Số điện thoại" icon={Phone} value={form.phone} onChange={(event) => updateField('phone', event.target.value)} />
+            <Input label={uiT("Họ và tên")} icon={User} value={form.name} onChange={(event) => updateField('name', event.target.value)} />
+            <Input label={uiT("Số điện thoại")} icon={Phone} value={form.phone} onChange={(event) => updateField('phone', event.target.value)} />
             <Input label="Email" icon={Mail} type="email" value={form.email} onChange={(event) => updateField('email', event.target.value)} />
-            <Input label="Vai trò" icon={ShieldCheck} value={user.role} readOnly disabled />
+            <Input label={uiT("Vai trò")} icon={ShieldCheck} value={uiT(user.role)} readOnly disabled />
             <div className="form-grid__full">
-              <Input label="Địa chỉ" icon={MapPin} value={form.address} onChange={(event) => updateField('address', event.target.value)} />
+              <Input label={uiT("Địa chỉ")} icon={MapPin} value={form.address} onChange={(event) => updateField('address', event.target.value)} />
             </div>
           </div>
           <div className="form-actions">
-            {error && <p className="form-error" role="alert">{error}</p>}
-            <Button type="submit" disabled={loading || !dirty || !valid}>{loading ? 'Đang lưu...' : 'Lưu thay đổi'}</Button>
+            {error && <p className="form-error" role="alert">{uiT(error)}</p>}
+            <Button type="submit" disabled={loading || !dirty || !valid}>{loading ? uiT("Đang lưu...") : uiT("Lưu thay đổi")}</Button>
           </div>
         </form>
       </div>
 
       <section className="card">
-        <div className="card__head"><h3>Bảo mật tài khoản</h3></div>
+        <div className="card__head"><h3>{uiT("Bảo mật tài khoản")}</h3></div>
         <ul className="sec-list">
           <li>
             <span className="sec__icon"><KeyRound size={16} /></span>
             <div>
-              <strong>Mật khẩu</strong>
-              <small>Nên đổi định kỳ 90 ngày để bảo vệ tài khoản</small>
+              <strong>{uiT("Mật khẩu")}</strong>
+              <small>{uiT("Nên đổi định kỳ 90 ngày để bảo vệ tài khoản")}</small>
             </div>
             <button type="button" className="pill-btn" onClick={openPasswordModal}>
-              <KeyRound size={13} /> Đổi mật khẩu
-            </button>
+              <KeyRound size={13} />{' '}{uiT("Đổi mật khẩu")}</button>
           </li>
           <li>
             <span className="sec__icon"><MonitorSmartphone size={16} /></span>
             <div>
-              <strong>Phiên đăng nhập hiện tại</strong>
-              <small>Chrome trên Windows · Đà Nẵng · Hoạt động bây giờ</small>
+              <strong>{uiT("Phiên đăng nhập hiện tại")}</strong>
+              <small>{uiT("Chrome trên Windows · Đà Nẵng · Hoạt động bây giờ")}</small>
             </div>
-            <span className="chip chip--success">Đang dùng</span>
+            <span className="chip chip--success">{uiT("Đang dùng")}</span>
           </li>
         </ul>
       </section>

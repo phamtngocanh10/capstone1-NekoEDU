@@ -3,8 +3,10 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import React from 'react'
+import { JSDOM } from 'jsdom'
+import React, { act } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { MemoryRouter } from 'react-router-dom'
 import { createServer } from 'vite'
 import { METRICS, buildOperationalForecast, operationalForecastCSV } from '../src/components/Manager/components/TuyenSinh/forecastData.js'
 
@@ -67,7 +69,7 @@ assert.equal(buildOperationalForecast(invalid).projected[0].revenue, null)
 const csv = operationalForecastCSV(payload, view)
 assert.ok(csv.startsWith('\uFEFF'))
 assert.ok(csv.includes('331315000') && csv.includes('418.8') && csv.includes('Dự phóng'))
-assert.ok(csv.includes('2026-09-30') && csv.includes('WAPE (%)'))
+assert.ok(csv.includes('2026-09-30') && csv.includes('Độ lệch trung bình') && csv.includes('Độ chính xác ước tính (%)'))
 assert.ok(!csv.includes(manifest.source_sha256) && !csv.includes(manifest.source_file))
 assert.ok(!csv.includes('USER_WORKBOOK') && !csv.includes('SHA-256'))
 const hostile = structuredClone(payload)
@@ -86,18 +88,18 @@ assert.throws(() => operationalForecastCSV(payload, { sourceMatches: false }))
 const server = await createServer({ root, server: { middlewareMode: true, ws: false }, appType: 'custom' })
 try {
   const components = await server.ssrLoadModule('/src/components/Manager/components/TuyenSinh/OperationalForecast.jsx')
-  const render = (component, props) => renderToStaticMarkup(React.createElement(component, props))
+  const h = React.createElement
+  const render = (component, props) => renderToStaticMarkup(h(MemoryRouter, null, h(component, props)))
   const html = render(components.OperationalForecastContent, { data: payload, onRefresh() {} })
-  assert.ok(html.includes('Dự báo vận hành') && html.includes('30/09/2026'))
+  assert.ok(html.includes('Cách đọc dự báo') && html.includes('30/09/2026'))
   for (const internal of [manifest.source_file, manifest.source_sha256, 'USER_WORKBOOK', 'Dữ liệu trung tâm cung cấp']) {
     assert.ok(!html.includes(internal), `Customer forecast leaked ${internal}`)
   }
-  assert.ok(html.includes('418,8') && html.includes('331.315.000'))
-  assert.ok(html.includes('Sai số WAPE') && html.includes('7,65%'))
+  assert.ok(html.includes('419 học viên') && html.includes('331.315.000'))
   assert.ok(html.includes('stroke-dasharray="7 5"') && html.includes('Ghi nhận') && html.includes('Dự phóng'))
-  assert.ok(html.includes('tuyển sinh mới') && html.includes('không phải độ tin cậy'))
+  assert.ok(html.includes('bao gồm cả học viên cũ lẫn học viên mới ghi danh'))
   const mismatch = render(components.OperationalForecastContent, { data: { ...payload, source: 'SEED' }, onRefresh() {} })
-  assert.ok(mismatch.includes('Chưa thể hiển thị dự báo') && mismatch.includes('kiểm tra lại'))
+  assert.ok(mismatch.includes('Chưa thể hiển thị dự báo') && mismatch.includes('Kiểm tra lại'))
   assert.ok(!mismatch.includes('<svg') && !mismatch.includes('331.315.000'))
   for (const metric of METRICS) {
     const chart = render(components.OperationalChart, { observed: zeroView.observed, projected: zeroView.projected, metric })
@@ -105,8 +107,52 @@ try {
     assert.ok(chart.includes('aria-labelledby') && chart.includes('<desc'))
   }
   const missing = render(components.OperationalChart, { observed: [], projected: [], metric: METRICS[0] })
-  assert.ok(missing.includes('Chưa đủ dữ liệu') && !missing.includes('<svg'))
-  console.log('PASS: source/cutoff guards remain enforced, customer SSR/CSV omit import filenames and hashes, actual13months, separate headcount, null/zero/negative handling, anchored future periods, held-out metrics, formula-safe CSV and accessible charts.')
+  assert.ok(missing.includes('Chưa đủ số liệu') && !missing.includes('<svg'))
+
+  const dom = new JSDOM('<main></main>', { url: 'http://localhost/tuyensinh/van-hanh' })
+  const { window } = dom
+  Object.assign(globalThis, { window, document: window.document, localStorage: window.localStorage, IS_REACT_ACT_ENVIRONMENT: true })
+  const { createRoot } = await import('react-dom/client')
+  const { LanguageProvider, useLanguage } = await server.ssrLoadModule('/src/i18n/LanguageContext.jsx')
+  const root = createRoot(document.querySelector('main'))
+  function ForecastReview({ data }) {
+    const { setLanguage } = useLanguage()
+    return h(React.Fragment, null,
+      h('button', { onClick: () => setLanguage('en') }, 'EN'),
+      h(components.OperationalForecastContent, { data, onRefresh() {} }))
+  }
+  function click(label) {
+    const button = Array.from(document.querySelectorAll('button')).find((item) => item.textContent.trim() === label)
+    assert.ok(button, `Missing button: ${label}`)
+    return act(() => button.click())
+  }
+  try {
+    const mount = (data) => act(() => root.render(h(MemoryRouter, null,
+      h(LanguageProvider, { initialLanguage: 'vi' }, h(ForecastReview, { data })))))
+    await mount(payload)
+    await click('Cách đọc dự báo')
+    const dialog = document.querySelector('[role="dialog"]')
+    assert.match(dialog.textContent, /Dự báo trước đây sát thực tế đến đâu\?/)
+    assert.match(dialog.textContent, /07\/2026–09\/2026/)
+    for (const value of ['10 học viên', '24,5 triệu đồng', '2,4 triệu đồng']) {
+      assert.ok(dialog.textContent.includes(value))
+    }
+    assert.doesNotMatch(dialog.textContent, /WAPE|MAE|±|%/)
+    await click('EN')
+    assert.match(dialog.textContent, /How close were past forecasts\?/)
+    assert.match(dialog.textContent, /24\.5 million VND/)
+    assert.match(dialog.textContent, /approving major expenses/)
+    assert.doesNotMatch(dialog.textContent, /[À-ỹ]/u)
+
+    const noComparison = structuredClone(payload)
+    noComparison.model.models.revenue.report.test.horizons['1'].mae = null
+    await mount(noComparison)
+    assert.match(dialog.textContent, /too little data to measure the difference/)
+  } finally {
+    await act(() => root.unmount())
+    window.close()
+  }
+  console.log('PASS: operational forecast source guards, CSV, chart and manager review in VI and EN.')
 } finally {
   await server.close()
 }

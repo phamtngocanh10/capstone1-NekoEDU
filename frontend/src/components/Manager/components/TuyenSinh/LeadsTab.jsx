@@ -42,6 +42,8 @@ import {
 } from '../../../../api/admissions'
 import { getCatalog, getClasses } from '../../../../api/courses'
 import { operationError } from '../../../../api/finance'
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 const SOURCES = [
   { value: 'REFERRAL', label: 'Phụ huynh / HV giới thiệu' },
@@ -243,6 +245,8 @@ function evaluateLeadPotential(lead, { channelRates, levelDemandRates, levels, c
 }
 
 export default function LeadsTab({ admissions = {} }) {
+  const { t: uiT } = useUiLanguage()
+
   const { notify } = useManager()
   const [items, setItems] = useState([])
   const [totalCount, setTotalCount] = useState(0)
@@ -384,7 +388,7 @@ export default function LeadsTab({ admissions = {} }) {
         <div>
           <strong>{r.child_full_name}</strong>
           <small className="u-faint" style={{ display: 'block' }}>
-            {r.lead_code} · {r.child_dob ? `${r.child_dob.split('-').reverse().join('/')}${r.ai.age != null ? ` (${r.ai.age} tuổi)` : ''}` : 'Chưa có ngày sinh'}
+            {r.lead_code} · {r.child_dob ? <>{r.child_dob.split('-').reverse().join('/')}{r.ai.age != null && uiT(' ({0} tuổi)', undefined, { 0: r.ai.age })}</> : uiT("Chưa có ngày sinh")}
           </small>
         </div>
       ),
@@ -396,7 +400,7 @@ export default function LeadsTab({ admissions = {} }) {
       render: (r) => (
         <div>
           <div>{r.guardian_name}</div>
-          <small className="u-faint" style={{ display: 'block' }}>{r.guardian_phone} · {sourceLabel(r.source)}</small>
+          <small className="u-faint" style={{ display: 'block' }}>{r.guardian_phone} · {uiT(sourceLabel(r.source))}</small>
         </div>
       ),
     },
@@ -406,11 +410,11 @@ export default function LeadsTab({ admissions = {} }) {
       width: '13%',
       render: (r) => (
         <div>
-          <div>{r.interested_level?.name || (r.ai.ageMatchedLevel ? `Gợi ý: ${r.ai.ageMatchedLevel.name}` : 'Chưa chọn')}</div>
+          <div>{r.interested_level?.name || (r.ai.ageMatchedLevel ? uiT('Gợi ý: {0}', undefined, { 0: r.ai.ageMatchedLevel.name }) : uiT('Chưa chọn'))}</div>
           {r.placement_score != null ? (
-            <small className="u-faint">Điểm đầu vào: <strong>{r.placement_score}/10</strong></small>
+            <small className="u-faint">{uiT("Điểm đầu vào:")}{' '}<strong>{r.placement_score}/10</strong></small>
           ) : (
-            <small className="u-faint">Chưa kiểm tra đầu vào</small>
+            <small className="u-faint">{uiT("Chưa kiểm tra đầu vào")}</small>
           )}
         </div>
       ),
@@ -422,8 +426,7 @@ export default function LeadsTab({ admissions = {} }) {
       render: (r) => (
         <div>
           <Chip tone={r.ai.tierTone}>{r.ai.tierLabel}</Chip>
-          <small className="u-faint" style={{ display: 'block', marginTop: 3 }}>
-            Kênh TB {fmtViPercent(r.ai.channelRate)}
+          <small className="u-faint" style={{ display: 'block', marginTop: 3 }}>{uiT("Kênh TB")}{' '}{fmtViPercent(r.ai.channelRate)}
           </small>
         </div>
       ),
@@ -445,7 +448,7 @@ export default function LeadsTab({ admissions = {} }) {
       width: '10%',
       render: (r) => {
         const meta = STATUS_META[r.status] || { label: r.status, tone: 'gray' }
-        return <Chip tone={meta.tone}>{meta.label}</Chip>
+        return <Chip tone={meta.tone}>{uiT(meta.label)}</Chip>
       },
     },
     {
@@ -455,14 +458,14 @@ export default function LeadsTab({ admissions = {} }) {
       render: (r) => (
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {r.status !== 'ENROLLED' && (
-            <Btn size="sm" variant="soft" icon={Pencil} onClick={() => setEditing(r)}>Cập nhật</Btn>
+            <Btn size="sm" variant="soft" icon={Pencil} onClick={() => setEditing(r)}>{uiT("Cập nhật")}</Btn>
           )}
           {r.status === 'TESTED' && !r.student_id && (
-            <Btn size="sm" icon={UserPlus} onClick={() => setConverting(r)}>Chuyển HV</Btn>
+            <Btn size="sm" icon={UserPlus} onClick={() => setConverting(r)}>{uiT("Chuyển HV")}</Btn>
           )}
           {r.status === 'ENROLLED' && (
             <span className="u-faint" style={{ fontSize: 11.5 }}>
-              {r.converted_at ? `Đã ghi danh ${r.converted_at.split('-').reverse().join('/')}` : 'Đã chuyển hồ sơ'}
+              {r.converted_at ? uiT("Đã ghi danh {0}", undefined, { "0": r.converted_at.split('-').reverse().join('/') }) : uiT("Đã chuyển hồ sơ")}
             </span>
           )}
         </div>
@@ -474,48 +477,46 @@ export default function LeadsTab({ admissions = {} }) {
     <div className="u-page">
       <Card>
         <CardHead
-          title="Ưu tiên tư vấn tuyển sinh hôm nay"
-          sub="Kết hợp dữ liệu chuyển đổi kênh tuyển sinh, độ tuổi học viên và chỗ trống thực tế tại các lớp để ưu tiên chốt ghi danh"
+          title={uiT("Ưu tiên tư vấn tuyển sinh hôm nay")}
+          sub={uiT("Kết hợp dữ liệu chuyển đổi kênh tuyển sinh, độ tuổi học viên và chỗ trống thực tế tại các lớp để ưu tiên chốt ghi danh")}
         >
           <Chip tone="blue">
-            <Sparkles size={12} style={{ marginRight: 4, verticalAlign: '-2px' }} />
-            Hỗ trợ gợi ý xếp lớp tự động
-          </Chip>
+            <Sparkles size={12} style={{ marginRight: 4, verticalAlign: '-2px' }} />{uiT("Hỗ trợ gợi ý xếp lớp tự động")}</Chip>
         </CardHead>
 
         <div className="u-grid u-grid--4">
           <MiniStat
-            label="Tổng hồ sơ khách tư vấn"
+            label={uiT("Tổng hồ sơ khách tư vấn")}
             value={totalCount}
-            delta={`${prioritySummary.openCount} hồ sơ đang theo dõi`}
+            delta={uiT("{0} hồ sơ đang theo dõi", undefined, { "0": prioritySummary.openCount })}
             accent="var(--primary)"
             lg
           />
           <MiniStat
-            label="Nhóm tiềm năng cao"
+            label={uiT("Nhóm tiềm năng cao")}
             value={prioritySummary.highCount}
-            delta={prioritySummary.bestChannel ? `Kênh mạnh nhất: ${prioritySummary.bestChannel.label} (${fmtViPercent(prioritySummary.bestChannel.value)})` : 'Từ 65% chuyển đổi trở lên'}
+            delta={prioritySummary.bestChannel ? uiT("Kênh mạnh nhất: {0} ({1})", undefined, { "0": prioritySummary.bestChannel.label, "1": fmtViPercent(prioritySummary.bestChannel.value) }) : uiT("Từ 65% chuyển đổi trở lên")}
             accent="var(--success-fill)"
             lg
           />
           <MiniStat
-            label="Sẵn sàng chốt ghi danh"
+            label={uiT("Sẵn sàng chốt ghi danh")}
             value={prioritySummary.readyCount}
-            delta="Đã có điểm kiểm tra đầu vào"
+            delta={uiT("Đã có điểm kiểm tra đầu vào")}
             accent="var(--warning-fill)"
             lg
           />
           <MiniStat
-            label="Chỗ trống sẵn sàng xếp lớp"
-            value={`${prioritySummary.totalSeats} chỗ`}
-            delta={`Trên ${prioritySummary.openClassCount} lớp đang mở / sắp khai giảng`}
+            label={uiT("Chỗ trống sẵn sàng xếp lớp")}
+            value={uiT("{0} chỗ", undefined, { "0": prioritySummary.totalSeats })}
+            delta={uiT("Trên {0} lớp đang mở / sắp khai giảng", undefined, { "0": prioritySummary.openClassCount })}
             accent="#1a6fc9"
             lg
           />
         </div>
 
         <ActionInsightBox
-          title="Gợi ý ưu tiên tư vấn hôm nay"
+          title={uiT("Gợi ý ưu tiên tư vấn hôm nay")}
           items={prioritySummary.insights}
           tone={prioritySummary.readyCount > 0 || prioritySummary.highCount > 0 ? 'amber' : 'teal'}
         />
@@ -523,17 +524,15 @@ export default function LeadsTab({ admissions = {} }) {
 
       <Card>
         <CardHead
-          title="Danh sách hồ sơ khách tư vấn"
-          sub="Tiếp nhận phụ huynh quan tâm, chấm điểm tiềm năng chuyển đổi, ghi nhận kiểm tra đầu vào và chuyển thành học viên chính thức"
+          title={uiT("Danh sách hồ sơ khách tư vấn")}
+          sub={uiT("Tiếp nhận phụ huynh quan tâm, chấm điểm tiềm năng chuyển đổi, ghi nhận kiểm tra đầu vào và chuyển thành học viên chính thức")}
         >
-          <Btn variant="soft" size="sm" icon={RefreshCw} onClick={() => loadLeads(query, statusFilter)} disabled={loading}>
-            Làm mới
-          </Btn>
-          <Btn size="sm" icon={Plus} onClick={() => setCreateOpen(true)}>Thêm khách tư vấn</Btn>
+          <Btn variant="soft" size="sm" icon={RefreshCw} onClick={() => loadLeads(query, statusFilter)} disabled={loading}>{uiT("Làm mới")}</Btn>
+          <Btn size="sm" icon={Plus} onClick={() => setCreateOpen(true)}>{uiT("Thêm khách tư vấn")}</Btn>
         </CardHead>
 
         <div className="u-toolbar" style={{ marginBottom: 14 }}>
-          <SearchBox value={query} onChange={setQuery} placeholder="Tìm mã hồ sơ, tên trẻ, phụ huynh, SĐT..." />
+          <SearchBox value={query} onChange={setQuery} placeholder={uiT("Tìm mã hồ sơ, tên trẻ, phụ huynh, SĐT...")} />
           <Pills items={FILTER_OPTIONS} value={statusFilter} onChange={setStatusFilter} />
         </div>
 
@@ -542,7 +541,7 @@ export default function LeadsTab({ admissions = {} }) {
           rows={enrichedItems}
           rowKey="id"
           chevron={false}
-          empty={loading ? 'Đang tải danh sách hồ sơ khách tư vấn...' : 'Chưa có hồ sơ khách tư vấn nào. Bấm "Thêm khách tư vấn" để tạo hồ sơ mới và xem gợi ý xếp lớp tự động.'}
+          empty={loading ? uiT("Đang tải danh sách hồ sơ khách tư vấn...") : uiT("Chưa có hồ sơ khách tư vấn nào. Bấm \"Thêm khách tư vấn\" để tạo hồ sơ mới và xem gợi ý xếp lớp tự động.")}
         />
       </Card>
 
@@ -588,6 +587,8 @@ export default function LeadsTab({ admissions = {} }) {
 }
 
 function CreateLeadModal({ levels, aiContext, onClose, onSaved }) {
+  const { t: uiT } = useUiLanguage()
+
   const [form, setForm] = useState({
     lead_code: suggestCode('TV', 6),
     child_full_name: '',
@@ -648,15 +649,15 @@ function CreateLeadModal({ levels, aiContext, onClose, onSaved }) {
 
   return (
     <Dialog
-      title="Thêm hồ sơ khách tư vấn"
-      subtitle="Lưu thông tin phụ huynh và học viên tiềm năng ở trạng thái Mới tiếp nhận"
+      title={uiT("Thêm hồ sơ khách tư vấn")}
+      subtitle={uiT("Lưu thông tin phụ huynh và học viên tiềm năng ở trạng thái Mới tiếp nhận")}
       onClose={onClose}
       size="md"
     >
       <form onSubmit={submit} noValidate>
         <div className="u-form">
           <TextField
-            label="Mã hồ sơ"
+            label={uiT("Mã hồ sơ")}
             icon={Hash}
             required
             maxLength={20}
@@ -665,7 +666,7 @@ function CreateLeadModal({ levels, aiContext, onClose, onSaved }) {
             placeholder="VD: TV123456"
           />
           <SelectField
-            label="Kênh tiếp nhận"
+            label={uiT("Kênh tiếp nhận")}
             icon={Megaphone}
             required
             value={form.source}
@@ -673,16 +674,16 @@ function CreateLeadModal({ levels, aiContext, onClose, onSaved }) {
             options={SOURCES}
           />
           <TextField
-            label="Họ và tên trẻ"
+            label={uiT("Họ và tên trẻ")}
             icon={User}
             required
             maxLength={100}
             value={form.child_full_name}
             onChange={(e) => setForm({ ...form, child_full_name: e.target.value })}
-            placeholder="VD: Nguyễn Minh Khôi"
+            placeholder={uiT("VD: Nguyễn Minh Khôi")}
           />
           <TextField
-            label="Ngày sinh của trẻ"
+            label={uiT("Ngày sinh của trẻ")}
             icon={Calendar}
             type="date"
             value={form.child_dob}
@@ -696,19 +697,19 @@ function CreateLeadModal({ levels, aiContext, onClose, onSaved }) {
                 interested_level_id: matched ? String(matched.id) : prev.interested_level_id,
               }))
             }}
-            hint={livePreview.age != null ? `Độ tuổi hiện tại: ${livePreview.age} tuổi` : 'Hệ thống tự gợi ý cấp độ theo tuổi'}
+            hint={livePreview.age != null ? uiT("Độ tuổi hiện tại: {0} tuổi", undefined, { "0": livePreview.age }) : uiT("Hệ thống tự gợi ý cấp độ theo tuổi")}
           />
           <TextField
-            label="Họ tên phụ huynh"
+            label={uiT("Họ tên phụ huynh")}
             icon={User}
             required
             maxLength={100}
             value={form.guardian_name}
             onChange={(e) => setForm({ ...form, guardian_name: e.target.value })}
-            placeholder="VD: Nguyễn Văn Hùng"
+            placeholder={uiT("VD: Nguyễn Văn Hùng")}
           />
           <TextField
-            label="SĐT phụ huynh"
+            label={uiT("SĐT phụ huynh")}
             icon={Phone}
             required
             maxLength={10}
@@ -718,30 +719,30 @@ function CreateLeadModal({ levels, aiContext, onClose, onSaved }) {
             placeholder="09xxxxxxxx"
           />
           <SelectField
-            label="Cấp độ quan tâm"
+            label={uiT("Cấp độ quan tâm")}
             icon={GraduationCap}
             full
             value={form.interested_level_id}
             onChange={(e) => setForm({ ...form, interested_level_id: e.target.value })}
-            placeholder="-- Chưa xác định --"
+            placeholder={uiT("-- Chưa xác định --")}
             options={levels.map((lv) => ({
               value: String(lv.id),
               label: `${lv.name} (${lv.code}${lv.min_age != null && lv.max_age != null ? ` · ${lv.min_age}–${lv.max_age} tuổi` : ''})`,
             }))}
           />
           <TextAreaField
-            label="Ghi chú tư vấn"
+            label={uiT("Ghi chú tư vấn")}
             full
             rows={2}
             maxLength={500}
             value={form.note}
             onChange={(e) => setForm({ ...form, note: e.target.value })}
-            placeholder="Nhu cầu lịch học, khung giờ mong muốn hoặc lưu ý của phụ huynh..."
+            placeholder={uiT("Nhu cầu lịch học, khung giờ mong muốn hoặc lưu ý của phụ huynh...")}
           />
         </div>
 
         <div style={{ marginTop: 14 }}>
-          <Notice tone="blue" title={`Đánh giá nhanh: ${livePreview.tierLabel}`}>
+          <Notice tone="blue" title={uiT("Đánh giá nhanh: {0}", undefined, { "0": livePreview.tierLabel })}>
             <p style={{ margin: '2px 0 0', fontSize: 12.5 }}>
               {livePreview.classHint} · {livePreview.nextAction}.
             </p>
@@ -750,16 +751,16 @@ function CreateLeadModal({ levels, aiContext, onClose, onSaved }) {
 
         {error && (
           <div style={{ marginTop: 12 }}>
-            <Notice tone="red" title="Chưa thể lưu hồ sơ">
-              <p role="alert" style={{ margin: 0 }}>{error}</p>
+            <Notice tone="red" title={uiT("Chưa thể lưu hồ sơ")}>
+              <p role="alert" style={{ margin: 0 }}>{uiT(error)}</p>
             </Notice>
           </div>
         )}
 
         <div className="u-modal__foot">
-          <Btn variant="muted" size="sq" onClick={onClose}>Hủy</Btn>
+          <Btn variant="muted" size="sq" onClick={onClose}>{uiT("Hủy")}</Btn>
           <Btn type="submit" size="sq" icon={Save} disabled={saving}>
-            {saving ? 'Đang lưu...' : 'Lưu hồ sơ tư vấn'}
+            {saving ? uiT("Đang lưu...") : uiT("Lưu hồ sơ tư vấn")}
           </Btn>
         </div>
       </form>
@@ -768,6 +769,8 @@ function CreateLeadModal({ levels, aiContext, onClose, onSaved }) {
 }
 
 function UpdateLeadModal({ lead, levels, onClose, onSaved }) {
+  const { t: uiT } = useUiLanguage()
+
   const allowedStatuses = ALLOWED_NEXT_STATUS[lead.status] || [lead.status]
   const [form, setForm] = useState({
     status: lead.status,
@@ -811,15 +814,15 @@ function UpdateLeadModal({ lead, levels, onClose, onSaved }) {
 
   return (
     <Dialog
-      title={`Cập nhật hồ sơ ${lead.lead_code}`}
-      subtitle={`${lead.child_full_name} · Phụ huynh: ${lead.guardian_name}`}
+      title={uiT("Cập nhật hồ sơ {0}", undefined, { "0": lead.lead_code })}
+      subtitle={uiT("{0} · Phụ huynh: {1}", undefined, { "0": lead.child_full_name, "1": lead.guardian_name })}
       onClose={onClose}
       size="md"
     >
       <form onSubmit={submit} noValidate>
         <div className="u-form">
           <SelectField
-            label="Trạng thái tư vấn"
+            label={uiT("Trạng thái tư vấn")}
             icon={Sparkles}
             required
             value={form.status}
@@ -827,7 +830,7 @@ function UpdateLeadModal({ lead, levels, onClose, onSaved }) {
             options={allowedStatuses.map((st) => ({ value: st, label: STATUS_META[st]?.label || st }))}
           />
           <TextField
-            label="Điểm kiểm tra đầu vào (0–10)"
+            label={uiT("Điểm kiểm tra đầu vào (0–10)")}
             icon={Award}
             type="number"
             min={0}
@@ -836,25 +839,25 @@ function UpdateLeadModal({ lead, levels, onClose, onSaved }) {
             disabled={form.status !== 'TESTED'}
             value={form.placement_score}
             onChange={(e) => setForm({ ...form, placement_score: e.target.value })}
-            placeholder={form.status === 'TESTED' ? 'VD: 7.5' : 'Chọn "Đã kiểm tra đầu vào"'}
+            placeholder={form.status === 'TESTED' ? 'VD: 7.5' : uiT("Chọn \"Đã kiểm tra đầu vào\"")}
           />
           <TextField
-            label="Ngày sinh của trẻ"
+            label={uiT("Ngày sinh của trẻ")}
             icon={Calendar}
             type="date"
             value={form.child_dob}
             onChange={(e) => setForm({ ...form, child_dob: e.target.value })}
           />
           <SelectField
-            label="Cấp độ quan tâm"
+            label={uiT("Cấp độ quan tâm")}
             icon={GraduationCap}
             value={form.interested_level_id}
             onChange={(e) => setForm({ ...form, interested_level_id: e.target.value })}
-            placeholder="-- Chưa chọn --"
+            placeholder={uiT("-- Chưa chọn --")}
             options={levels.map((lv) => ({ value: String(lv.id), label: `${lv.name} (${lv.code})` }))}
           />
           <TextAreaField
-            label="Ghi chú tư vấn"
+            label={uiT("Ghi chú tư vấn")}
             full
             rows={3}
             maxLength={500}
@@ -863,22 +866,18 @@ function UpdateLeadModal({ lead, levels, onClose, onSaved }) {
           />
         </div>
 
-        <p className="u-faint" style={{ fontSize: 12, marginTop: 12 }}>
-          Quy trình chuẩn: Mới tiếp nhận → Đã liên hệ tư vấn → Đã kiểm tra đầu vào (đủ ngày sinh, cấp độ &amp; điểm đầu vào) → Chuyển thành học viên chính thức.
-        </p>
-
         {error && (
           <div style={{ marginTop: 10 }}>
-            <Notice tone="red" title="Chưa thể cập nhật">
-              <p role="alert" style={{ margin: 0 }}>{error}</p>
+            <Notice tone="red" title={uiT("Chưa thể cập nhật")}>
+              <p role="alert" style={{ margin: 0 }}>{uiT(error)}</p>
             </Notice>
           </div>
         )}
 
         <div className="u-modal__foot">
-          <Btn variant="muted" size="sq" onClick={onClose}>Hủy</Btn>
+          <Btn variant="muted" size="sq" onClick={onClose}>{uiT("Hủy")}</Btn>
           <Btn type="submit" size="sq" icon={Save} disabled={saving}>
-            {saving ? 'Đang lưu...' : 'Lưu cập nhật'}
+            {saving ? uiT("Đang lưu...") : uiT("Lưu cập nhật")}
           </Btn>
         </div>
       </form>
@@ -887,6 +886,8 @@ function UpdateLeadModal({ lead, levels, onClose, onSaved }) {
 }
 
 function ConvertLeadModal({ lead, onClose, onConverted }) {
+  const { t: uiT } = useUiLanguage()
+
   const todayIso = new Date().toISOString().slice(0, 10)
   const [form, setForm] = useState({
     student_code: suggestCode('HV', 6),
@@ -927,34 +928,32 @@ function ConvertLeadModal({ lead, onClose, onConverted }) {
 
   return (
     <Dialog
-      title="Chuyển thành học sinh chính thức"
-      subtitle={`${lead.child_full_name} · Điểm đầu vào ${lead.placement_score ?? '—'}/10`}
+      title={uiT("Chuyển thành học sinh chính thức")}
+      subtitle={uiT("{0} · Điểm đầu vào {1}/10", undefined, { "0": lead.child_full_name, "1": lead.placement_score ?? '—' })}
       onClose={onClose}
       size="md"
     >
       <form onSubmit={submit} noValidate>
         {missingInfo && (
           <div style={{ marginBottom: 14 }}>
-            <Notice tone="amber" title="Thiếu thông tin bắt buộc trước khi ghi danh">
-              <p style={{ margin: 0 }}>
-                Hồ sơ cần có đầy đủ ngày sinh, cấp độ quan tâm và điểm kiểm tra đầu vào. Hãy bấm "Cập nhật" trước khi chuyển học viên.
-              </p>
+            <Notice tone="amber" title={uiT("Thiếu thông tin bắt buộc trước khi ghi danh")}>
+              <p style={{ margin: 0 }}>{uiT("Hồ sơ cần có đầy đủ ngày sinh, cấp độ quan tâm và điểm kiểm tra đầu vào. Hãy bấm \"Cập nhật\" trước khi chuyển học viên.")}</p>
             </Notice>
           </div>
         )}
 
         <div className="u-form">
           <TextField
-            label="Mã học viên mới"
+            label={uiT("Mã học viên mới")}
             icon={Hash}
             required
             maxLength={10}
             value={form.student_code}
             onChange={(e) => setForm({ ...form, student_code: e.target.value })}
-            hint="Từ 2–10 ký tự (chữ & số)"
+            hint={uiT("Từ 2–10 ký tự (chữ & số)")}
           />
           <TextField
-            label="Ngày nhập học"
+            label={uiT("Ngày nhập học")}
             icon={Calendar}
             type="date"
             required
@@ -963,7 +962,7 @@ function ConvertLeadModal({ lead, onClose, onConverted }) {
             onChange={(e) => setForm({ ...form, enrolled_at: e.target.value })}
           />
           <TextField
-            label="Tên tiếng Anh (tùy chọn)"
+            label={uiT("Tên tiếng Anh (tùy chọn)")}
             icon={User}
             maxLength={50}
             value={form.english_name}
@@ -971,7 +970,7 @@ function ConvertLeadModal({ lead, onClose, onConverted }) {
             placeholder="VD: Kevin"
           />
           <SelectField
-            label={`Quan hệ phụ huynh (${lead.guardian_name})`}
+            label={uiT("Quan hệ phụ huynh ({0})", undefined, { "0": lead.guardian_name })}
             icon={User}
             required
             value={form.guardian_relationship}
@@ -979,7 +978,7 @@ function ConvertLeadModal({ lead, onClose, onConverted }) {
             options={RELATIONSHIPS}
           />
           <TextField
-            label="Email phụ huynh (tùy chọn)"
+            label={uiT("Email phụ huynh (tùy chọn)")}
             icon={Mail}
             type="email"
             maxLength={150}
@@ -988,15 +987,15 @@ function ConvertLeadModal({ lead, onClose, onConverted }) {
             placeholder="phuhuynh@email.com"
           />
           <TextField
-            label="Địa chỉ (tùy chọn)"
+            label={uiT("Địa chỉ (tùy chọn)")}
             icon={MapPin}
             maxLength={255}
             value={form.guardian_address}
             onChange={(e) => setForm({ ...form, guardian_address: e.target.value })}
-            placeholder="Số nhà, phường/xã, quận/huyện..."
+            placeholder={uiT("Số nhà, phường/xã, quận/huyện...")}
           />
           <TextAreaField
-            label="Ghi chú hồ sơ học viên"
+            label={uiT("Ghi chú hồ sơ học viên")}
             full
             rows={2}
             maxLength={500}
@@ -1007,16 +1006,16 @@ function ConvertLeadModal({ lead, onClose, onConverted }) {
 
         {error && (
           <div style={{ marginTop: 12 }}>
-            <Notice tone="red" title="Chưa thể chuyển học viên">
-              <p role="alert" style={{ margin: 0 }}>{error}</p>
+            <Notice tone="red" title={uiT("Chưa thể chuyển học viên")}>
+              <p role="alert" style={{ margin: 0 }}>{uiT(error)}</p>
             </Notice>
           </div>
         )}
 
         <div className="u-modal__foot">
-          <Btn variant="muted" size="sq" onClick={onClose}>Hủy</Btn>
+          <Btn variant="muted" size="sq" onClick={onClose}>{uiT("Hủy")}</Btn>
           <Btn type="submit" size="sq" icon={UserPlus} disabled={saving || missingInfo}>
-            {saving ? 'Đang chuyển hồ sơ...' : 'Xác nhận chuyển học viên'}
+            {saving ? uiT("Đang chuyển hồ sơ...") : uiT("Xác nhận chuyển học viên")}
           </Btn>
         </div>
       </form>

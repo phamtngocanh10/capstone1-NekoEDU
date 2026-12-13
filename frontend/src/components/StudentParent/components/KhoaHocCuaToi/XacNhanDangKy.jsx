@@ -5,6 +5,8 @@ import { useStudentParent } from '../../layout/NguCanhHocVien';
 import { Dialog } from '../shared/DungChung';
 import { formatDate, formatCurrency } from '../shared/tienIch';
 import { formatCourseWeekdays } from './lichHocKhoa';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 const PAYMENT_METHODS = [
   { value: 'chuyenKhoan', label: 'Chuyển khoản ngân hàng' },
@@ -12,6 +14,8 @@ const PAYMENT_METHODS = [
 ];
 
 export default function RegistrationModal({ course: courseDetails, onClose }) {
+  const { t: uiT } = useUiLanguage()
+
   const { data, student, registerCourse, notify } = useStudentParent();
   const [studentId, setStudentId] = useState(student.ma);
   const [paymentMethod, setPaymentMethod] = useState('chuyenKhoan');
@@ -47,7 +51,7 @@ export default function RegistrationModal({ course: courseDetails, onClose }) {
   }
 
   return (
-    <Dialog title="Xác nhận đăng ký" subtitle={courseDetails.moTa} onClose={onClose}>
+    <Dialog title={uiT("Xác nhận đăng ký")} subtitle={courseDetails.moTa} onClose={onClose}>
       <form onSubmit={submitRegistration}>
         <div className="sp-dialog-body sp-stack">
           <div className="sp-course-confirm">
@@ -57,7 +61,7 @@ export default function RegistrationModal({ course: courseDetails, onClose }) {
             <div>
               <h3>{courseDetails.ten}</h3>
               <p>
-                {courseDetails.soBuoi} buổi · {formatCourseWeekdays(courseDetails)}
+                {courseDetails.soBuoi}{' '}{uiT("buổi ·")}{' '}{uiT(formatCourseWeekdays(courseDetails))}
               </p>
             </div>
             <strong>{formatCurrency(courseDetails.hocPhi)}</strong>
@@ -72,7 +76,7 @@ export default function RegistrationModal({ course: courseDetails, onClose }) {
             ]}
           />
           <SelectField
-            label="Học viên đăng ký"
+            label={uiT("Học viên đăng ký")}
             required
             value={studentId}
             onChange={(event) => {
@@ -85,41 +89,28 @@ export default function RegistrationModal({ course: courseDetails, onClose }) {
             }))}
           />
           <RadioChips
-            label="Hình thức thanh toán"
+            label={uiT("Hình thức thanh toán")}
             options={PAYMENT_METHODS}
             value={paymentMethod}
             onChange={setPaymentMethod}
             cols={1}
           />
           <details className="sp-study-policy">
-            <summary>Chính sách học phí và quy định của trung tâm</summary>
-            <p>
-              Học phí áp dụng cho khóa được chọn. Trung tâm cần xác nhận đăng ký và chỗ học trước
-              khi hướng dẫn thanh toán. Thay đổi lịch hoặc bảo lưu cần được trung tâm xác nhận.
-            </p>
-            <p>
-              Thao tác đăng ký gửi thông tin đến trung tâm để xét duyệt. Việc thu học phí được xác nhận riêng sau khi đối soát.
-            </p>
+            <summary>{uiT("Chính sách học phí và quy định của trung tâm")}</summary>
+            <p>{uiT("Học phí áp dụng cho khóa được chọn. Trung tâm cần xác nhận đăng ký và chỗ học trước khi hướng dẫn thanh toán. Thay đổi lịch hoặc bảo lưu cần được trung tâm xác nhận.")}</p>
+            <p>{uiT("Thao tác đăng ký gửi thông tin đến trung tâm để xét duyệt. Việc thu học phí được xác nhận riêng sau khi đối soát.")}</p>
           </details>
-          <CheckRow checked={acceptedPolicy} onChange={setAcceptedPolicy}>
-            Tôi đồng ý với chính sách học phí và quy định của trung tâm.
-          </CheckRow>
-          <p className="sp-note">
-            Đăng ký sẽ được trung tâm duyệt trước khi xếp lớp. Hình thức thanh toán là lựa chọn dự kiến.
-          </p>
+          <CheckRow checked={acceptedPolicy} onChange={setAcceptedPolicy}>{uiT("Tôi đồng ý với chính sách học phí và quy định của trung tâm.")}</CheckRow>
+          <p className="sp-note">{uiT("Đăng ký sẽ được trung tâm duyệt trước khi xếp lớp. Hình thức thanh toán là lựa chọn dự kiến.")}</p>
           {error && (
             <p className="sp-error" role="alert">
-              {error}
+              {uiT(error)}
             </p>
           )}
         </div>
         <div className="sp-dialog-actions">
-          <Btn variant="muted" onClick={onClose}>
-            Hủy
-          </Btn>
-          <Btn type="submit" icon={CheckCircle2} disabled={submitting}>
-            Đăng ký
-          </Btn>
+          <Btn variant="muted" onClick={onClose}>{uiT("Hủy")}</Btn>
+          <Btn type="submit" icon={CheckCircle2} disabled={submitting}>{uiT("Đăng ký")}</Btn>
         </div>
       </form>
     </Dialog>

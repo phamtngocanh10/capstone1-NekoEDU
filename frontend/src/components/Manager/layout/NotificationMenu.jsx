@@ -4,10 +4,14 @@ import { Bell, CreditCard, GraduationCap } from 'lucide-react'
 import useClickOutside from '../../../common/useClickOutside'
 import apiClient from '../../../api/client'
 import { useManager } from './ManagerContext'
+import { useLanguage as useUiLanguage } from "../../../i18n/LanguageContext";
+
 
 const ICONS = { fee: [CreditCard, 'fee'], score: [GraduationCap, 'score'], info: [Bell, 'info'] }
 
 export default function NotificationMenu() {
+  const { t: uiT } = useUiLanguage()
+
   const [open, setOpen] = useState(false)
   const [items, setItems] = useState([])
   const { notify } = useManager()
@@ -32,7 +36,7 @@ export default function NotificationMenu() {
 
   return (
     <div className="menu-wrap" ref={ref}>
-      <button className="bell" aria-label="Thông báo" aria-expanded={open} onClick={() => setOpen((isOpen) => !isOpen)}>
+      <button className="bell" aria-label={uiT("Thông báo")} aria-expanded={open} onClick={() => setOpen((isOpen) => !isOpen)}>
         <Bell size={17} />
         {unreadCount > 0 && <span className="badge">{unreadCount}</span>}
       </button>
@@ -40,10 +44,10 @@ export default function NotificationMenu() {
       {open && (
         <>
           <div className="np-scrim" onClick={() => setOpen(false)} />
-          <div className="np" role="dialog" aria-label="Thông báo">
+          <div className="np" role="dialog" aria-label={uiT("Thông báo")}>
             <div className="np__head">
-              <strong>Thông báo</strong>
-              <button type="button" className="u-link" onClick={markAllAsRead}>Đánh dấu đã đọc</button>
+              <strong>{uiT("Thông báo")}</strong>
+              <button type="button" className="u-link" onClick={markAllAsRead}>{uiT("Đánh dấu đã đọc")}</button>
             </div>
             {items.slice(0, 3).map(({ id, type, title, time, unread }) => {
               const [Icon, tone] = ICONS[type] ?? ICONS.info
@@ -54,13 +58,11 @@ export default function NotificationMenu() {
                     <strong>{title}</strong>
                     <small>{time}</small>
                   </div>
-                  {unread && <i className="np__dot" aria-label="Chưa đọc" />}
+                  {unread && <i className="np__dot" aria-label={uiT("Chưa đọc")} />}
                 </div>
               )
             })}
-            <Link to="/thongbao" className="np__foot u-link" onClick={() => setOpen(false)}>
-              Xem tất cả thông báo
-            </Link>
+            <Link to="/thongbao" className="np__foot u-link" onClick={() => setOpen(false)}>{uiT("Xem tất cả thông báo")}</Link>
           </div>
         </>
       )}

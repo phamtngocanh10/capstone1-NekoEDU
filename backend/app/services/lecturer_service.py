@@ -97,6 +97,8 @@ def scope(actor, class_id, *, edit=False):
             JOIN staff_profiles sp ON sp.user_id=:actor WHERE ss.class_id=:cid AND sp.id=ss.lecturer_id""",actor=actor.id,cid=class_id)
         if not substitute: raise
     record = one("SELECT c.*, co.level_id FROM classes c JOIN courses co ON co.id=c.course_id WHERE c.id=:id", id=class_id)
+    if not record or (record["status"] == "CANCELLED" and (edit or actor.role.code != RoleCode.MANAGER)):
+        raise NotFoundError("Lớp học đã bị hủy")
     if edit and actor.role.code != RoleCode.MANAGER:
         staff = one("SELECT id FROM staff_profiles WHERE user_id=:id", id=actor.id)
         if actor.role.code != RoleCode.LECTURER or not staff or staff["id"] != record["lecturer_id"]:
@@ -107,12 +109,12 @@ def scope(actor, class_id, *, edit=False):
 def classes(actor):
     viewer = one('SELECT id FROM staff_profiles WHERE user_id=:actor', actor=actor.id)
     viewer_id = viewer['id'] if viewer else None
-    clause = "" if actor.role.code == RoleCode.MANAGER else """WHERE EXISTS (
+    clause = "WHERE c.status<>'CANCELLED'" if actor.role.code == RoleCode.MANAGER else """WHERE c.status<>'CANCELLED' AND EXISTS (
         SELECT 1 FROM staff_profiles sp WHERE sp.user_id=:actor AND
         (sp.id IN (c.lecturer_id,c.assistant_id) OR EXISTS (
           SELECT 1 FROM class_sessions ss WHERE ss.class_id=c.id AND sp.id IN(ss.lecturer_id,ss.assistant_id)) OR EXISTS (
           SELECT 1 FROM foreign_session_segments fs JOIN class_sessions ss ON ss.id=fs.session_id
-            WHERE ss.class_id=c.id AND fs.staff_id=sp.id AND fs.status='PLANNED')))"""
+            WHERE ss.class_id=c.id AND ss.status<>'CANCELLED' AND fs.staff_id=sp.id AND fs.status='PLANNED')))"""
     result = []
     for c in rows(f"""SELECT c.*,co.name AS course_name,g.code AS group_code,r.name AS room,
         u.full_name AS teacher,au.full_name AS assistant,
@@ -187,7 +189,7 @@ def sessions(actor, start, end=None):
         LEFT JOIN staff_profiles asp ON asp.id=s.assistant_id LEFT JOIN users au ON au.id=asp.user_id
         OUTER APPLY (SELECT TOP 1 fs.* FROM foreign_session_segments fs JOIN staff_profiles v ON v.id=fs.staff_id
             WHERE fs.session_id=s.id AND v.user_id=:actor AND fs.status='PLANNED' ORDER BY fs.id) f
-        WHERE s.session_date BETWEEN :start AND :end {clause} ORDER BY s.session_date,s.start_time,c.name""", start=start,end=end,actor=actor.id)
+        WHERE c.status<>'CANCELLED' AND s.session_date BETWEEN :start AND :end {clause} ORDER BY s.session_date,s.start_time,c.name""", start=start,end=end,actor=actor.id)
     result = []
     for source in data:
         s = dict(source)
@@ -651,7 +653,10 @@ def assistants(actor):
         if str(a["class_id"]) not in owned: continue
         aid=a["assignment_id"]
         grant=one("""SELECT TOP 1 * FROM assistant_grading_grants WHERE assignment_id=:id AND revoked_at IS NULL ORDER BY granted_at DESC,id DESC""",id=aid) if aid else None
-        request=one("SELECT TOP 1 * FROM assistant_grading_requests WHERE assignment_id=:id AND status='PENDING' ORDER BY id DESC",id=aid) if aid else None
+        request=one("""SELECT TOP 1 r.*,a.title,p.opens_at AS window_start,p.closes_at AS window_end
+            FROM assistant_grading_requests r JOIN assessments a ON a.id=r.assessment_id
+            JOIN assessment_workflows w ON w.assessment_id=a.id LEFT JOIN assessment_grading_periods p ON p.id=w.period_id
+            WHERE r.assignment_id=:id AND r.status='PENDING' ORDER BY r.id DESC""",id=aid) if aid else None
         submission=one("""SELECT TOP 1 s.*,a.title FROM assistant_grade_submissions s JOIN assessments a ON a.id=s.assessment_id WHERE s.assignment_id=:id AND s.status='PENDING' ORDER BY s.id DESC""",id=aid) if aid else None
         returned=one("SELECT TOP 1 return_reason,status FROM assistant_grade_submissions WHERE assignment_id=:id ORDER BY id DESC",id=aid) if aid else None
         now=datetime.now(TZ)
@@ -660,6 +665,8 @@ def assistants(actor):
           "open":bool(grant and grant["opens_at"]<=now<=grant["closes_at"]),"start":local(grant["opens_at"]) if grant else "","end":local(grant["closes_at"]) if grant else "",
           "request":bool(request),"requestId":str(request["id"]) if request else None,"requestNote":request["request_note"] if request else "",
           "requestStart":local(request["requested_from"]) if request else "","requestEnd":local(request["requested_to"]) if request else "",
+          "requestTitle":request["title"] if request else "",
+          "requestWindowStart":local(request["window_start"]) if request else "","requestWindowEnd":local(request["window_end"]) if request else "",
           "pending":bool(submission),"submissionId":str(submission["id"]) if submission else None,"submissionTest":submission["title"] if submission else "",
           "returned":bool(returned and returned["status"]=="RETURNED"),"returnReason":returned["return_reason"] if returned else ""})
     return result
@@ -678,6 +685,8 @@ def save_assistant(actor,payload):
         aid=a["id"]
         run("""UPDATE class_assistant_assignments SET can_attend=:att,can_view_roster=:roster,can_upload_documents=:doc,revoked_by=NULL,revoked_at=NULL WHERE id=:id""",id=aid,att="attendance" in permissions,roster="roster" in permissions,doc="documents" in permissions)
     pending=one("SELECT TOP 1 * FROM assistant_grading_requests WHERE assignment_id=:id AND status='PENDING' ORDER BY id DESC",id=aid)
+    if payload.get("requestId") and (not pending or str(pending["id"])!=str(payload["requestId"])):
+        raise ConflictError("Yêu cầu đã thay đổi; hãy tải lại trước khi xử lý")
     if payload.get("open"):
         start=parse_dt(payload.get("start")); end=parse_dt(payload.get("end"))
         c=scope(actor,cid,edit=True)
@@ -685,13 +694,22 @@ def save_assistant(actor,payload):
         if pending:
             p=one("""SELECT p.* FROM assessment_grading_periods p JOIN assessment_workflows w ON w.period_id=p.id
                 WHERE w.assessment_id=:id""",id=pending["assessment_id"])
-        if not p or start>=end or start<p["opens_at"] or end>p["closes_at"]: raise AppError("Thời gian phải nằm trong kỳ nhập điểm Manager đã thiết lập",422)
+        opens_floor=p["opens_at"].replace(second=0,microsecond=0) if p else None
+        if not p or start>=end or end<=datetime.now(TZ) or start<opens_floor or end>p["closes_at"]: raise AppError("Thời gian phải còn hiệu lực và nằm trong kỳ nhập điểm Manager đã thiết lập",422)
         if pending:
             assessment_id=pending["assessment_id"]
             run("UPDATE assistant_grading_requests SET status='APPROVED',reviewed_by=:actor,reviewed_at=SYSDATETIMEOFFSET() WHERE id=:id",id=pending["id"],actor=actor.id)
         else:
             test="Kiểm tra cuối kỳ" if "cuối" in p["term_name"].lower() else "Kiểm tra giữa kỳ"
             assessment_id=assessment(actor,cid,test,True)["id"]
+        target=one("""SELECT a.status,w.review_state,w.period_id FROM assessments a
+            JOIN assessment_workflows w ON w.assessment_id=a.id WHERE a.id=:id""",id=assessment_id)
+        if target["status"]!='DRAFT' or target["review_state"]=='CONFIRMED':
+            raise ConflictError("Bảng điểm đã khóa hoặc công bố; không thể cấp quyền nhập lại")
+        if target["period_id"] is None:
+            run("UPDATE assessment_workflows SET period_id=:pid WHERE assessment_id=:id",pid=p["id"],id=assessment_id)
+        elif target["period_id"]!=p["id"]:
+            raise ConflictError("Bài kiểm tra thuộc kỳ nhập điểm khác; hãy kiểm tra lại cấu hình")
         run("UPDATE assistant_grading_grants SET revoked_by=:actor,revoked_at=SYSDATETIMEOFFSET() WHERE assignment_id=:id AND assessment_id=:assessment AND revoked_at IS NULL",id=aid,assessment=assessment_id,actor=actor.id)
         run("""INSERT INTO assistant_grading_grants(assignment_id,class_id,assessment_id,request_id,opens_at,closes_at,granted_by)
             VALUES(:aid,:cid,:assessment,:request,:start,:end,:actor)""",aid=aid,cid=cid,assessment=assessment_id,request=pending["id"] if pending else None,start=start,end=end,actor=actor.id)
@@ -708,16 +726,21 @@ def assistant_submission(actor,sid,cid):
     s=one("""SELECT TOP 1 s.*,a.title FROM assistant_grade_submissions s JOIN class_assistant_assignments ca ON ca.id=s.assignment_id
         JOIN assessments a ON a.id=s.assessment_id WHERE ca.assistant_id=:sid AND ca.class_id=:cid AND s.status='PENDING' ORDER BY s.id DESC""",sid=ident(sid),cid=ident(cid))
     if not s: raise NotFoundError("Không có bảng điểm trợ giảng chờ duyệt")
-    return {"id":str(s["id"]),"test":s["title"],"rows":[{"studentId":str(r["student_id"]),"scores":[float(r[k]) for k in SKILLS],"note":r["note"] or ""} for r in rows("SELECT * FROM assistant_grade_submission_rows WHERE submission_id=:id ORDER BY student_id",id=s["id"])]}
+    return {"id":str(s["id"]),"assessmentId":str(s["assessment_id"]),"test":s["title"],"rows":[{"studentId":str(r["student_id"]),"name":r["full_name"],"scores":[float(r[k]) for k in SKILLS],"note":r["note"] or ""} for r in rows("SELECT r.*,st.full_name FROM assistant_grade_submission_rows r JOIN students st ON st.id=r.student_id WHERE r.submission_id=:id ORDER BY r.student_id",id=s["id"])]}
 
 
 def review_submission(actor,sid,cid,payload):
     submission=assistant_submission(actor,sid,cid)
+    if payload.get("submissionId") and str(payload["submissionId"])!=submission["id"]:
+        raise ConflictError("Bảng điểm chờ duyệt đã thay đổi; hãy tải lại")
     approve=payload.get("approve")
     if not isinstance(approve,bool): raise AppError("Kết quả duyệt không hợp lệ",422)
     reason=str(payload.get("reason") or "").strip()
     if not approve and (not reason or len(reason)>500): raise AppError("Lý do trả lại cần từ 1 đến 500 ký tự",422)
     if approve:
+        current=assessment(actor,cid,submission["test"])
+        if not current or str(current["id"])!=submission["assessmentId"]:
+            raise ConflictError("Bài kiểm tra đã thay đổi; hãy trả lại bảng điểm để kiểm tra")
         # Approved values always come from the stored submission, never from caller edits.
         save_grades(actor,cid,submission["test"],{"status":"pending","rows":submission["rows"]},commit=False)
     changed=run("""UPDATE assistant_grade_submissions SET status=:state,reviewed_by=:actor,reviewed_at=SYSDATETIMEOFFSET(),return_reason=:reason

@@ -15,8 +15,12 @@ import {
 import { vnd } from '../../../../common/format'
 import { useManager } from '../../layout/ManagerContext'
 import { createDiscount, deactivateDiscount, getDiscounts, operationError, updateDiscount } from '../../../../api/finance'
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 export default function DiscountPoliciesCard() {
+  const { t: uiT } = useUiLanguage()
+
   const { notify } = useManager()
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
@@ -94,7 +98,7 @@ export default function DiscountPoliciesCard() {
       key: 'is_active',
       label: 'Trạng thái',
       width: '10%',
-      render: (r) => <Chip tone={r.is_active ? 'green' : 'gray'}>{r.is_active ? 'Đang áp dụng' : 'Ngưng áp dụng'}</Chip>,
+      render: (r) => <Chip tone={r.is_active ? 'green' : 'gray'}>{r.is_active ? uiT("Đang áp dụng") : uiT("Ngưng áp dụng")}</Chip>,
     },
     {
       key: 'actions',
@@ -102,9 +106,9 @@ export default function DiscountPoliciesCard() {
       width: '12%',
       render: (r) => (
         <div style={{ display: 'flex', gap: 6 }}>
-          <Btn size="sm" variant="soft" icon={Pencil} disabled={busyId === r.id} onClick={() => setEditing(r)}>Sửa</Btn>
+          <Btn size="sm" variant="soft" icon={Pencil} disabled={busyId === r.id} onClick={() => setEditing(r)}>{uiT("Sửa")}</Btn>
           <Btn size="sm" variant="soft" icon={Power} disabled={busyId === r.id} onClick={() => toggleStatus(r)}>
-            {r.is_active ? 'Ngưng' : 'Bật'}
+            {r.is_active ? uiT("Ngưng") : uiT("Bật")}
           </Btn>
         </div>
       ),
@@ -114,17 +118,17 @@ export default function DiscountPoliciesCard() {
   return (
     <Card>
       <CardHead
-        title="Voucher & Chương trình khuyến mãi học phí"
-        sub="Quản lý mã ưu đãi học phí (giảm phần trăm hoặc trừ trực tiếp số tiền) áp dụng khi phát hành hóa đơn"
+        title={uiT("Voucher & Chương trình khuyến mãi học phí")}
+        sub={uiT("Quản lý mã ưu đãi học phí (giảm phần trăm hoặc trừ trực tiếp số tiền) áp dụng khi phát hành hóa đơn")}
       >
-        <Btn size="sm" icon={Plus} onClick={() => setEditing({ isNew: true })}>Thêm voucher / ưu đãi</Btn>
+        <Btn size="sm" icon={Plus} onClick={() => setEditing({ isNew: true })}>{uiT("Thêm voucher / ưu đãi")}</Btn>
       </CardHead>
       <DataTable
         columns={columns}
         rows={items}
         rowKey="id"
         chevron={false}
-        empty={loading ? 'Đang tải danh sách ưu đãi...' : 'Chưa có chương trình voucher / khuyến mãi nào. Bấm "Thêm voucher / ưu đãi" để khởi tạo.'}
+        empty={loading ? uiT("Đang tải danh sách ưu đãi...") : uiT("Chưa có chương trình voucher / khuyến mãi nào. Bấm \"Thêm voucher / ưu đãi\" để khởi tạo.")}
       />
 
       {editing && (
@@ -143,6 +147,8 @@ export default function DiscountPoliciesCard() {
 }
 
 function DiscountModal({ item, onClose, onSaved }) {
+  const { t: uiT } = useUiLanguage()
+
   const isNew = Boolean(item?.isNew)
   const [form, setForm] = useState({
     code: isNew ? '' : (item.code || ''),
@@ -194,34 +200,34 @@ function DiscountModal({ item, onClose, onSaved }) {
 
   return (
     <Dialog
-      title={isNew ? 'Thêm voucher / ưu đãi học phí' : `Sửa ưu đãi ${item.code}`}
-      subtitle="Mã ưu đãi dùng để giảm học phí theo phần trăm hoặc số tiền cố định"
+      title={isNew ? uiT("Thêm voucher / ưu đãi học phí") : uiT("Sửa ưu đãi {0}", undefined, { "0": item.code })}
+      subtitle={uiT("Mã ưu đãi dùng để giảm học phí theo phần trăm hoặc số tiền cố định")}
       onClose={onClose}
       size="md"
     >
       <form onSubmit={submit} noValidate>
         <div className="u-form">
           <TextField
-            label="Mã ưu đãi"
+            label={uiT("Mã ưu đãi")}
             icon={Hash}
             required
             maxLength={30}
             placeholder="VD: SUMMER2026"
-            hint="Chữ cái & số, viết liền không dấu"
+            hint={uiT("Chữ cái & số, viết liền không dấu")}
             value={form.code}
             onChange={(e) => setForm({ ...form, code: e.target.value })}
           />
           <TextField
-            label="Tên chương trình ưu đãi"
+            label={uiT("Tên chương trình ưu đãi")}
             icon={Tag}
             required
             maxLength={150}
-            placeholder="VD: Ưu đãi đăng ký sớm 10%"
+            placeholder={uiT("VD: Ưu đãi đăng ký sớm 10%")}
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
           />
           <SelectField
-            label="Hình thức giảm"
+            label={uiT("Hình thức giảm")}
             icon={Percent}
             required
             value={form.discount_type}
@@ -232,7 +238,7 @@ function DiscountModal({ item, onClose, onSaved }) {
             ]}
           />
           <TextField
-            label={`Mức giảm (${form.discount_type === 'PERCENT' ? '%' : 'VNĐ'})`}
+            label={uiT("Mức giảm ({0})", undefined, { "0": form.discount_type === 'PERCENT' ? '%' : 'VNĐ' })}
             icon={Percent}
             type="number"
             min={1}
@@ -243,24 +249,22 @@ function DiscountModal({ item, onClose, onSaved }) {
             onChange={(e) => setForm({ ...form, discount_value: e.target.value })}
           />
           <div className="u-field u-field--full">
-            <CheckRow checked={form.is_active} onChange={(checked) => setForm({ ...form, is_active: checked })}>
-              Đang áp dụng ngay cho các hóa đơn mới
-            </CheckRow>
+            <CheckRow checked={form.is_active} onChange={(checked) => setForm({ ...form, is_active: checked })}>{uiT("Đang áp dụng ngay cho các hóa đơn mới")}</CheckRow>
           </div>
         </div>
 
         {error && (
           <div style={{ marginTop: 12 }}>
-            <Notice tone="red" title="Chưa thể lưu ưu đãi">
-              <p role="alert" style={{ margin: 0 }}>{error}</p>
+            <Notice tone="red" title={uiT("Chưa thể lưu ưu đãi")}>
+              <p role="alert" style={{ margin: 0 }}>{uiT(error)}</p>
             </Notice>
           </div>
         )}
 
         <div className="u-modal__foot">
-          <Btn variant="muted" size="sq" onClick={onClose}>Hủy</Btn>
+          <Btn variant="muted" size="sq" onClick={onClose}>{uiT("Hủy")}</Btn>
           <Btn type="submit" size="sq" icon={Save} disabled={saving}>
-            {saving ? 'Đang lưu...' : 'Lưu chương trình'}
+            {saving ? uiT("Đang lưu...") : uiT("Lưu chương trình")}
           </Btn>
         </div>
       </form>

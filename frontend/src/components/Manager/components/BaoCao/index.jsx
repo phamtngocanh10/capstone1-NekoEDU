@@ -17,11 +17,13 @@ import {
 } from 'lucide-react'
 import { Btn, Card, CardHead, Chip, DataTable, MiniStat, Notice, Pills, StatCard } from '../../../../common/ui'
 import { ActionInsightBox, cleanBusinessText, riskLevelInfo } from '../../../../common/aiCopy'
-import { downloadText, vnd } from '../../../../common/format'
+import { downloadText, vnd as formatVnd } from '../../../../common/format'
 import DataSourceNotice from '../../../../common/DataSourceNotice'
 import { useManager } from '../../layout/ManagerContext'
 import { getExecutiveReport, operationError } from '../../../../api/finance'
 import './baocao.css'
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 const formatPeriodOption = (type, code) => {
   if (!code) return '—'
@@ -46,6 +48,9 @@ const toCsv = (headers, rows) => [
 const shortMillions = (amount) => `${(Number(amount || 0) / 1e6).toFixed(1)}tr`
 
 export default function BaoCao() {
+  const { t: uiT } = useUiLanguage()
+  const vnd = amount => uiT(formatVnd(amount))
+
   const { notify } = useManager()
   const [periodType, setPeriodType] = useState('month')
   const [period, setPeriod] = useState('')
@@ -279,11 +284,12 @@ export default function BaoCao() {
   const fi = report?.finance || {}
   const ad = report?.admissions || {}
   const alert = fi.cashflowAlert || { level: 'GREEN', title: 'Thu – Chi an toàn', message: '' }
+  const periodLabel = uiT(report?.periodLabel || '—')
 
   const classColumns = [
     { key: 'groupName', label: 'Chương trình', width: '28%', render: (r) => <strong>{r.groupName}</strong> },
-    { key: 'classCount', label: 'Số lớp', width: '16%', render: (r) => `${r.classCount} lớp` },
-    { key: 'studentCount', label: 'Sĩ số', width: '20%', render: (r) => `${r.studentCount} / ${r.capacity} HV` },
+    { key: 'classCount', label: 'Số lớp', width: '16%', render: (r) => uiT('{0} lớp', undefined, { 0: r.classCount }) },
+    { key: 'studentCount', label: 'Sĩ số', width: '20%', render: (r) => uiT('{0} / {1} HV', undefined, { 0: r.studentCount, 1: r.capacity }) },
     {
       key: 'fillRatePct',
       label: 'Tỷ lệ lấp đầy',
@@ -308,14 +314,14 @@ export default function BaoCao() {
       width: '20%',
       render: (r) => {
         const info = riskLevelInfo(r.riskLevel)
-        return <Chip tone={info.tone}>{info.label}{r.overdueProbabilityPct != null ? ` (${r.overdueProbabilityPct}%)` : ''}</Chip>
+        return <Chip tone={info.tone}>{uiT(info.label)}{r.overdueProbabilityPct != null ? ` (${r.overdueProbabilityPct}%)` : ''}</Chip>
       },
     },
-    { key: 'reason', label: 'Yếu tố ghi nhận', width: '32%', render: (r) => <span style={{ fontSize: 12.5 }}>{cleanBusinessText(r.reason) || 'Đang quá hạn thanh toán'}</span> },
+    { key: 'reason', label: 'Yếu tố ghi nhận', width: '32%', render: (r) => <span style={{ fontSize: 12.5 }}>{uiT(cleanBusinessText(r.reason)) || uiT("Đang quá hạn thanh toán")}</span> },
   ]
 
   const financeSeriesColumns = [
-    { key: 'month', label: 'Tháng', width: '18%', render: (r) => <strong>{formatPeriodOption('month', r.month)}</strong> },
+    { key: 'month', label: 'Tháng', width: '18%', render: (r) => <strong>{uiT(formatPeriodOption('month', r.month))}</strong> },
     { key: 'incomeVnd', label: 'Tổng thu', width: '22%', render: (r) => <span className="u-good">{vnd(r.incomeVnd)}</span> },
     { key: 'expenseVnd', label: 'Tổng chi', width: '22%', render: (r) => vnd(r.expenseVnd) },
     { key: 'netVnd', label: 'Chênh lệch', width: '22%', render: (r) => <strong className={r.netVnd >= 0 ? 'u-good' : 'u-bad'}>{r.netVnd >= 0 ? '+' : '−'}{vnd(Math.abs(r.netVnd))}</strong> },
@@ -339,12 +345,12 @@ export default function BaoCao() {
     if ((tu.overdueStudents || 0) > 0 || (tu.pendingVerificationVnd || 0) > 0) {
       const parts = []
       if ((tu.overdueStudents || 0) > 0) {
-        parts.push(`nhắc đóng ${tu.overdueStudents} học viên quá hạn (${vnd(tu.overdueDebtVnd)})`)
+        parts.push(uiT('nhắc đóng {0} học viên quá hạn ({1})', undefined, { 0: tu.overdueStudents, 1: vnd(tu.overdueDebtVnd) }))
       }
       if ((tu.pendingVerificationVnd || 0) > 0) {
-        parts.push(`xác nhận ${vnd(tu.pendingVerificationVnd)} đang chờ đối soát`)
+        parts.push(uiT('xác nhận {0} đang chờ đối soát', undefined, { 0: vnd(tu.pendingVerificationVnd) }))
       }
-      insights.push(`Ưu tiên ${parts.join(' và ')} để tối ưu dòng tiền.`)
+      insights.push(uiT('Ưu tiên {0} để tối ưu dòng tiền.', undefined, { 0: parts.join(uiT(' và ')) }))
     }
     if ((ad.dropoutRiskCount || 0) > 0) {
       insights.push(`Phối hợp giáo viên chủ nhiệm chăm sóc sớm ${ad.dropoutRiskCount} học viên có nguy cơ nghỉ học nhằm giữ tỷ lệ tái đăng ký ổn định ở mức ${ad.retentionRatePct ?? '—'}%.`)
@@ -354,8 +360,8 @@ export default function BaoCao() {
   return (
     <div className="u-page">
       <div className="bc-print-head">
-        <h1>BÁO CÁO TỔNG HỢP ĐIỀU HÀNH — NEKO EDU</h1>
-        <p>Kỳ báo cáo: {report?.periodLabel || '—'} ({report?.startDate} đến {report?.endDate}) · Dữ liệu cập nhật đến {report?.dataAsOf || '—'}</p>
+        <h1>{uiT("BÁO CÁO TỔNG HỢP ĐIỀU HÀNH — NEKO EDU")}</h1>
+        <p>{uiT("Kỳ báo cáo:")}{' '}{periodLabel} ({report?.startDate}{' '}{uiT("đến")}{' '}{report?.endDate}{uiT(") · Dữ liệu cập nhật đến")}{' '}{report?.dataAsOf || '—'}</p>
       </div>
 
       {report && <div className="bc-no-print"><DataSourceNotice source={report.dataSource} asOf={report.dataAsOf} /></div>}
@@ -373,39 +379,39 @@ export default function BaoCao() {
             />
             <label className="bc-select">
               <Calendar size={15} />
-              <span>Kỳ xem:</span>
+              <span>{uiT("Kỳ xem:")}</span>
               <select
-                aria-label="Chọn kỳ báo cáo"
+                aria-label={uiT("Chọn kỳ báo cáo")}
                 value={period}
                 onChange={(e) => setPeriod(e.target.value)}
                 disabled={loading || !periodOptions.length}
               >
                 {periodOptions.map((code) => (
-                  <option key={code} value={code}>{formatPeriodOption(periodType, code)}</option>
+                  <option key={code} value={code}>{uiT(formatPeriodOption(periodType, code))}</option>
                 ))}
               </select>
             </label>
           </div>
 
           <div className="bc-actions">
-            <Btn size="sm" variant="ghost" icon={RefreshCw} disabled={loading} onClick={() => setRev((v) => v + 1)}>Làm mới</Btn>
-            <Btn size="sm" variant="soft" icon={Download} disabled={!report} onClick={() => exportSectionCsv('summary')}>Xuất CSV tổng hợp</Btn>
+            <Btn size="sm" variant="ghost" icon={RefreshCw} disabled={loading} onClick={() => setRev((v) => v + 1)}>{uiT("Làm mới")}</Btn>
+            <Btn size="sm" variant="soft" icon={Download} disabled={!report} onClick={() => exportSectionCsv('summary')}>{uiT("Xuất CSV tổng hợp")}</Btn>
             <Btn size="sm" variant="soft" icon={FileSpreadsheet} disabled={!report || exporting} onClick={exportExecutiveExcel}>
-              {exporting ? 'Đang xuất…' : 'Xuất Excel tổng hợp'}
+              {exporting ? uiT("Đang xuất…") : uiT("Xuất Excel tổng hợp")}
             </Btn>
-            <Btn size="sm" icon={Printer} disabled={!report} onClick={() => window.print()}>In báo cáo</Btn>
+            <Btn size="sm" icon={Printer} disabled={!report} onClick={() => window.print()}>{uiT("In báo cáo")}</Btn>
           </div>
         </div>
       </Card>
 
       {error && (
-        <Notice tone="red" title="Chưa tải được dữ liệu Báo cáo tổng hợp">
-          <p>{error}</p>
-          <Btn size="sm" onClick={() => setRev((v) => v + 1)}>Thử lại</Btn>
+        <Notice tone="red" title={uiT("Chưa tải được dữ liệu Báo cáo tổng hợp")}>
+          <p>{uiT(error)}</p>
+          <Btn size="sm" onClick={() => setRev((v) => v + 1)}>{uiT("Thử lại")}</Btn>
         </Notice>
       )}
 
-      {loading && !report && <Notice tone="blue" title="Đang tổng hợp số liệu báo cáo điều hành…" />}
+      {loading && !report && <Notice tone="blue" title={uiT("Đang tổng hợp số liệu báo cáo điều hành…")} />}
 
       {report && (
         <>
@@ -413,37 +419,37 @@ export default function BaoCao() {
             <div className="u-row" style={{ gap: 10, alignItems: 'flex-start' }}>
               {alert.level === 'RED' ? <ShieldAlert size={20} /> : alert.level === 'YELLOW' ? <TriangleAlert size={20} /> : <ShieldCheck size={20} />}
               <div>
-                <strong style={{ display: 'block', fontSize: 14 }}>{alert.title}</strong>
-                <span style={{ fontSize: 13 }}>{alert.message}</span>
+                <strong style={{ display: 'block', fontSize: 14 }}>{uiT(alert.title)}</strong>
+                <span style={{ fontSize: 13 }}>{uiT(alert.message)}</span>
               </div>
             </div>
             <Chip tone={alert.level === 'RED' ? 'red' : alert.level === 'YELLOW' ? 'amber' : 'green'}>
-              {alert.level === 'RED' ? `Bội chi ${vnd(alert.deficitVnd)}` : `Chi/Thu ${fi.expenseRatioPct}%`}
+              {alert.level === 'RED' ? uiT("Bội chi {0}", undefined, { "0": vnd(alert.deficitVnd) }) : uiT(`Chi/Thu ${fi.expenseRatioPct}%`)}
             </Chip>
           </div>
 
           <div className="u-grid u-grid--4">
             <StatCard
               icon={UserCheck}
-              label="Sĩ số đang học"
+              label={uiT("Sĩ số đang học")}
               value={`${ac.activeStudents} HV`}
-              delta={`${ac.totalClasses} lớp · ${ac.fillRatePct}% lấp đầy`}
+              delta={uiT("{0} lớp · {1}% lấp đầy", undefined, { "0": ac.totalClasses, "1": ac.fillRatePct })}
               deltaTone="blue"
             />
             <StatCard
               icon={Wallet}
               tone="green"
               accent="green"
-              label={`Thực thu đã xác minh (${report.periodLabel})`}
+              label={uiT("Thực thu đã xác minh ({0})", undefined, { "0": periodLabel })}
               value={vnd(tu.verifiedCollectedVnd)}
-              delta={tu.pendingVerificationVnd > 0 ? `Chờ đối soát ${shortMillions(tu.pendingVerificationVnd)}` : undefined}
+              delta={tu.pendingVerificationVnd > 0 ? uiT("Chờ đối soát {0}", undefined, { "0": uiT(shortMillions(tu.pendingVerificationVnd)) }) : undefined}
               deltaTone="amber"
             />
             <StatCard
               icon={Banknote}
               tone={fi.netVnd < 0 ? 'red' : 'blue'}
               accent={fi.netVnd < 0 ? 'red' : 'blue'}
-              label={`Chênh lệch Thu – Chi (${report.periodLabel})`}
+              label={uiT("Chênh lệch Thu – Chi ({0})", undefined, { "0": periodLabel })}
               value={`${fi.netVnd >= 0 ? '+' : '−'}${shortMillions(Math.abs(fi.netVnd))}`}
               delta={`Chi/Thu ${fi.expenseRatioPct}%`}
               deltaTone={alert.level === 'RED' ? 'red' : alert.level === 'YELLOW' ? 'amber' : 'green'}
@@ -452,9 +458,9 @@ export default function BaoCao() {
               icon={Sparkles}
               tone="amber"
               accent="amber"
-              label="Tỷ lệ tái đăng ký"
+              label={uiT("Tỷ lệ tái đăng ký")}
               value={ad.retentionRatePct != null ? `${ad.retentionRatePct}%` : '—'}
-              delta={`Chuyển đổi ${ad.conversionRateText}`}
+              delta={uiT("Chuyển đổi {0}", undefined, { "0": ad.conversionRateText })}
               deltaTone="green"
               deltaIcon={TrendingUp}
             />
@@ -464,50 +470,50 @@ export default function BaoCao() {
             {/* Mảng 1: Học vụ & Chuyên cần */}
             <Card>
               <CardHead
-                title="1. Học vụ & Chuyên cần"
-                sub={`Phân bổ lớp học và tình hình chuyên cần trong ${report.periodLabel}`}
+                title={uiT("1. Học vụ & Chuyên cần")}
+                sub={uiT("Phân bổ lớp học và tình hình chuyên cần trong {0}", undefined, { "0": periodLabel })}
               >
                 <div className="u-row bc-no-print" style={{ gap: 6 }}>
                   <Btn size="sm" variant="ghost" icon={Download} onClick={() => exportSectionCsv('academic')}>CSV</Btn>
-                  <Btn size="sm" variant="soft" to="/khoahoc">Chi tiết</Btn>
+                  <Btn size="sm" variant="soft" to="/khoahoc">{uiT("Chi tiết")}</Btn>
                 </div>
               </CardHead>
 
               <div className="u-grid u-grid--3" style={{ marginBottom: 14 }}>
-                <MiniStat label="Chuyên cần trong kỳ" value={ac.attendanceRatePct != null ? `${ac.attendanceRatePct}%` : '—'} tone="success" />
-                <MiniStat label="Có mặt / Tổng lượt" value={`${ac.presentCount}/${ac.totalAttendanceRecords}`} />
-                <MiniStat label="Vắng (Có phép / Không phép)" value={`${ac.excusedCount} / ${ac.unexcusedCount}`} tone={ac.unexcusedCount > 0 ? 'danger' : undefined} />
+                <MiniStat label={uiT("Chuyên cần trong kỳ")} value={ac.attendanceRatePct != null ? `${ac.attendanceRatePct}%` : '—'} tone="success" />
+                <MiniStat label={uiT("Có mặt / Tổng lượt")} value={`${ac.presentCount}/${ac.totalAttendanceRecords}`} />
+                <MiniStat label={uiT("Vắng (Có phép / Không phép)")} value={`${ac.excusedCount} / ${ac.unexcusedCount}`} tone={ac.unexcusedCount > 0 ? 'danger' : undefined} />
               </div>
 
-              <DataTable columns={classColumns} rows={ac.classDistribution || []} rowKey="groupCode" chevron={false} empty="Chưa có dữ liệu phân bổ lớp." />
+              <DataTable columns={classColumns} rows={ac.classDistribution || []} rowKey="groupCode" chevron={false} empty={uiT("Chưa có dữ liệu phân bổ lớp.")} />
             </Card>
 
             {/* Mảng 3: Tài chính Thu – Chi */}
             <Card>
               <CardHead
-                title="2. Tài chính Thu – Chi"
-                sub={`Tổng hợp sổ quỹ thực tế và cơ cấu chi phí trong ${report.periodLabel}`}
+                title={uiT("2. Tài chính Thu – Chi")}
+                sub={uiT("Tổng hợp sổ quỹ thực tế và cơ cấu chi phí trong {0}", undefined, { "0": periodLabel })}
               >
                 <div className="u-row bc-no-print" style={{ gap: 6 }}>
                   <Btn size="sm" variant="ghost" icon={Download} onClick={() => exportSectionCsv('finance')}>CSV</Btn>
-                  <Btn size="sm" variant="soft" to="/thuchi">Chi tiết</Btn>
+                  <Btn size="sm" variant="soft" to="/thuchi">{uiT("Chi tiết")}</Btn>
                 </div>
               </CardHead>
 
               <div className="u-grid u-grid--3" style={{ marginBottom: 14 }}>
-                <MiniStat label="Tổng thu sổ quỹ" value={vnd(fi.incomeVnd)} tone="success" />
-                <MiniStat label="Tổng chi sổ quỹ" value={vnd(fi.expenseVnd)} tone={alert.level === 'RED' ? 'danger' : undefined} />
-                <MiniStat label="Chênh lệch ròng" value={`${fi.netVnd >= 0 ? '+' : '−'}${vnd(Math.abs(fi.netVnd))}`} tone={fi.netVnd < 0 ? 'danger' : 'success'} />
+                <MiniStat label={uiT("Tổng thu sổ quỹ")} value={vnd(fi.incomeVnd)} tone="success" />
+                <MiniStat label={uiT("Tổng chi sổ quỹ")} value={vnd(fi.expenseVnd)} tone={alert.level === 'RED' ? 'danger' : undefined} />
+                <MiniStat label={uiT("Chênh lệch ròng")} value={`${fi.netVnd >= 0 ? '+' : '−'}${vnd(Math.abs(fi.netVnd))}`} tone={fi.netVnd < 0 ? 'danger' : 'success'} />
               </div>
 
               {(fi.expenseBreakdown || []).length > 0 && (
                 <div style={{ marginBottom: 14 }}>
-                  <strong style={{ fontSize: 13 }}>Cơ cấu chi phí theo danh mục ({report.periodLabel}):</strong>
+                  <strong style={{ fontSize: 13 }}>{uiT("Cơ cấu chi phí theo danh mục (")}{periodLabel}):</strong>
                   <div className="bc-bar-list">
                     {fi.expenseBreakdown.map((item) => (
                       <div key={item.category} className="bc-bar-item">
                         <div className="bc-bar-item__head">
-                          <span>{item.category}</span>
+                          <span>{uiT(item.category)}</span>
                           <strong>{vnd(item.amountVnd)} ({item.sharePct}%)</strong>
                         </div>
                         <div className="bc-bar-track">
@@ -519,27 +525,27 @@ export default function BaoCao() {
                 </div>
               )}
 
-              <DataTable columns={financeSeriesColumns} rows={fi.monthlySeries || []} rowKey="month" chevron={false} empty="Chưa có lịch sử thu chi." />
+              <DataTable columns={financeSeriesColumns} rows={fi.monthlySeries || []} rowKey="month" chevron={false} empty={uiT("Chưa có lịch sử thu chi.")} />
             </Card>
           </div>
 
           {/* Mảng 2: Học phí & Công nợ */}
           <Card>
             <CardHead
-              title="3. Học phí & Công nợ"
-              sub={`Đối soát thực thu ${report.periodLabel} và nhóm học viên ưu tiên nhắc đóng phí`}
+              title={uiT("3. Học phí & Công nợ")}
+              sub={uiT("Đối soát thực thu {0} và nhóm học viên ưu tiên nhắc đóng phí", undefined, { "0": periodLabel })}
             >
               <div className="u-row bc-no-print" style={{ gap: 6 }}>
-                <Btn size="sm" variant="ghost" icon={Download} onClick={() => exportSectionCsv('tuition')}>Xuất CSV Học phí</Btn>
-                <Btn size="sm" variant="soft" to="/hocphi/nguy-co">Danh sách nguy cơ ({tu.riskCount})</Btn>
+                <Btn size="sm" variant="ghost" icon={Download} onClick={() => exportSectionCsv('tuition')}>{uiT("Xuất CSV Học phí")}</Btn>
+                <Btn size="sm" variant="soft" to="/hocphi/nguy-co">{uiT("Danh sách nguy cơ (")}{tu.riskCount})</Btn>
               </div>
             </CardHead>
 
             <div className="u-grid u-grid--4" style={{ marginBottom: 14 }}>
-              <MiniStat label="Thực thu đã xác minh" value={vnd(tu.verifiedCollectedVnd)} accent="var(--success-fill)" />
-              <MiniStat label="Đang chờ kế toán đối soát" value={vnd(tu.pendingVerificationVnd)} accent="var(--warning-fill)" />
-              <MiniStat label="Tổng công nợ chưa tất toán" value={vnd(tu.totalUnpaidDebtVnd)} delta={`${tu.unpaidStudents} hồ sơ`} deltaTone="red" accent="var(--danger)" />
-              <MiniStat label="Công nợ quá hạn cần nhắc" value={vnd(tu.overdueDebtVnd)} delta={`${tu.overdueStudents} học viên`} deltaTone="red" accent="#b91c1c" />
+              <MiniStat label={uiT("Thực thu đã xác minh")} value={vnd(tu.verifiedCollectedVnd)} accent="var(--success-fill)" />
+              <MiniStat label={uiT("Đang chờ kế toán đối soát")} value={vnd(tu.pendingVerificationVnd)} accent="var(--warning-fill)" />
+              <MiniStat label={uiT("Tổng công nợ chưa tất toán")} value={vnd(tu.totalUnpaidDebtVnd)} delta={uiT("{0} hồ sơ", undefined, { "0": tu.unpaidStudents })} deltaTone="red" accent="var(--danger)" />
+              <MiniStat label={uiT("Công nợ quá hạn cần nhắc")} value={vnd(tu.overdueDebtVnd)} delta={uiT("{0} học viên", undefined, { "0": tu.overdueStudents })} deltaTone="red" accent="#b91c1c" />
             </div>
 
             <DataTable
@@ -547,39 +553,38 @@ export default function BaoCao() {
               rows={(tu.riskStudents || []).slice(0, 8)}
               rowKey="code"
               chevron={false}
-              empty="Không có học viên nào thuộc nhóm nguy cơ trễ hạn."
+              empty={uiT("Không có học viên nào thuộc nhóm nguy cơ trễ hạn.")}
             />
           </Card>
 
           {/* Mảng 4: Tuyển sinh & Duy trì */}
           <Card>
             <CardHead
-              title="4. Tuyển sinh & Duy trì học viên"
-              sub="Tổng hợp hiệu quả kênh tuyển sinh, tỷ lệ tái đăng ký và theo dõi giữ chân học viên"
+              title={uiT("4. Tuyển sinh & Duy trì học viên")}
+              sub={uiT("Tổng hợp hiệu quả kênh tuyển sinh, tỷ lệ tái đăng ký và theo dõi giữ chân học viên")}
             >
               <div className="u-row bc-no-print" style={{ gap: 6 }}>
-                <Btn size="sm" variant="ghost" icon={Download} onClick={() => exportSectionCsv('admissions')}>Xuất CSV Tuyển sinh</Btn>
-                <Btn size="sm" variant="soft" to="/tuyensinh">Chi tiết</Btn>
+                <Btn size="sm" variant="ghost" icon={Download} onClick={() => exportSectionCsv('admissions')}>{uiT("Xuất CSV Tuyển sinh")}</Btn>
+                <Btn size="sm" variant="soft" to="/tuyensinh">{uiT("Chi tiết")}</Btn>
               </div>
             </CardHead>
 
             <div className="u-grid u-grid--4" style={{ marginBottom: 14 }}>
-              <MiniStat label="Tỷ lệ chuyển đổi khách tư vấn" value={ad.conversionRateText} accent="#1a6fc9" />
-              <MiniStat label="Tỷ lệ tái đăng ký" value={ad.retentionRatePct != null ? `${ad.retentionRatePct}%` : '—'} accent="var(--success-fill)" />
-              <MiniStat label="Nguy cơ nghỉ học hiện tại" value={`${ad.dropoutRiskCount} HV`} delta={ad.dropoutRatePct != null ? `Lịch sử ${ad.dropoutRatePct}%` : undefined} deltaTone="amber" accent="var(--danger)" />
-              <MiniStat label="Dự báo học viên mới kỳ tới" value={`+${ad.forecastNextMonthNew} HV`} delta={`3 tháng: +${ad.forecast3MonthsNew} HV`} deltaTone="blue" accent="var(--primary)" />
+              <MiniStat label={uiT("Tỷ lệ chuyển đổi khách tư vấn")} value={ad.conversionRateText} accent="#1a6fc9" />
+              <MiniStat label={uiT("Tỷ lệ tái đăng ký")} value={ad.retentionRatePct != null ? `${ad.retentionRatePct}%` : '—'} accent="var(--success-fill)" />
+              <MiniStat label={uiT("Nguy cơ nghỉ học hiện tại")} value={`${ad.dropoutRiskCount} HV`} delta={ad.dropoutRatePct != null ? uiT("Lịch sử {0}%", undefined, { "0": ad.dropoutRatePct }) : undefined} deltaTone="amber" accent="var(--danger)" />
+              <MiniStat label={uiT("Dự báo học viên mới kỳ tới")} value={`+${ad.forecastNextMonthNew} HV`} delta={uiT("3 tháng: +{0} HV", undefined, { "0": ad.forecast3MonthsNew })} deltaTone="blue" accent="var(--primary)" />
             </div>
 
             <div className="bc-section-grid">
               <div>
                 <strong style={{ fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <BookOpen size={15} /> Hiệu quả chuyển đổi theo kênh tư vấn
-                </strong>
+                  <BookOpen size={15} />{' '}{uiT("Hiệu quả chuyển đổi theo kênh tư vấn")}</strong>
                 <div className="bc-bar-list">
                   {(ad.sources || []).slice(0, 5).map((s, idx) => (
                     <div key={`${s.label || s.name}-${idx}`} className="bc-bar-item">
                       <div className="bc-bar-item__head">
-                        <span>{cleanBusinessText(s.label || s.name)}</span>
+                        <span>{uiT(cleanBusinessText(s.label || s.name))}</span>
                         <strong>{s.value ?? s.ratePct}%{(s.enrolled != null && s.leadCount != null) ? ` (${s.enrolled}/${s.leadCount})` : (s.sub ? ` (${s.sub})` : '')}</strong>
                       </div>
                       <div className="bc-bar-track">
@@ -587,25 +592,24 @@ export default function BaoCao() {
                       </div>
                     </div>
                   ))}
-                  {!(ad.sources || []).length && <p className="u-faint" style={{ margin: 0 }}>Chưa có dữ liệu nguồn tư vấn.</p>}
+                  {!(ad.sources || []).length && <p className="u-faint" style={{ margin: 0 }}>{uiT("Chưa có dữ liệu nguồn tư vấn.")}</p>}
                 </div>
               </div>
 
               <div>
                 <strong style={{ fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <TriangleAlert size={15} /> Học viên ưu tiên chăm sóc giữ chân
-                </strong>
+                  <TriangleAlert size={15} />{' '}{uiT("Học viên ưu tiên chăm sóc giữ chân")}</strong>
                 <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
                   {(ad.dropoutRiskSample || []).slice(0, 5).map((d, idx) => (
                     <div key={`drop-${idx}`} style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 9, padding: '8px 12px', fontSize: 12.5 }}>
                       <div className="u-row" style={{ justifyContent: 'space-between', gap: 6, flexWrap: 'wrap' }}>
                         <strong>{d.name}</strong>
-                        <Chip tone={d.level === 'Cao' ? 'red' : 'amber'}>{d.level}{d.probPct != null ? ` · ${d.probPct}%` : ''}</Chip>
+                        <Chip tone={d.level === 'Cao' ? 'red' : 'amber'}>{uiT(d.level)}{d.probPct != null ? ` · ${d.probPct}%` : ''}</Chip>
                       </div>
-                      <small className="u-faint">{cleanBusinessText(d.why)}</small>
+                      <small className="u-faint">{uiT(cleanBusinessText(d.why))}</small>
                     </div>
                   ))}
-                  {!(ad.dropoutRiskSample || []).length && <p className="u-faint" style={{ margin: 0 }}>Chưa có học viên nào trong danh sách cảnh báo nghỉ học.</p>}
+                  {!(ad.dropoutRiskSample || []).length && <p className="u-faint" style={{ margin: 0 }}>{uiT("Chưa có học viên nào trong danh sách cảnh báo nghỉ học.")}</p>}
                 </div>
               </div>
             </div>

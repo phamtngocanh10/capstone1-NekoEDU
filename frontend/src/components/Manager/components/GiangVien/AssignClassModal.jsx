@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { BookOpen, Calendar } from 'lucide-react'
 import { Btn, DayToggles, Dialog, RadioChips, SelectField, TextField } from '../../../../common/ui'
 import { ASSIGNABLE, ASSIGN_SLOTS, TEACHING } from './data'
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 function hoursOf(slot) {
   const [start, end] = slot.split(' – ').map((time) => { const [hour, minute] = time.split(':').map(Number); return hour + minute / 60 })
@@ -18,6 +20,8 @@ function slotLabel(slot) {
 
 // Figma 12.5 — Phân công lớp học cho giảng viên, có kiểm tra trùng lịch & tổng giờ dạy.
 export default function AssignClassModal({ lecturer, onSubmit, onClose }) {
+  const { t: uiT } = useUiLanguage()
+
   const [cls, setCls] = useState(ASSIGNABLE[0]?.value ?? '')
   const [role, setRole] = useState(lecturer.role)
   const [start, setStart] = useState(() => { const first = ASSIGNABLE[0]?.start; const iso = first?.split('/').reverse().join('-'); return iso && iso > new Date().toISOString().slice(0, 10) ? first : new Date().toLocaleDateString('vi-VN') })
@@ -48,28 +52,28 @@ export default function AssignClassModal({ lecturer, onSubmit, onClose }) {
   const blocked = conflicts.length > 0 || days.length === 0 || !cls
 
   return (
-    <Dialog title="Phân công lớp học" subtitle={`Giảng viên: ${lecturer.name} · hiện dạy ${(TEACHING[lecturer.id] ?? []).length} lớp, ${lecturer.hours} giờ / tuần`} onClose={onClose}>
+    <Dialog title={uiT("Phân công lớp học")} subtitle={uiT("Giảng viên: {0} · hiện dạy {1} lớp, {2} giờ / tuần", undefined, { "0": lecturer.name, "1": (TEACHING[lecturer.id] ?? []).length, "2": lecturer.hours })} onClose={onClose}>
       <div className="u-form">
-        <SelectField label="Lớp học" icon={BookOpen} full options={ASSIGNABLE.map((c) => c.value)} value={cls} onChange={(e) => pickClass(e.target.value)} />
-        <RadioChips label="Vai trò" cols={2} value={role} onChange={setRole} options={[{ value: 'lecturer', label: 'Giảng viên' }, { value: 'assistant', label: 'Trợ giảng' }]} />
-        <TextField label="Ngày bắt đầu" icon={Calendar} value={start} onChange={(e) => setStart(e.target.value)} />
-        <DayToggles label="Lịch dạy trong tuần" shape="box" value={days} onChange={setDays} />
-        <SelectField label="Khung giờ" icon={Calendar} full options={[...new Set([...ASSIGN_SLOTS, ...ASSIGNABLE.map((item) => item.slot)])].map((slot) => ({ value: slot, label: slotLabel(slot) }))} value={slot} onChange={(e) => setSlot(e.target.value)} />
+        <SelectField label={uiT("Lớp học")} icon={BookOpen} full options={ASSIGNABLE.map((c) => c.value)} value={cls} onChange={(e) => pickClass(e.target.value)} />
+        <RadioChips label={uiT("Vai trò")} cols={2} value={role} onChange={setRole} options={[{ value: 'lecturer', label: 'Giảng viên' }, { value: 'assistant', label: 'Trợ giảng' }]} />
+        <TextField label={uiT("Ngày bắt đầu")} icon={Calendar} value={start} onChange={(e) => setStart(e.target.value)} />
+        <DayToggles label={uiT("Lịch dạy trong tuần")} shape="box" value={days} onChange={setDays} />
+        <SelectField label={uiT("Khung giờ")} icon={Calendar} full options={[...new Set([...ASSIGN_SLOTS, ...ASSIGNABLE.map((item) => item.slot)])].map((slot) => ({ value: slot, label: slotLabel(slot) }))} value={slot} onChange={(e) => setSlot(e.target.value)} />
       </div>
 
       <div className="as-check">
-        <h5>Kiểm tra lịch &amp; phòng</h5>
+        <h5>{uiT("Kiểm tra lịch & phòng")}</h5>
         <ul>
-          <li className="is-ok"><i />Phòng {meta.room} còn trống khung {timeLabel}</li>
-          {conflicts.map((classItem) => <li key={classItem.name} className="is-bad"><i />Trùng lịch {classItem.days.join(', ')} {timeLabel}: đang dạy {classItem.name}</li>)}
-          <li className="is-ok"><i />Tổng giờ dạy sau phân công: {total} giờ mỗi tuần</li>
-          {conflicts.length > 0 && <li className="is-tip">Chọn khung giờ khác để tránh trùng lịch {conflicts[0].days.join(', ')} {timeLabel}</li>}
+          <li className="is-ok"><i />{uiT("Phòng")}{' '}{meta.room}{' '}{uiT("còn trống khung")}{' '}{timeLabel}</li>
+          {conflicts.map((classItem) => <li key={classItem.name} className="is-bad"><i />{uiT("Trùng lịch")}{' '}{classItem.days.map(day => uiT(day)).join(', ')} {timeLabel}{uiT(": đang dạy")}{' '}{classItem.name}</li>)}
+          <li className="is-ok"><i />{uiT("Tổng giờ dạy sau phân công:")}{' '}{total}{' '}{uiT("giờ mỗi tuần")}</li>
+          {conflicts.length > 0 && <li className="is-tip">{uiT("Chọn khung giờ khác để tránh trùng lịch")}{' '}{conflicts[0].days.map(day => uiT(day)).join(', ')} {timeLabel}</li>}
         </ul>
       </div>
 
       <div className="u-modal__foot">
-        <Btn variant="ghost" size="sq" onClick={onClose}>Hủy</Btn>
-        <Btn size="sq" disabled={blocked} onClick={() => onSubmit({ cls, role, start, days, slot })}>Phân công</Btn>
+        <Btn variant="ghost" size="sq" onClick={onClose}>{uiT("Hủy")}</Btn>
+        <Btn size="sq" disabled={blocked} onClick={() => onSubmit({ cls, role, start, days, slot })}>{uiT("Phân công")}</Btn>
       </div>
     </Dialog>
   )

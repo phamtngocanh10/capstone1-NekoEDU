@@ -16,6 +16,8 @@ import { apiGiangVien } from '../../../../api/giangvien';
 import { getClassGrades, reopenClassGrades } from '../../../../api/grades';
 import { DangTai, useDuLieu } from '../../../Lecturer/components/dungchung/dungchung';
 import SourceGradeResults from './SourceGradeResults';
+import { useLanguage as useUiLanguage, Translation as UiTranslation } from "../../../../i18n/LanguageContext";
+
 
 const SKILL_NAMES = ["Nghe", "Đọc", "Nói", "Viết"];
 
@@ -56,18 +58,20 @@ const COLUMNS = [
     width: "12%",
     render: (student) => {
       const [label, tone] = grade(student.averageScore) ?? ['—', 'gray'];
-      return <Chip tone={tone}>{label}</Chip>;
+      return <UiTranslation>{uiT => (<Chip tone={tone}>{uiT(label)}</Chip>)}</UiTranslation>;
     },
   },
 ];
 
 export default function BangDiemLop() {
+  const { t: uiT } = useUiLanguage()
+
   const { classId } = useParams();
   const [params] = useSearchParams();
   const test = params.get('test') || 'Kiểm tra giữa kỳ';
   const [showEntryBoard, setShowEntryBoard] = useState(false);
   const { notify } = useManager();
-  usePageHeader("Bảng điểm lớp", "Điểm từng học viên của lớp");
+  usePageHeader(uiT("Bảng điểm lớp"), uiT("Điểm từng học viên của lớp"));
 
   const remote = useDuLieu(async () => ({ classes: await apiGiangVien.classes(), grade: await getClassGrades(classId, test) }), [classId, test]);
   const classInfo = remote.data?.classes.find(item => item.id === classId);
@@ -85,7 +89,7 @@ export default function BangDiemLop() {
     catch (error) { notify(error.message); }
   }
 
-  if (!remote.data || !classInfo) return <DangTai error={remote.error || (remote.data ? 'Không tìm thấy lớp học' : '')} retry={remote.reload} />;
+  if (!remote.data || !classInfo) return <DangTai error={uiT(remote.error || (remote.data ? 'Không tìm thấy lớp học' : ''))} retry={remote.reload} />;
 
   async function exportCsv() {
     try {
@@ -97,45 +101,37 @@ export default function BangDiemLop() {
 
   return (
     <div className="u-page">
-      <BackLink to="/diemdanh">Điểm số</BackLink>
+      <BackLink to="/diemdanh">{uiT("Điểm số")}</BackLink>
       <SourceGradeResults items={source?.items} sourceFile={source?.source_file} dataAsOf={source?.data_as_of} className={classInfo.name} notify={notify} />
       {hasSourceResults && !hasEnteredScores && <Card>
-        <p className="u-faint" style={{ marginBottom: 12 }}>Bảng nhập 4 kỹ năng thang 0–10 dành cho bài kiểm tra mới.</p>
-        <Btn variant="soft" onClick={() => setShowEntryBoard((value) => !value)}>{showEntryBoard ? 'Ẩn bảng nhập điểm mới' : 'Mở bảng nhập điểm mới'}</Btn>
+        <p className="u-faint" style={{ marginBottom: 12 }}>{uiT("Bảng nhập 4 kỹ năng thang 0–10 dành cho bài kiểm tra mới.")}</p>
+        <Btn variant="soft" onClick={() => setShowEntryBoard((value) => !value)}>{showEntryBoard ? uiT("Ẩn bảng nhập điểm mới") : uiT("Mở bảng nhập điểm mới")}</Btn>
       </Card>}
       {(!hasSourceResults || hasEnteredScores || showEntryBoard) && <>
       <Card className="ds-head">
         <div className="u-grow">
-          <h2>{classInfo.name} · {remote.data.grade.test}</h2>
-          <Chip tone={remote.data.grade.status === 'published' ? 'green' : 'amber'}>{remote.data.grade.status === 'published' ? 'Đã công bố' : 'Chưa công bố'}</Chip>
+          <h2>{classInfo.name} · {uiT(remote.data.grade.test)}</h2>
+          <Chip tone={remote.data.grade.status === 'published' ? 'green' : 'amber'}>{remote.data.grade.status === 'published' ? uiT("Đã công bố") : uiT("Chưa công bố")}</Chip>
           <p>
-            GV {classInfo.teacher} · {students.length} học viên · Xác nhận {remote.data.grade.confirmedAt ? new Date(remote.data.grade.confirmedAt).toLocaleString('vi-VN') : '—'} ·
-            Công bố {remote.data.grade.publishedAt ? new Date(remote.data.grade.publishedAt).toLocaleString('vi-VN') : '—'}
+            {uiT('Giảng viên')} {classInfo.teacher} · {students.length}{' '}{uiT("học viên · Xác nhận")}{' '}{remote.data.grade.confirmedAt ? new Date(remote.data.grade.confirmedAt).toLocaleString('vi-VN') : '—'}{' '}{uiT("· Công bố")}{' '}{remote.data.grade.publishedAt ? new Date(remote.data.grade.publishedAt).toLocaleString('vi-VN') : '—'}
           </p>
-          <p className="ds-em ds-em--blue">
-            Điểm trung bình lớp {classAverage === null ? '—' : classAverage.toFixed(1)} / {remote.data.grade.scoreMax ?? 10} · {remote.data.grade.test}
+          <p className="ds-em ds-em--blue">{uiT("Điểm trung bình lớp")}{' '}{classAverage === null ? '—' : classAverage.toFixed(1)} / {remote.data.grade.scoreMax ?? 10} · {uiT(remote.data.grade.test)}
           </p>
         </div>
         <Btn
           variant="soft"
           to={`/diemdanh/nhap-diem?lop=${encodeURIComponent(classInfo.name)}&test=${encodeURIComponent(test)}`}
-        >
-          Nhập hộ điểm
-        </Btn>
+        >{uiT("Nhập hộ điểm")}</Btn>
         <Btn
           variant="ghost"
           onClick={reopen}
-        >
-          Mở lại cho giảng viên
-        </Btn>
-        <Btn variant="ghost" onClick={exportCsv}>
-          Xuất Excel
-        </Btn>
+        >{uiT("Mở lại cho giảng viên")}</Btn>
+        <Btn variant="ghost" onClick={exportCsv}>{uiT("Xuất Excel")}</Btn>
       </Card>
       <Card>
         <DataTable columns={COLUMNS} rows={students} chevron={false} />
         <Pager
-          text={`Hiển thị ${students.length} / ${students.length} học viên · Điểm do giảng viên nhập và xác nhận; Manager chỉ đặt thời gian, nhập hộ khi cần`}
+          text={uiT("Hiển thị {0} / {1} học viên · Điểm do giảng viên nhập và xác nhận; Manager chỉ đặt thời gian, nhập hộ khi cần", undefined, { "0": students.length, "1": students.length })}
           pages={1}
         />
       </Card>

@@ -54,12 +54,13 @@ def create_app(config_name: str | None = None) -> Flask:
 
 
 def _validate_config(app: Flask) -> None:
+    database_env_name = "TEST_DATABASE_URL" if app.testing else "DATABASE_URL"
     missing = [
         env_name
         for config_key, env_name in (
             ("SECRET_KEY", "SECRET_KEY"),
             ("JWT_SECRET_KEY", "JWT_SECRET_KEY"),
-            ("SQLALCHEMY_DATABASE_URI", "DATABASE_URL"),
+            ("SQLALCHEMY_DATABASE_URI", database_env_name),
         )
         if not app.config.get(config_key)
     ]

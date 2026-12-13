@@ -4,8 +4,12 @@ import { Bell, ChevronRight } from 'lucide-react';
 import useClickOutside from '../../../common/useClickOutside';
 import { useStudentParent } from './NguCanhHocVien';
 import { formatDate } from '../components/shared/tienIch';
+import { useLanguage as useUiLanguage } from "../../../i18n/LanguageContext";
+
 
 export default function NotificationMenu() {
+  const { t: uiT } = useUiLanguage()
+
   const { notifications } = useStudentParent();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef(null);
@@ -16,7 +20,7 @@ export default function NotificationMenu() {
       <button
         type="button"
         className="bell"
-        aria-label={`Thông báo, ${unreadCount} chưa đọc`}
+        aria-label={uiT("Thông báo, {0} chưa đọc", undefined, { "0": unreadCount })}
         aria-expanded={isOpen}
         onClick={() => setIsOpen((value) => !value)}
       >
@@ -25,19 +29,18 @@ export default function NotificationMenu() {
       </button>
       {isOpen && (
         <div className="popover sp-notice-popover">
-          <strong>Thông báo mới</strong>
+          <strong>{uiT("Thông báo mới")}</strong>
           {notifications.slice(0, 3).map((notification) => (
             <Link
               to={`/student/thongbao/${notification.ma}`}
               key={notification.ma}
               onClick={() => setIsOpen(false)}
             >
-              <strong>{notification.tieuDe}</strong>
+              <strong translate="no">{notification.tieuDe}</strong>
               <small>{formatDate(notification.ngayGui)}</small>
             </Link>
           ))}
-          <Link to="/student/thongbao" onClick={() => setIsOpen(false)}>
-            Xem tất cả thông báo <ChevronRight size={12} />
+          <Link to="/student/thongbao" onClick={() => setIsOpen(false)}>{uiT("Xem tất cả thông báo")}{' '}<ChevronRight size={12} />
           </Link>
         </div>
       )}

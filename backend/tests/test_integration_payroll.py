@@ -246,10 +246,18 @@ def test_overlapping_work_cannot_be_paid_twice(app,client,payroll_scope):
 
 
 @pytest.mark.parametrize('role',['lecturer','assistant'])
-def test_personal_payroll_only_own_staff_and_no_write(client,payroll_scope,users,auth_header,role):
+def test_personal_payroll_only_own_staff_and_no_write(app,client,payroll_scope,users,auth_header,role):
     scope=payroll_scope
     confirm(client,scope)
     confirm(client,scope,'assistant',status='ABSENT',actualStart=None,actualEnd=None,reason='Personal leave')
+    with app.app_context():
+        db.session.execute(text("""
+            INSERT INTO role_permissions (role_id, resource_id, action_code, effect)
+            SELECT u.role_id, pr.id, 'VIEW', 'DENY'
+            FROM users u CROSS JOIN permission_resources pr
+            WHERE u.id=:user_id AND pr.code='CENTER_ADMINISTRATION'
+        """), {'user_id': users[role]})
+        db.session.commit()
     result=client.get(API+f'/staff/payroll?month={MONTH}',headers=auth_header(users[role]))
     assert result.status_code==200
     data=result.get_json()
@@ -257,7 +265,8 @@ def test_personal_payroll_only_own_staff_and_no_write(client,payroll_scope,users
     assert data['payroll']['monthHours']==(1.5 if role=='lecturer' else 0)
     assert all(not session['canConfirm'] for session in data['sessions'])
     assert data['substituteSessions']==[]
-    assert client.get(path(scope),headers=auth_header(users[role])).status_code==403
+    other_role='assistant' if role=='lecturer' else 'lecturer'
+    assert client.get(path(scope,other_role),headers=auth_header(users[role])).status_code==403
     assert client.put(path(scope,suffix=f"/sessions/{scope['session']}"),headers=auth_header(users[role]),json=work()).status_code==403
 
 

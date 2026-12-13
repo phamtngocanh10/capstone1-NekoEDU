@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { useLanguage } from '../../i18n/LanguageContext'
 
 export function Card({ pad = true, className = '', children, ...rest }) {
   return (
@@ -10,6 +11,7 @@ export function Card({ pad = true, className = '', children, ...rest }) {
 
 // action: nhãn liên kết bên phải; to: đường dẫn; onAction: callback
 export function CardHead({ title, sub, action, to, onAction, children }) {
+  const { t } = useLanguage()
   return (
     <div className="u-card__head">
       <div>
@@ -17,7 +19,7 @@ export function CardHead({ title, sub, action, to, onAction, children }) {
         {sub && <p className="u-card__sub">{sub}</p>}
       </div>
       {children}
-      {action && (to ? <Link to={to} className="u-link">{action}</Link> : <button type="button" className="u-link" onClick={onAction}>{action}</button>)}
+      {action && (to ? <Link to={to} className="u-link">{t(action)}</Link> : <button type="button" className="u-link" onClick={onAction}>{t(action)}</button>)}
     </div>
   )
 }

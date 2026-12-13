@@ -13,11 +13,14 @@ import {
 import Button from "../common/Button";
 import Input from "../common/Input";
 import { getRoleHome, login } from '../api/auth';
+import LanguageToggle from '../i18n/LanguageToggle';
+import { useLanguage as useUiLanguage } from "../i18n/LanguageContext";
+
 
 const ROLES = [
   { icon: ShieldCheck, name: "Manager", desc: "Toàn quyền vận hành" },
-  { icon: BookOpen, name: "Lecturer", desc: "Giảng viên" },
-  { icon: ClipboardCheck, name: "Teaching Assistant", desc: "Trợ giảng" },
+  { icon: BookOpen, name: "Giảng viên", desc: "Giảng dạy và chấm điểm" },
+  { icon: ClipboardCheck, name: "Teaching Assistant", desc: "Hỗ trợ lớp học và điểm danh" },
   { icon: User, name: "Student / Parent", desc: "Học viên và phụ huynh" },
 ];
 
@@ -32,6 +35,8 @@ function getRememberedUsername() {
 }
 
 export default function LoginPage() {
+  const { t: uiT } = useUiLanguage()
+
   const navigate = useNavigate();
   const [captcha, setCaptcha] = useState(newCaptcha);
   const [taiKhoan, setTaiKhoan] = useState(getRememberedUsername);
@@ -88,6 +93,7 @@ export default function LoginPage() {
 
   return (
     <div className="login">
+      <LanguageToggle />
       <section className="login__hero">
         <div className="login__brand">
           <span className="logo logo--white">
@@ -99,10 +105,8 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <h1>Vận hành trung tâm Anh ngữ, gọn trong một nền tảng duy nhất.</h1>
-        <p>
-          Tuyển sinh, lớp học, điểm danh, học phí và báo cáo được kết nối trong
-          cùng một hệ thống{" "}
+        <h1>{uiT("Vận hành trung tâm Anh ngữ, gọn trong một nền tảng duy nhất.")}</h1>
+        <p>{uiT("Tuyển sinh, lớp học, điểm danh, học phí và báo cáo được kết nối trong cùng một hệ thống")}{" "}
         </p>
 
         <div className="roles">
@@ -112,8 +116,8 @@ export default function LoginPage() {
                 <Icon size={16} />
               </span>
               <div>
-                <strong>{name}</strong>
-                <small>{desc}</small>
+                <strong>{uiT(name)}</strong>
+                <small>{uiT(desc)}</small>
               </div>
             </div>
           ))}
@@ -122,15 +126,13 @@ export default function LoginPage() {
 
       <section className="login__panel">
         <form className="login__form" onSubmit={handleSubmit}>
-          <h2>Đăng nhập</h2>
-          <p className="login__sub">
-            Nhập thông tin tài khoản để truy cập NEKO EDU
-          </p>
+          <h2>{uiT("Đăng nhập")}</h2>
+          <p className="login__sub">{uiT("Nhập thông tin tài khoản để truy cập NEKO EDU")}</p>
 
           <Input
-            label="Tài khoản"
+            label={uiT("Tài khoản")}
             icon={Mail}
-            placeholder="Nhập tài khoản hoặc email"
+            placeholder={uiT("Nhập tài khoản hoặc email")}
             name="username"
             autoComplete="username"
             required
@@ -138,7 +140,7 @@ export default function LoginPage() {
             onChange={(event) => setTaiKhoan(event.target.value)}
           />
           <Input
-            label="Mật khẩu"
+            label={uiT("Mật khẩu")}
             icon={Lock}
             type="password"
             placeholder="••••••••"
@@ -150,9 +152,9 @@ export default function LoginPage() {
           />
 
           <div>
-            <span className="field__label">Mã xác nhận</span>
+            <span className="field__label">{uiT("Mã xác nhận")}</span>
             <div className="captcha">
-              <div className="captcha__code" aria-label="Mã xác nhận">
+              <div className="captcha__code" aria-label={uiT("Mã xác nhận")}>
                 {[...captcha].map((character, index) => (
                   <span key={index}>{character}</span>
                 ))}
@@ -161,16 +163,18 @@ export default function LoginPage() {
                 type="button"
                 className="captcha__refresh"
                 onClick={refreshCaptcha}
-                aria-label="Đổi mã khác"
+                aria-label={uiT("Đổi mã khác")}
               >
                 <RotateCcw size={20} />
               </button>
             </div>
           </div>
           <Input
+            id="login-captcha"
+            name="captcha"
             icon={ShieldCheck}
-            aria-label="Nhập mã xác nhận"
-            placeholder="Nhập mã xác nhận ở trên"
+            aria-label={uiT("Nhập mã xác nhận")}
+            placeholder={uiT("Nhập mã xác nhận ở trên")}
             required
             autoComplete="off"
             maxLength={5}
@@ -180,14 +184,13 @@ export default function LoginPage() {
 
           <div className="login__row">
             <label className="check">
-              <input type="checkbox" checked={ghiNho} onChange={(event) => setGhiNho(event.target.checked)} /> Ghi nhớ tài khoản
-            </label>
-            <Link to="/quenmatkhau">Quên mật khẩu?</Link>
+              <input id="login-remember" name="remember" type="checkbox" checked={ghiNho} onChange={(event) => setGhiNho(event.target.checked)} />{' '}{uiT("Ghi nhớ tài khoản")}</label>
+            <Link to="/quenmatkhau">{uiT("Quên mật khẩu?")}</Link>
           </div>
 
-          {loi && <p className="login__error" role="alert">{loi}</p>}
+          {loi && <p className="login__error" role="alert">{uiT(loi)}</p>}
           <Button type="submit" block disabled={dangGui}>
-            {dangGui ? "Đang đăng nhập…" : "Đăng nhập"}
+            {dangGui ? uiT("Đang đăng nhập…") : uiT("Đăng nhập")}
           </Button>
         </form>
       </section>

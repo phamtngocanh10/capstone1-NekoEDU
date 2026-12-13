@@ -1698,6 +1698,24 @@
   gap: 18px;
   align-items: start;
 }
+.ts-year-plan {
+  grid-template-columns: minmax(0, 1fr) minmax(440px, 0.72fr);
+}
+.ts-quarter-plan { min-width: 0; }
+.ts-quarter-plan .u-table { min-width: 410px; }
+.ts-quarter-plan .u-table th {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  vertical-align: bottom;
+  line-height: 1.5;
+  padding-inline: 8px;
+  font-size: 10px;
+  letter-spacing: 0.2px;
+}
+.ts-quarter-plan .u-table td { padding-inline: 8px; }
+@media (max-width: 1250px) {
+  .ts-year-plan { grid-template-columns: minmax(0, 1fr); }
+}
 .ts-hbars {
   position: relative;
   display: flex;

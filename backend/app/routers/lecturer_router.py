@@ -154,14 +154,14 @@ def review(sid):
 @auth_required(RoleCode.TEACHING_ASSISTANT)
 @transactional
 def assistant_request(cid,sid):
-    raise ForbiddenError('Trợ giảng không có quyền chấm bài, nhập điểm hoặc gửi yêu cầu mở điểm theo phân quyền hệ thống.')
+    return jsonify(service.request_grading(current_user,cid,sid,payload())),201
 
 
 @lecturer_bp.route('/classes/<int:cid>/assistants/<int:sid>/submissions',methods=['POST'])
 @auth_required(RoleCode.TEACHING_ASSISTANT)
 @transactional
 def assistant_submit(cid,sid):
-    raise ForbiddenError('Trợ giảng không có quyền chấm bài, nhập điểm hoặc tải file điểm theo phân quyền hệ thống.')
+    return jsonify(service.submit_assistant_grades(current_user,cid,sid,payload())),201
 
 
 @workflow_bp.route('/grades/windows',methods=['GET'])

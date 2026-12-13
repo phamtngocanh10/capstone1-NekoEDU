@@ -489,7 +489,9 @@
   font-weight: 700;
   letter-spacing: 0.4px;
   text-transform: uppercase;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.45;
 }
 .u-table td {
   height: 48px;

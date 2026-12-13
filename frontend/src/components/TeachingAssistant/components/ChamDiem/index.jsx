@@ -13,6 +13,8 @@ import { usePageHeader, useManager } from '../../../Manager/layout/ManagerContex
 import { useAssistant } from '../../layout/NguCanhTroGiang';
 import { formatDateTime, LoadingState } from '../shared/DungChung';
 import RequestGradingModal from './GuiYeuCauModal';
+import { useLanguage as useUiLanguage } from "../../../../i18n/LanguageContext";
+
 
 export const GRANT_STATUSES = {
   open: { label: 'Đang mở', tone: 'green' },
@@ -23,6 +25,8 @@ export const GRANT_STATUSES = {
 };
 
 function GradeGrantRow({ grant, className }) {
+  const { t: uiT } = useUiLanguage()
+
   const status = GRANT_STATUSES[grant.state] ?? GRANT_STATUSES.expired;
   const canEnterGrades = grant.state === 'open' && !grant.pending;
   return (
@@ -31,9 +35,9 @@ function GradeGrantRow({ grant, className }) {
         <ShieldCheck size={20} />
       </span>
       <div className="ta-grant-info">
-        <strong>{className || 'Lớp được phân công'}</strong>
+        <strong>{className || uiT("Lớp được phân công")}</strong>
         <span>
-          {grant.title} · {grant.teacher}
+          {uiT(grant.title)} · {grant.teacher}
         </span>
         <small>
           <Clock3 size={12} />
@@ -41,7 +45,7 @@ function GradeGrantRow({ grant, className }) {
         </small>
       </div>
       <Chip tone={grant.pending ? 'amber' : status.tone}>
-        {grant.pending ? 'Chờ giảng viên duyệt' : status.label}
+        {grant.pending ? uiT("Chờ giảng viên duyệt") : uiT(status.label)}
       </Chip>
       <Btn
         variant={canEnterGrades ? 'primary' : 'muted'}
@@ -49,14 +53,16 @@ function GradeGrantRow({ grant, className }) {
         iconRight={ChevronRight}
         to={`/assistant/chamdiem/nhap/${grant.id}`}
       >
-        {canEnterGrades ? 'Nhập điểm' : 'Xem chi tiết'}
+        {canEnterGrades ? uiT("Nhập điểm") : uiT("Xem chi tiết")}
       </Btn>
     </article>
   );
 }
 
 export default function Grading() {
-  usePageHeader('Chấm điểm', 'Nhập điểm theo quyền được cấp và gửi giảng viên duyệt');
+  const { t: uiT } = useUiLanguage()
+
+  usePageHeader(uiT("Chấm điểm"), uiT("Nhập điểm theo quyền được cấp và gửi giảng viên duyệt"));
   const { data, loading, loadError, reloadData } = useAssistant();
   const { notify } = useManager();
   const [requestOpen, setRequestOpen] = useState(false);
@@ -73,17 +79,11 @@ export default function Grading() {
   return (
     <div className="ta-workflow-page">
       <div className="ta-workflow-toolbar">
-        <div className="ta-workflow-tabs" aria-label="Chấm điểm">
-          <Btn variant="soft" to="/assistant/chamdiem" icon={ShieldCheck} aria-current="page">
-            Quyền nhập điểm
-          </Btn>
-          <Btn variant="ghost" to="/assistant/chamdiem/yeucau" icon={ClipboardList}>
-            Yêu cầu của tôi
-          </Btn>
+        <div className="ta-workflow-tabs" aria-label={uiT("Chấm điểm")}>
+          <Btn variant="soft" to="/assistant/chamdiem" icon={ShieldCheck} aria-current="page">{uiT("Quyền nhập điểm")}</Btn>
+          <Btn variant="ghost" to="/assistant/chamdiem/yeucau" icon={ClipboardList}>{uiT("Yêu cầu của tôi")}</Btn>
         </div>
-        <Btn icon={Plus} onClick={() => setRequestOpen(true)}>
-          Gửi yêu cầu nhập điểm
-        </Btn>
+        <Btn icon={Plus} onClick={() => setRequestOpen(true)}>{uiT("Gửi yêu cầu nhập điểm")}</Btn>
       </div>
 
       {!openGrantCount && (
@@ -91,29 +91,19 @@ export default function Grading() {
           <span className="ta-lock-illustration">
             <LockKeyhole size={30} strokeWidth={1.6} />
           </span>
-          <h2>Giảng viên chưa mở quyền nhập điểm cho bạn</h2>
-          <p>
-            Bạn có thể xem lịch, danh sách lớp và hỗ trợ điểm danh.
-            <br />
-            Để nhập điểm, hãy gửi yêu cầu để giảng viên mở quyền;
-            <br className="ta-desktop-break" />
-            điểm bạn nhập sẽ được giảng viên duyệt trước khi vào bảng điểm.
-          </p>
+          <h2>{uiT("Giảng viên chưa mở quyền nhập điểm cho bạn")}</h2>
+          <p>{uiT("Bạn có thể xem lịch, danh sách lớp và hỗ trợ điểm danh.")}<br />{uiT("Để nhập điểm, hãy gửi yêu cầu để giảng viên mở quyền;")}<br className="ta-desktop-break" />{uiT("điểm bạn nhập sẽ được giảng viên duyệt trước khi vào bảng điểm.")}</p>
           <div className="ta-button-row">
-            <Btn variant="muted" to="/assistant/lichhotro" icon={CalendarClock}>
-              Về lịch hỗ trợ
-            </Btn>
-            <Btn icon={Plus} onClick={() => setRequestOpen(true)}>
-              Gửi yêu cầu
-            </Btn>
+            <Btn variant="muted" to="/assistant/lichhotro" icon={CalendarClock}>{uiT("Về lịch hỗ trợ")}</Btn>
+            <Btn icon={Plus} onClick={() => setRequestOpen(true)}>{uiT("Gửi yêu cầu")}</Btn>
           </div>
         </Card>
       )}
       {grants.length > 0 && (
         <Card>
           <CardHead
-            title="Quyền nhập điểm của bạn"
-            sub={`${openGrantCount} quyền đang mở · Thời gian và phạm vi do giảng viên cấp`}
+            title={uiT("Quyền nhập điểm của bạn")}
+            sub={uiT("{0} quyền đang mở · Thời gian và phạm vi do giảng viên cấp", undefined, { "0": openGrantCount })}
           />
           <div className="ta-grant-list">
             {grants.map((grant) => (
@@ -128,12 +118,10 @@ export default function Grading() {
       )}
       <div className="ta-workflow-note">
         <ShieldCheck size={16} />
-        <p>Điểm được lưu nháp riêng và chỉ cập nhật bảng điểm lớp sau khi giảng viên phê duyệt.</p>
+        <p>{uiT("Điểm được lưu nháp riêng và chỉ cập nhật bảng điểm lớp sau khi giảng viên phê duyệt.")}</p>
       </div>
       {loading && (
-        <span className="ta-muted" role="status">
-          Đang cập nhật quyền…
-        </span>
+        <span className="ta-muted" role="status">{uiT("Đang cập nhật quyền…")}</span>
       )}
       {requestOpen && (
         <RequestGradingModal
