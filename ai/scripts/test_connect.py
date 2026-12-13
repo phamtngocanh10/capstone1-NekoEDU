@@ -8,7 +8,7 @@ try:
     conn = pyodbc.connect(
         "DRIVER={ODBC Driver 17 for SQL Server};"
         "SERVER=localhost;"
-        "DATABASE=neko_edu;"
+        "DATABASE=neko_edu_ai;"
         "Trusted_Connection=yes;"
         "TrustServerCertificate=yes;"
     )

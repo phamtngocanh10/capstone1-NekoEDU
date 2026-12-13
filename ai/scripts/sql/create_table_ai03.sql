@@ -5,7 +5,7 @@
 -- Bảng: dbo.financial_ledger
 -- ==============================================================================
 
-USE [neko_edu];
+USE [neko_edu_ai];
 GO
 
 IF OBJECT_ID('dbo.financial_ledger', 'U') IS NULL

@@ -5,7 +5,7 @@
 -- Bảng: dbo.tuition_records
 -- ==============================================================================
 
-USE [neko_edu];
+USE [neko_edu_ai];
 GO
 
 IF OBJECT_ID('dbo.tuition_records', 'U') IS NULL

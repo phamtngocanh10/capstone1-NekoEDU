@@ -43,7 +43,7 @@ Kiem tra ket noi SQL Server va xac nhan tai khoan khong co quyen `INSERT`, `UPDA
 tren `admission_leads`. Luon tra `200`; xem `status` (`healthy` / `unhealthy`).
 
 ```json
-{"status": "healthy", "connected": true, "read_only": true, "database": "neko_edu",
+{"status": "healthy", "connected": true, "read_only": true, "database": "neko_edu_ai",
  "login": "neko_ai_reader",
  "permissions": {"select": true, "insert": false, "update": false, "delete": false},
  "error": null}

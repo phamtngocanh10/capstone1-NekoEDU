@@ -5,7 +5,7 @@
 -- Bảng: dbo.levels, dbo.admission_leads
 -- ==============================================================================
 
-USE [neko_edu];
+USE [neko_edu_ai];
 GO
 
 -- 1. Bảng danh mục cấp độ học (dbo.levels)

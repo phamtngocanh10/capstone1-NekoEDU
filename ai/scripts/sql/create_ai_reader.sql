@@ -11,7 +11,7 @@ BEGIN
     EXEC (@create_login);
 END;
 
-USE [neko_edu];
+USE [neko_edu_ai];
 IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = '$(AI_LOGIN)')
     CREATE USER [$(AI_LOGIN)] FOR LOGIN [$(AI_LOGIN)];
 

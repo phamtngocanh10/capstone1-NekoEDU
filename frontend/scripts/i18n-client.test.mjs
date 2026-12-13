@@ -86,7 +86,9 @@ test('the teacher overview shows Teacher under Nhã Uyên in VI and EN and prese
   const {default:TeacherOverview}=await server.ssrLoadModule('/src/components/Lecturer/components/tongquan/index.jsx')
   await mount(h(MemoryRouter,{initialEntries:['/login']},h(Routes,null,
     h(Route,{path:'/login',element:h(Login)}),
-    h(Route,{path:'/lecturer',element:h(TeacherLayout)},h(Route,{path:'tongquan',element:h(TeacherOverview)})))), 'en')
+    h(Route,{path:'/lecturer',element:h(TeacherLayout)},h(Route,{path:'tongquan',element:h(TeacherOverview)})))), 'vi')
+  assert([...host.querySelectorAll('.roles .role strong')].some(label=>label.textContent==='Teacher'))
+  await choose('EN')
   assert([...host.querySelectorAll('.roles .role strong')].some(label=>label.textContent==='Teacher'))
   const values={ username:'gvvn01',password:'fixture-password',captcha:host.querySelector('.captcha__code').textContent }
   const set=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set

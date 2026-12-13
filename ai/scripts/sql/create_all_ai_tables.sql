@@ -5,7 +5,7 @@
 -- Bảo mật: Cấp quyền SELECT duy nhất và DENY INSERT/UPDATE/DELETE cho [neko_ai_reader]
 -- ==============================================================================
 
-USE [neko_edu];
+USE [neko_edu_ai];
 GO
 
 -- 1. Bảng danh mục cấp độ học (dbo.levels)

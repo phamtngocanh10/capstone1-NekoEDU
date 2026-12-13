@@ -18,8 +18,8 @@ EXCEL_PATH = PROJECT_ROOT / "data" / "NEKO_Edu_387HS_DayDu_6Sheet.xlsx"
 PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
 SQL_SCHEMA_PATH = PROJECT_ROOT / "scripts" / "sql" / "create_all_ai_tables.sql"
 
-ADMIN_CONNECTION_STRING = "mssql+pyodbc://@localhost/neko_edu?driver=ODBC+Driver+17+for+SQL+Server&Trusted_Connection=yes"
-ADMIN_FALLBACK_STRING = "mssql+pyodbc://@localhost/neko_edu?driver=ODBC+Driver+18+for+SQL+Server&Trusted_Connection=yes&TrustServerCertificate=yes"
+ADMIN_CONNECTION_STRING = "mssql+pyodbc://@localhost/neko_edu_ai?driver=ODBC+Driver+17+for+SQL+Server&Trusted_Connection=yes"
+ADMIN_FALLBACK_STRING = "mssql+pyodbc://@localhost/neko_edu_ai?driver=ODBC+Driver+18+for+SQL+Server&Trusted_Connection=yes&TrustServerCertificate=yes"
 
 
 def get_admin_engine():
@@ -43,7 +43,7 @@ def apply_sql_schema() -> None:
     batches = re.split(r"^\s*GO\s*$", sql_text, flags=re.MULTILINE | re.IGNORECASE)
     conn_str = (
         "DRIVER={ODBC Driver 17 for SQL Server};"
-        "SERVER=localhost;DATABASE=neko_edu;Trusted_Connection=yes;TrustServerCertificate=yes;"
+        "SERVER=localhost;DATABASE=neko_edu_ai;Trusted_Connection=yes;TrustServerCertificate=yes;"
     )
     with pyodbc.connect(conn_str, autocommit=True) as conn:
         cur = conn.cursor()
@@ -238,7 +238,7 @@ def main() -> None:
 
         n_months_seeded = len(df_fin_clean)
         print("\n" + "=" * 80)
-        print(f"🎉 HOÀN TẤT SEED TOÀN BỘ DỮ LIỆU {n_months_seeded} THÁNG VÀO DATABASE neko_edu!")
+        print(f"🎉 HOÀN TẤT SEED TOÀN BỘ DỮ LIỆU {n_months_seeded} THÁNG VÀO DATABASE neko_edu_ai!")
         print(f"  • dbo.admission_leads           : {len(df_leads_db):,} bản ghi ({n_months_seeded} tháng).")
         print(f"  • dbo.financial_ledger          : {len(df_fin_clean):,} kỳ kế toán ({n_months_seeded} tháng).")
         print(f"  • dbo.tuition_records           : {len(df_tuition_clean):,} học sinh hiện hành.")

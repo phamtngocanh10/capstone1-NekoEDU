@@ -19,7 +19,7 @@ import { useLanguage as useUiLanguage } from "../i18n/LanguageContext";
 
 const ROLES = [
   { icon: ShieldCheck, name: "Manager", desc: "Toàn quyền vận hành" },
-  { icon: BookOpen, name: "Giảng viên", desc: "Giảng dạy và chấm điểm" },
+  { icon: BookOpen, name: "roles.teacher", desc: "Giảng dạy và chấm điểm" },
   { icon: ClipboardCheck, name: "Teaching Assistant", desc: "Hỗ trợ lớp học và điểm danh" },
   { icon: User, name: "Student / Parent", desc: "Học viên và phụ huynh" },
 ];
