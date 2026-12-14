@@ -80,6 +80,17 @@ async function mount(child,initialLanguage){
 async function click(button){assert.ok(button,'Button must exist');await act(async()=>button.dispatchEvent(new window.MouseEvent('click',{bubbles:true,cancelable:true,button:0})))}
 const choose=code=>click([...document.querySelectorAll('.language-toggle button')].find(b=>b.textContent===code))
 
+test('a student with no recorded attendance shows the waiting state instead of risk percentages in VI and EN', async()=>{
+  const {default:StudentAiEvaluationCard}=await server.ssrLoadModule('/src/components/Manager/components/HocVien/StudentAiEvaluationCard.jsx')
+  const evaluation={found:true,available:false,insufficientAttendance:true}
+  await mount(h(MemoryRouter,null,h(React.Fragment,null,h(Toggle),h(StudentAiEvaluationCard,{evaluation}))), 'vi')
+  assert.match(host.textContent,/Chưa đủ dữ liệu đánh giá/)
+  assert.doesNotMatch(host.textContent,/d+(?:[.,]d+)?%/)
+  await choose('EN')
+  assert.match(host.textContent,/Not enough data to assess/)
+  assert.doesNotMatch(host.textContent,/d+(?:[.,]d+)?%/)
+})
+
 test('the teacher overview shows Teacher under Nhã Uyên in VI and EN and preserves the LECTURER session', async()=>{
   const {default:Login}=await server.ssrLoadModule('/src/pages/LoginPage.jsx')
   const {default:TeacherLayout}=await server.ssrLoadModule('/src/components/Lecturer/layout/bocuc.jsx')

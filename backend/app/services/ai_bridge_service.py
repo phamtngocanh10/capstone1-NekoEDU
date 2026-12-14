@@ -224,9 +224,12 @@ def load_live_student_features(student_codes: list[str] | None = None) -> dict[s
             "prev_cycle_status_2": status_2,
             "has_deduction": has_deduction,
             "attendance_rate": att_rate,
+            "attendance_record_count": len(att_list),
             "consecutive_absences": min(8, consec_abs),
             "gpa_score": gpa_val,
+            "has_published_score": sid in gpa_by_student,
             "tuition_overdue_cycles": min(10, overdue_cycles),
+            "has_invoice_history": bool(invs),
             "tenure_months": max(1, min(120, max(1, days_enrolled // 30))),
             "is_cold_start": is_cold_start,
         }
@@ -1356,7 +1359,7 @@ def trigger_reconcile_actuals(payload: dict[str, Any] | None = None) -> dict[str
 
 
 def get_student_ai_evaluation(student_identifier: str) -> dict[str, Any]:
-    """Live per-student Retention & Dropout evaluation on /hocvien/:id from neko_edu_real."""
+    """Evaluate retention and dropout once the student has recorded attendance."""
     ident = str(student_identifier or "").strip()
     if not ident:
         return {"available": False, "found": False, "reason": "Thiếu mã học viên."}
@@ -1378,6 +1381,12 @@ def get_student_ai_evaluation(student_identifier: str) -> dict[str, Any]:
     feat = feat_map.get(scode)
     if not feat:
         return {"available": False, "found": False, "reason": "Chưa đủ dữ liệu hồ sơ học viên."}
+    if not feat["attendance_record_count"]:
+        return {
+            "available": False,
+            "found": True,
+            "insufficientAttendance": True,
+        }
 
     extra = _one(
         """
@@ -1445,9 +1454,9 @@ def get_student_ai_evaluation(student_identifier: str) -> dict[str, Any]:
         "levelGroup": feat["level_group"],
         "attendanceRatePct": round(float(feat["attendance_rate"]) * 100.0, 1),
         "consecutiveAbsences": int(feat["consecutive_absences"]),
-        "gpaScore9": float(feat["gpa_score"]),
+        "gpaScore9": float(feat["gpa_score"]) if feat["has_published_score"] else None,
         "overdueCycles": int(feat["tuition_overdue_cycles"]),
-        "latestInvoiceStatus": feat["prev_cycle_status_2"],
+        "latestInvoiceStatus": feat["prev_cycle_status_2"] if feat["has_invoice_history"] else None,
         "hasSibling": bool(feat["has_sibling"]),
         "tenureMonths": int(feat["tenure_months"]),
         "isColdStart": bool(feat["is_cold_start"]),
@@ -1494,8 +1503,6 @@ def get_student_ai_evaluation(student_identifier: str) -> dict[str, Any]:
         fb_drop_reasons.append(f"Tỷ lệ chuyên cần hiện tại ({att_pct}%) thấp hơn mức khuyến nghị 80%")
     if od_cnt > 0:
         fb_drop_reasons.append(f"Đang có {od_cnt} chu kỳ học phí quá hạn chưa tất toán")
-    if not fb_drop_reasons:
-        fb_drop_reasons.append("Chuyên cần và tiến độ đóng học phí hiện đang ổn định")
 
     return {
         "available": False,
@@ -1508,7 +1515,7 @@ def get_student_ai_evaluation(student_identifier: str) -> dict[str, Any]:
             "willReenroll": ret_prob >= 60.0,
             "priorityLevel": ret_prio,
             "reasons": [
-                f"Chuyên cần ghi nhận {att_pct}% · Điểm trung bình quy đổi {feat['gpa_score']}/9.0",
+                f"Chuyên cần ghi nhận {att_pct}%",
                 "Đang dùng quy tắc nội bộ khi dịch vụ dự báo tạm dừng",
             ],
             "recommendedAction": (
